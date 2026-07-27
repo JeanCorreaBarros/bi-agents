@@ -57,6 +57,14 @@ model App {
   /// Términos propios que se bloquean, uno por línea. Vacío = ninguno.
   moderationBlocklist String?
 
+  // --- Longitud de las respuestas (F9) ---
+  /// "breve" | "normal" | "detallado". Añade una instrucción al prompt para
+  /// que el modelo no se extienda de más: la salida es la parte cara.
+  responseStyle    String @default("normal")
+  /// Tope duro de tokens de respuesta. 0 = sin tope. Es una red de seguridad,
+  /// no la forma principal de acortar: corta en seco donde llegue.
+  maxOutputTokens  Int    @default(0)
+
   // --- Historial de conversaciones (F8) ---
   /// Días que se guarda el historial. 0 = no se guarda nada.
   historyDays Int @default(30)

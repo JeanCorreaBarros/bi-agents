@@ -55,13 +55,44 @@ export async function getAppBySlug(
 }
 
 /** Arma el system prompt inyectando el contexto de sesión que envía la app. */
+/**
+ * Instrucciones de brevedad según el estilo elegido (F9).
+ *
+ * Los tokens de SALIDA son los caros —en GPT-5 Nano cuestan ocho veces más
+ * que los de entrada—, así que evitar el relleno es donde más se ahorra.
+ *
+ * Están escritas en negativo a propósito ("no saludes", "no ofrezcas listas")
+ * porque el relleno típico de un asistente no es información: es cortesía
+ * repetida y menús de lo que sabe hacer que nadie pidió.
+ */
+const ESTILOS: Record<string, string> = {
+  breve: [
+    "Responde en 1-3 frases cortas. Ve directo al grano.",
+    "No saludes ni te presentes si la conversación ya empezó.",
+    "No enumeres lo que puedes hacer salvo que te lo pregunten.",
+    "No repitas la pregunta del usuario antes de responderla.",
+    "Si hace falta más detalle, da lo esencial y ofrece ampliar.",
+  ].join(" "),
+  detallado: [
+    "Explica con detalle y da contexto cuando ayude a entender mejor.",
+    "Usa ejemplos si aclaran la respuesta.",
+  ].join(" "),
+  // "normal" no añade nada: manda el prompt de la app tal cual.
+};
+
 export function buildSystem(app: AppWithKeys, context: unknown): string {
-  if (context === undefined || context === null || context === "") {
-    return app.systemPrompt;
+  const partes = [app.systemPrompt];
+
+  const estilo = ESTILOS[app.responseStyle];
+  if (estilo) partes.push(`[Cómo responder]\n${estilo}`);
+
+  if (context !== undefined && context !== null && context !== "") {
+    const ctx =
+      typeof context === "string" ? context : JSON.stringify(context, null, 2);
+    partes.push(`[Contexto actual de la app]\n${ctx}`);
   }
-  const ctx =
-    typeof context === "string" ? context : JSON.stringify(context, null, 2);
-  return `${app.systemPrompt}\n\n[Contexto actual de la app]\n${ctx}`;
+
+  return partes.filter(Boolean).join("\n\n");
 }
 
 /** Metadatos públicos de la app para que el widget se auto-configure. */

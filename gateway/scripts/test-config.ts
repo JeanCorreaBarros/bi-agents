@@ -12,6 +12,7 @@ import { encrypt, decrypt } from "../src/lib/crypto";
 import { findModel, estimateCost, MODEL_CATALOG } from "../src/lib/models";
 import { getModel } from "../src/lib/providers";
 import { buildTools } from "../src/lib/tools";
+import { buildSystem, type AppWithKeys } from "../src/lib/apps";
 import type { AppTool } from "@prisma/client";
 
 let fallos = 0;
@@ -145,6 +146,35 @@ const tool = (extra: Partial<AppTool>): AppTool =>
   ok(
     Object.keys(buildTools([tool({ name: "a" }), tool({ name: "b" })], null)).length === 2,
     "varias herramientas a la vez",
+  );
+
+  /* ============ Longitud de las respuestas ============ */
+  console.log("\n--- estilo de respuesta ---");
+
+  const conEstilo = (e: string) =>
+    ({ systemPrompt: "Eres el asistente.", responseStyle: e }) as AppWithKeys;
+
+  const breve = buildSystem(conEstilo("breve"), null);
+  ok(breve.includes("Eres el asistente."), "conserva el prompt de la app");
+  ok(breve.includes("1-3 frases"), "'breve' pide frases cortas");
+  ok(breve.includes("No saludes"), "'breve' corta el saludo repetido");
+  ok(
+    buildSystem(conEstilo("normal"), null) === "Eres el asistente.",
+    "'normal' no añade nada (no gasta tokens de más)",
+  );
+  ok(
+    buildSystem(conEstilo("detallado"), null).includes("detalle"),
+    "'detallado' pide más contexto",
+  );
+  ok(
+    buildSystem(conEstilo("inventado"), null) === "Eres el asistente.",
+    "un estilo desconocido no rompe el prompt",
+  );
+
+  const conCtx = buildSystem(conEstilo("breve"), { carrito: 3 });
+  ok(
+    conCtx.includes("Contexto actual") && conCtx.includes("1-3 frases"),
+    "el estilo y el contexto de la app conviven",
   );
 
   console.log(fallos === 0 ? "\nTODO OK" : `\n${fallos} FALLOS`);

@@ -55,6 +55,18 @@ export async function PATCH(
     data.provider = b.provider;
   }
 
+  // --- Longitud de las respuestas (F9) ---
+  if (typeof b.responseStyle === 'string') {
+    const e = b.responseStyle.trim();
+    if (!['breve', 'normal', 'detallado'].includes(e)) {
+      return new NextResponse('Estilo de respuesta inválido', { status: 400 });
+    }
+    data.responseStyle = e;
+  }
+  if (typeof b.maxOutputTokens === 'number' && b.maxOutputTokens >= 0) {
+    data.maxOutputTokens = Math.round(b.maxOutputTokens);
+  }
+
   // --- Historial (F8) ---
   if (typeof b.historyDays === "number" && b.historyDays >= 0) {
     data.historyDays = Math.round(b.historyDays);

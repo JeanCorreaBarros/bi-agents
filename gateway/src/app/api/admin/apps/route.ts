@@ -50,6 +50,8 @@ export async function GET(req: NextRequest) {
       proactiveCooldownSec: a.proactiveCooldownSec,
       allowedOrigins: a.allowedOrigins ?? "",
       rateLimitPerMin: a.rateLimitPerMin,
+      responseStyle: a.responseStyle,
+      maxOutputTokens: a.maxOutputTokens,
       historyDays: a.historyDays,
       moderation: a.moderation,
       moderationMaxChars: a.moderationMaxChars,

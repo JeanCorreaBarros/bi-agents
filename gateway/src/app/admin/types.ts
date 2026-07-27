@@ -46,6 +46,9 @@ export type AppRow = {
   rules: RuleRow[];
   allowedOrigins: string;
   rateLimitPerMin: number;
+  /** Longitud de las respuestas (F9). */
+  responseStyle: string;
+  maxOutputTokens: number;
   /** Historial (F8). 0 = no se guarda. */
   historyDays: number;
   /** Moderación (F6) */

@@ -277,6 +277,11 @@ export function AppDashboard({
             body: <McpPanel app={app} onChange={onChange} />,
           },
           {
+            id: "longitud",
+            title: "Longitud y costo",
+            body: <LongitudPanel app={app} patch={patch} />,
+          },
+          {
             id: "historial",
             title: "Historial",
             body: <HistorialPanel app={app} patch={patch} />,
@@ -1218,6 +1223,92 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
 
           {msg && <p className="err">{msg}</p>}
         </Modal>
+      )}
+    </>
+  );
+}
+
+/**
+ * Longitud de las respuestas (F9).
+ *
+ * Es la tarjeta que más ahorra: los tokens de SALIDA cuestan varias veces más
+ * que los de entrada (en GPT-5 Nano, ocho veces), así que quitar el relleno de
+ * cada respuesta se nota en la factura mucho antes que cualquier otra cosa.
+ */
+function LongitudPanel({
+  app,
+  patch,
+}: {
+  app: AppRow;
+  patch: (d: Record<string, unknown>) => Promise<void>;
+}) {
+  const [tope, setTope] = useState(app.maxOutputTokens);
+  const info = findModel(app.provider, app.model);
+
+  const ESTILOS: { id: string; label: string; hint: string }[] = [
+    {
+      id: "breve",
+      label: "Breve",
+      hint: "1-3 frases, sin saludos ni listas de lo que sabe hacer. Lo más barato.",
+    },
+    {
+      id: "normal",
+      label: "Normal",
+      hint: "Sin instrucciones extra: responde como diga tu prompt de sistema.",
+    },
+    {
+      id: "detallado",
+      label: "Detallado",
+      hint: "Explica y pone ejemplos. Útil para soporte técnico; gasta más.",
+    },
+  ];
+
+  return (
+    <>
+      <label>Estilo de respuesta</label>
+      <div className="estilo-ops">
+        {ESTILOS.map((e) => (
+          <button
+            key={e.id}
+            className={`estilo-op ${app.responseStyle === e.id ? "activo" : ""}`}
+            onClick={() => patch({ responseStyle: e.id })}
+          >
+            <strong>{e.label}</strong>
+            <span>{e.hint}</span>
+          </button>
+        ))}
+      </div>
+
+      <p className="hint">
+        Se añade como instrucción al modelo. Es la forma que de verdad acorta
+        las respuestas, porque el modelo escribe corto desde el principio.
+      </p>
+
+      <label style={{ marginTop: 14 }}>
+        Tope de tokens por respuesta
+        <input
+          type="number"
+          min={0}
+          step={50}
+          value={tope}
+          onChange={(e) => setTope(Number(e.target.value))}
+          onBlur={() =>
+            tope !== app.maxOutputTokens && patch({ maxOutputTokens: tope })
+          }
+        />
+      </label>
+      <p className="hint" style={{ marginTop: 0 }}>
+        <strong>0 = sin tope.</strong> Esto no acorta: <em>corta</em>. Al llegar
+        al límite la respuesta se detiene donde vaya, aunque sea a mitad de
+        frase. Úsalo como red de seguridad (300-500), no como forma de acortar.
+      </p>
+
+      {tope > 0 && info && (
+        <p className="hint">
+          Máximo por respuesta: ≈{" "}
+          <strong>${((tope / 1_000_000) * info.outPrice).toFixed(5)} USD</strong>{" "}
+          con {info.label}.
+        </p>
       )}
     </>
   );

@@ -253,6 +253,11 @@ export async function POST(req: Request) {
         model: getModel(provider as Provider, model, key),
         system,
         temperature: app.temperature,
+        // Tope duro de salida. Es una red de seguridad contra respuestas
+        // desbocadas; la brevedad de verdad la da el estilo en el prompt.
+        ...(app.maxOutputTokens > 0
+          ? { maxOutputTokens: app.maxOutputTokens }
+          : {}),
         messages: safeMessages,
         tools,
         stopWhen: stepCountIs(6), // permite tool call → resultado → respuesta
