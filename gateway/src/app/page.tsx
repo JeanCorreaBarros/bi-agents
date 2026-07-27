@@ -7,7 +7,12 @@ import DevChat from "./DevChat";
  *
  * En desarrollo muestra el chat de prueba. En producción no se expone: el
  * gateway es un servicio, no un sitio público — solo queda el enlace al panel.
+ *
+ * Dinámica por lo mismo que /demo: si se prerenderiza, la decisión se toma al
+ * construir la imagen y la variable del servidor deja de tener efecto.
  */
+export const dynamic = "force-dynamic";
+
 export default function Home() {
   if (devPagesEnabled()) return <DevChat />;
 

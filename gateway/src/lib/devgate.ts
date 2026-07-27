@@ -9,8 +9,13 @@
  * desplegado).
  */
 
+/** Formas de decir "sí" que se aceptan, para no pelearse con la variable. */
+const AFIRMATIVO = ["true", "1", "yes", "si", "sí", "on"];
+
 export function devPagesEnabled(): boolean {
-  if (process.env.ENABLE_DEV_PAGES === "true") return true;
+  const v = (process.env.ENABLE_DEV_PAGES ?? "").trim().toLowerCase();
+  if (v) return AFIRMATIVO.includes(v);
+  // Sin la variable: activas en desarrollo, apagadas en producción.
   return process.env.NODE_ENV !== "production";
 }
 
