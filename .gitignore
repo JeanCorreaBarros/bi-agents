@@ -1,0 +1,47 @@
+# --------------------------------------------------------------------------
+# SECRETOS — nada de esto puede acabar en GitHub
+# --------------------------------------------------------------------------
+# .env lleva la ENCRYPTION_KEY (con la que se descifran las API keys de los
+# proveedores) y la contraseña del panel. Un secreto que llega a un repo hay
+# que darlo por comprometido aunque se borre después, porque queda en el
+# historial de commits.
+.env
+.env.local
+.env.*.local
+
+# Respaldo de la migración: contiene la API key cifrada, el hash de la
+# contraseña de administrador y las conversaciones de los usuarios.
+backup-datos.json
+
+# Bases de datos locales (el SQLite de antes de migrar a Postgres)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# --------------------------------------------------------------------------
+# Dependencias y compilados
+# --------------------------------------------------------------------------
+node_modules/
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+
+# Cliente de Prisma generado (se recrea con `npx prisma generate`)
+.prisma/
+node_modules/.prisma/
+
+# --------------------------------------------------------------------------
+# Sistema y editores
+# --------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/
+.idea/
+
+# Configuración local de Claude Code
+.claude/

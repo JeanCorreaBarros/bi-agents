@@ -1,0 +1,3307 @@
+/* ==========================================================================
+   Panel de administración — estructura de aplicación (sidebar + contenido)
+   ========================================================================== */
+
+.admin-loading {
+  padding: 60px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+  align-items: stretch;
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar {
+  width: 264px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 8px 14px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.brand-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.side-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  padding: 0 6px 6px;
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+}
+
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: transparent !important;
+  border: 1px solid transparent;
+  box-shadow: none !important;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  color: var(--text) !important;
+  font-weight: 400 !important;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.side-item:hover {
+  background: var(--bg) !important;
+  border-color: var(--border);
+}
+
+.side-item.active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent);
+}
+
+.side-item.active .side-item-name {
+  color: var(--accent);
+}
+
+/* Orbe animado de cada agente, en su propio color */
+.side-orb {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.side-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side-item-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-item-sub {
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.side-new {
+  margin-top: 10px;
+  width: 100%;
+  border-radius: 11px !important;
+  padding: 11px !important;
+}
+
+.side-docs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  transition: color 0.12s, border-color 0.12s;
+}
+
+.side-docs:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ---------- Contenido ---------- */
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 26px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: saturate(180%) blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.topbar-title {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.topbar-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.content-body {
+  padding: 22px 30px 70px;
+  max-width: none;
+}
+
+/* ---------- Perfil ---------- */
+
+.profile-wrap {
+  position: relative;
+}
+
+.profile-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #fff;
+  border: 1px solid var(--border);
+  box-shadow: none;
+  color: var(--text);
+  padding: 6px 11px 6px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.profile-btn:hover {
+  border-color: var(--accent);
+}
+
+.profile-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.profile-avatar.lg {
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+}
+
+.profile-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 250px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(20, 20, 50, 0.16);
+  padding: 6px;
+  z-index: 40;
+}
+
+.profile-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.profile-menu-name {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.profile-menu-mail {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.profile-item:hover {
+  background: var(--accent-soft);
+}
+
+.profile-item.danger {
+  color: #dc2626;
+}
+
+.profile-item.danger:hover {
+  background: #fef2f2;
+}
+
+/* ---------- Ventana modal ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 20, 40, 0.35);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 18px;
+  padding: 24px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 24px 60px rgba(20, 20, 50, 0.28);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal h3 {
+  margin: 0 0 16px;
+  font-size: 17px;
+}
+
+.modal label {
+  margin-bottom: 12px;
+}
+
+.modal-sep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.modal-sep::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---------- Escenario del orbe ---------- */
+
+.dash {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 20px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 26px 24px;
+  box-shadow: 0 6px 26px rgba(20, 20, 50, 0.06);
+  background-image:
+    radial-gradient(circle at 50% 45%, var(--accent-soft) 0%, transparent 62%);
+}
+
+.stage-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stage-orb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 220px;
+}
+
+.orb-rings {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 210px;
+  height: 210px;
+}
+
+
+.stage-name {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  margin-top: 6px;
+}
+
+.stage-slug {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mood-tester {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+  margin-top: 12px;
+  max-width: 260px;
+}
+
+.mood-btn {
+  background: #fff;
+  border: 1px solid var(--border);
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.mood-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mood-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* indicadores */
+
+.stat {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 11px 13px;
+}
+
+.stat-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stat-value.sm {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.stat-ok .stat-value {
+  color: #15803d;
+}
+
+.stat-warn .stat-value {
+  color: #b45309;
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: live-pulse 1.6s infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+
+/* ---------- Paneles de ajustes ---------- */
+
+/* `dense` reordena las tarjetas para tapar los huecos que dejaban las
+   anchas. `align-items: start` evita que se estiren a lo alto. */
+.panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+  grid-auto-flow: row dense;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 4px 18px rgba(20, 20, 50, 0.05);
+}
+
+.panel-wide {
+  grid-column: 1 / -1;
+}
+
+.panel-title {
+  margin: 0 0 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 70px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.empty-state h2 {
+  margin: 8px 0 0;
+  font-size: 19px;
+}
+
+/* ==========================================================================
+   Controles comunes
+   ========================================================================== */
+
+.admin-login-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.login-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 30px;
+  width: 100%;
+  max-width: 350px;
+  box-shadow: 0 16px 40px rgba(20, 20, 50, 0.1);
+  text-align: center;
+}
+
+.login-card h1 {
+  font-size: 19px;
+  font-weight: 750;
+  margin: 0 0 2px;
+}
+
+.login {
+  display: flex;
+  gap: 8px;
+}
+
+.login input {
+  flex: 1;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.err {
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.msg {
+  color: #16a34a;
+  font-size: 13px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+
+.shell input,
+.shell select,
+.shell textarea,
+.modal input,
+.modal select,
+.modal textarea,
+.admin-login-wrap input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 14px;
+  width: 100%;
+  font-family: inherit;
+}
+
+.shell label,
+.modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.shell button,
+.modal button,
+.admin-login-wrap button {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(26, 27, 35, 0.14);
+}
+
+.shell button:disabled,
+.modal button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.shell button.ghost,
+.modal button.ghost {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.shell button.ghost:hover,
+.modal button.ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.shell button.danger {
+  background: transparent;
+  color: #dc2626;
+  border: 1px solid #f0c4c4;
+  box-shadow: none;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  font-size: 11.5px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: #fff;
+  white-space: nowrap;
+}
+
+.pill.ok {
+  color: #16a34a;
+  border-color: #bfe9cd;
+  background: #e9f9ef;
+}
+
+.pill.warn {
+  color: #d97706;
+  border-color: #f4d9ad;
+  background: #fff7ec;
+}
+
+.toggle-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.toggle-row input {
+  width: auto;
+  margin-top: 3px;
+}
+
+.toggle-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.toggle-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.color-label input[type="color"] {
+  width: 64px;
+  height: 36px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 34px);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.emoji-opt {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  background: var(--bg) !important;
+  border: 1px solid var(--border);
+  box-shadow: none !important;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.emoji-opt-active {
+  border-color: var(--accent);
+  background: var(--accent-soft) !important;
+}
+
+.key-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.key-row {
+  display: flex;
+  gap: 8px;
+}
+
+.key-row input {
+  flex: 1;
+}
+
+.cooldown-label {
+  margin: 12px 0;
+  max-width: 400px;
+}
+
+.token {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.token summary {
+  cursor: pointer;
+}
+
+.token code {
+  display: block;
+  margin-top: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  word-break: break-all;
+  color: var(--text);
+}
+
+.tool-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tool-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+
+.tool-list code {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tool-desc {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.tool-ep {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 2px;
+  word-break: break-all;
+}
+
+.tool-form {
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.aviso {
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+.aviso-alto {
+  background: #fef2f2;
+  border: 1px solid #f5c2c2;
+  color: #991b1b;
+}
+
+.aviso-medio {
+  background: #fff7ec;
+  border: 1px solid #f4d9ad;
+  color: #92400e;
+}
+
+/* ---------- Adaptable ---------- */
+
+@media (max-width: 980px) {
+  .stage {
+    grid-template-columns: 1fr;
+  }
+  .stage-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .stage-side .stat {
+    flex: 1;
+    min-width: 130px;
+  }
+  .panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .shell {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .side-nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .side-item {
+    width: auto;
+    white-space: nowrap;
+  }
+  .content-body {
+    padding: 18px 16px 60px;
+  }
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Interruptores (sustituyen a las casillas de verificación)
+   ========================================================================== */
+
+/* Especificidad reforzada a propósito: `.shell label` es más específica que
+   `.toggle-row` y la forzaría a columna, descolocando texto e interruptor. */
+.shell label.toggle-row,
+.modal label.toggle-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  color: var(--text);
+  padding: 11px 0;
+  border-bottom: 1px solid #f2f2f6;
+  font-size: 14px;
+}
+
+.shell label.toggle-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.shell label.toggle-row:first-child {
+  padding-top: 0;
+}
+
+.toggle-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #d9dae4;
+  flex-shrink: 0;
+  transition: background 0.18s;
+}
+
+.switch.on {
+  background: var(--accent);
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(20, 20, 50, 0.28);
+  transition: transform 0.18s cubic-bezier(0.3, 0.8, 0.4, 1.2);
+  pointer-events: none;
+}
+
+.switch.on .switch-knob {
+  transform: translateX(18px);
+}
+
+/* ==========================================================================
+   Selector de color del agente
+   ========================================================================== */
+
+.color-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.color-current {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px rgba(20, 20, 50, 0.2);
+}
+
+/* Muestras de tamaño fijo: en un panel ancho, `1fr` las volvía enormes. */
+.color-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 16px;
+}
+
+.color-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  box-shadow: none !important;
+  cursor: pointer;
+  padding: 0;
+  flex: 0 0 auto;
+  transition: transform 0.12s;
+}
+
+.color-dot:hover {
+  transform: scale(1.12);
+}
+
+.color-dot.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px #fff inset !important;
+}
+
+.shell label.color-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.shell label.color-label input[type="color"] {
+  width: 52px;
+  height: 32px;
+  padding: 2px;
+  flex: 0 0 auto;
+}
+
+/* ==========================================================================
+   Selector de modelo con precios
+   ========================================================================== */
+
+.model-picker {
+  margin-top: 4px;
+}
+
+.model-picker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.model-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 9px;
+}
+
+.model-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  background: var(--bg) !important;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  cursor: pointer;
+  box-shadow: none !important;
+  color: var(--text) !important;
+  font-weight: 400 !important;
+}
+
+.model-card:hover {
+  border-color: var(--accent);
+}
+
+.model-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft) !important;
+}
+
+.model-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.model-name {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.model-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+
+.model-price em {
+  font-style: normal;
+  color: var(--muted);
+  font-weight: 400;
+  margin: 0 2px;
+}
+
+.model-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.stat-foot {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* ==========================================================================
+   Organización interna de las tarjetas
+   ========================================================================== */
+
+/* `align-items: stretch` (el valor por defecto) hacía que los botones
+   ocuparan todo el ancho de la tarjeta. Se alinean al inicio y solo se
+   estiran los bloques que sí lo necesitan. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* Ancho de lectura cómodo, igual para todos los bloques de la tarjeta. */
+.panel > *:not(.panel-title) {
+  max-width: 780px;
+}
+
+.panel > .panel-title,
+.panel > .grid2,
+.panel > label,
+.panel > .tool-list,
+.panel > .tool-form,
+.panel > .model-picker,
+.panel > .key-row,
+.panel > .toggle-row,
+.panel > p,
+.panel > div {
+  width: 100%;
+}
+
+/* Los botones nunca se estiran */
+.panel > button,
+.panel > form > button {
+  width: auto;
+  max-width: none;
+}
+
+.panel-title {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f2f2f6;
+  margin-bottom: 14px !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+
+/* En las tarjetas anchas, los formularios internos también se limitan */
+.panel-wide .tool-form,
+.panel-wide .tool-list {
+  max-width: 780px;
+}
+
+/* Estado vacío dentro de una tarjeta */
+.panel-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  margin-bottom: 12px;
+  width: 100%;
+}
+
+.panel-empty strong {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.panel-empty span {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* La tarjeta de capacidades y la de vida del orbe son listas de
+   interruptores: sin separación extra entre ellos. */
+.panel .toggle-row + .toggle-row {
+  margin-top: 0;
+}
+
+/* Bloques de clave y secreto: input y botones en una fila que no se rompa */
+.key-row {
+  flex-wrap: wrap;
+}
+
+.key-row input {
+  min-width: 190px;
+}
+
+/* Herramientas y reglas ocupan todo el ancho de su tarjeta */
+.tool-list,
+.tool-form {
+  max-width: 100%;
+}
+
+/* Selector de modelos: hasta 4 por fila en pantallas grandes */
+@media (min-width: 1400px) {
+  .model-list {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Deslizadores más compactos */
+.shell input[type="range"] {
+  max-width: 420px;
+}
+
+/* ==========================================================================
+   Aprovechar pantallas anchas
+   ========================================================================== */
+
+/* Con mucho ancho, dos columnas dejaban las tarjetas medio vacías.
+   A partir de aquí van tres, y las anchas ocupan dos. */
+@media (min-width: 1500px) {
+  .panels {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .panel-wide {
+    grid-column: span 2;
+  }
+}
+
+/* Fila del secreto de herramientas: input flexible, botones compactos */
+.panel .key-row {
+  align-items: center;
+}
+
+.panel .key-row button {
+  flex: 0 0 auto;
+}
+
+/* Los deslizadores y sus etiquetas, alineados con el resto */
+.shell label input[type="range"] {
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Equilibrio del ancho: usar la ventana sin dejar zonas muertas
+   ========================================================================== */
+
+/* Con pantallas muy anchas el contenido se dispersaba. Un ancho máximo
+   generoso y centrado aprovecha la ventana sin dejar huecos enormes. */
+.dash,
+.content-body > .panel,
+.content-body > .aviso,
+.empty-state {
+  max-width: 1640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* El escenario acompaña ese ancho */
+.stage {
+  max-width: none;
+}
+
+/* Los indicadores no necesitan crecer sin límite */
+.stage-side .stat {
+  max-width: 340px;
+}
+
+.stage-side {
+  align-items: stretch;
+}
+
+/* Cuatro columnas solo en pantallas realmente grandes */
+@media (min-width: 1800px) {
+  .panels {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* La tarjeta de identidad ocupa dos columnas: lleva el selector de modelos */
+.panel-wide {
+  grid-column: span 2;
+}
+
+/* Debajo de 1100px, una sola columna para todo */
+@media (max-width: 1100px) {
+  .panels {
+    grid-template-columns: 1fr;
+  }
+  .panel-wide {
+    grid-column: span 1;
+  }
+}
+
+/* ==========================================================================
+   Tablero: arrastrar y soltar las tarjetas
+   ========================================================================== */
+
+.board-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  max-width: 1640px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+
+.board-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* La cabecera es el asa de arrastre */
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: grab;
+  user-select: none;
+}
+
+.panel-title:active {
+  cursor: grabbing;
+}
+
+.drag-handle {
+  color: #c3c5d2;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: color 0.12s;
+}
+
+.panel:hover .drag-handle {
+  color: var(--accent);
+}
+
+/* Tarjeta que se está moviendo */
+.panel-dragging {
+  opacity: 0.4;
+  transform: scale(0.985);
+}
+
+/* Tarjeta sobre la que se soltaría */
+.panel-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 24px rgba(20, 20, 50, 0.1);
+}
+
+.panel {
+  transition: box-shadow 0.15s, border-color 0.15s, opacity 0.15s,
+    transform 0.15s;
+}
+
+/* ==========================================================================
+   Pantalla de carga
+   ========================================================================== */
+
+.loader-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.loader-side {
+  width: 264px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.loader-main {
+  flex: 1;
+  padding: 40px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+}
+
+.loader-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 40px;
+}
+
+.loader-text {
+  font-size: 14.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Barra de progreso indeterminada */
+.loader-bar {
+  width: 190px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.loader-bar span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  animation: loader-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes loader-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+.loader-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 1100px;
+}
+
+/* Bloques con brillo que recorre (efecto esqueleto) */
+.sk {
+  border-radius: 12px;
+  background: linear-gradient(
+    90deg,
+    #eeeef3 25%,
+    #f7f7fa 37%,
+    #eeeef3 63%
+  );
+  background-size: 400% 100%;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes sk-shimmer {
+  0%   { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+.sk-brand { height: 46px; margin-bottom: 10px; }
+.sk-label { height: 12px; width: 60%; }
+.sk-item  { height: 50px; }
+.sk-card  { height: 148px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk,
+  .loader-bar span {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .loader-side { display: none; }
+}
+
+/* ==========================================================================
+   Cabecera de tarjeta: asa de arrastre + selector de ancho
+   ========================================================================== */
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: none !important;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f2f2f6;
+  margin-bottom: 14px;
+}
+
+/* El título ya no lleva el borde (lo lleva la cabecera) */
+.panel-head .panel-title {
+  padding-bottom: 0;
+  border-bottom: none;
+  margin-bottom: 0 !important;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Selector de ancho: aparece al pasar el ratón por la tarjeta */
+.size-picker {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.panel:hover .size-picker,
+.size-picker:focus-within {
+  opacity: 1;
+}
+
+.size-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  background: var(--bg) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.size-btn:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+.size-btn.active {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+
+/* En una sola columna el selector de ancho no aplica */
+@media (max-width: 1100px) {
+  .size-picker {
+    display: none;
+  }
+  .panels > .panel {
+    grid-column: span 1 !important;
+  }
+}
+
+/* ==========================================================================
+   Canvas de tarjetas: columnas que apilan sin dejar huecos
+   ========================================================================== */
+
+/* Una cuadrícula alinea cada fila a la tarjeta más alta y deja huecos
+   blancos debajo de las cortas. Con columnas independientes, cada una
+   apila sus tarjetas pegadas y el espacio en blanco desaparece. */
+.board {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  max-width: 1640px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.board-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.board-slot {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Marca de inserción entre tarjetas */
+.drop-line {
+  height: 16px;
+  border-radius: 999px;
+  transition: background 0.12s, height 0.12s;
+}
+
+.drop-line.on {
+  background: var(--accent);
+  height: 6px;
+  margin: 5px 0;
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* Zona para soltar al final de una columna */
+.drop-end {
+  min-height: 24px;
+  flex: 1;
+  border-radius: 12px;
+  transition: background 0.12s, border-color 0.12s;
+  border: 2px dashed transparent;
+  margin-top: 4px;
+}
+
+.drop-end.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  min-height: 70px;
+}
+
+/* Mientras se arrastra, las columnas se insinúan para ver dónde soltar */
+.board-moving .board-col {
+  background: rgba(0, 0, 0, 0.015);
+  border-radius: 14px;
+  outline: 1px dashed var(--border);
+  outline-offset: 4px;
+}
+
+.board-moving .drop-end {
+  min-height: 56px;
+}
+
+/* Las tarjetas del canvas ocupan todo el ancho de su columna */
+.board .panel {
+  width: 100%;
+  margin: 0;
+}
+
+/* Menos columnas según el ancho disponible */
+@media (max-width: 1280px) {
+  .board {
+    flex-wrap: wrap;
+  }
+  .board-col {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 320px;
+  }
+}
+
+@media (max-width: 760px) {
+  .board {
+    flex-direction: column;
+  }
+  .board-col {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   Selector de modelos como lista (mejor en columnas estrechas)
+   ========================================================================== */
+
+.model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.model-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  background: var(--bg) !important;
+  border: 1.5px solid var(--border) !important;
+  border-radius: 12px;
+  padding: 11px 12px !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  color: var(--text) !important;
+  font-weight: 400 !important;
+  width: 100%;
+}
+
+.model-row:hover {
+  border-color: var(--accent) !important;
+}
+
+.model-row.active {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+}
+
+/* Círculo de selección */
+.model-radio {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #c8cad6;
+  flex-shrink: 0;
+  margin-top: 2px;
+  position: relative;
+}
+
+.model-radio.on {
+  border-color: var(--accent);
+}
+
+.model-radio.on::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.model-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.model-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.model-row .model-name {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.model-row .model-price {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.model-row .model-hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   Ventana modal (cabecera, cuerpo con desplazamiento, pie fijo)
+   ========================================================================== */
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  max-height: 88vh;
+  overflow: hidden;
+}
+
+.modal-wide {
+  max-width: 620px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.modal-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.modal-close {
+  background: var(--bg) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--muted) !important;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  color: var(--text) !important;
+  border-color: var(--accent) !important;
+}
+
+.modal-body {
+  padding: 18px 22px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-body label {
+  margin-bottom: 4px;
+}
+
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.modal-body textarea {
+  resize: vertical;
+}
+
+/* ==========================================================================
+   Escenario: centrado y órbitas de energía alrededor del agente
+   ========================================================================== */
+
+/* Antes las columnas de indicadores se iban a los extremos y dejaban un
+   vacío enorme a los lados del orbe. Ahora el conjunto se centra y las
+   columnas tienen un ancho acotado. */
+.stage {
+  grid-template-columns: minmax(0, 270px) auto minmax(0, 270px);
+  justify-content: center;
+  gap: 40px;
+  padding: 34px 28px;
+}
+
+.stage-side .stat {
+  max-width: none;
+}
+
+.stage-orb {
+  min-width: 260px;
+}
+
+/* --- contenedor del orbe (además es el botón que abre el flujo) --- */
+.admin-wrap .orb-rings,
+.shell button.orb-rings {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 230px;
+  height: 230px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  cursor: pointer;
+}
+
+/* Resplandor difuso detrás del agente */
+.orb-aura {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  filter: blur(34px);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* Órbitas: elipses inclinadas que giran a distinta velocidad, como los
+   anillos de energía de la referencia. */
+.orbit {
+  position: absolute;
+  border-radius: 50%;
+  border-style: solid;
+  border-width: 1.5px;
+  pointer-events: none;
+  /* Solo dos lados con color: al girar parece un arco de luz recorriendo */
+  border-top-color: transparent !important;
+  border-right-color: transparent !important;
+  opacity: 0.5;
+}
+
+.orbit.o1 {
+  width: 210px;
+  height: 210px;
+  animation: orbit-spin 6s linear infinite;
+}
+
+.orbit.o2 {
+  width: 196px;
+  height: 196px;
+  transform: rotate(60deg);
+  animation: orbit-spin 9s linear infinite reverse;
+  opacity: 0.38;
+}
+
+.orbit.o3 {
+  width: 224px;
+  height: 224px;
+  /* Achatada: da sensación de órbita en perspectiva */
+  animation: orbit-tilt 11s linear infinite;
+  opacity: 0.3;
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes orbit-tilt {
+  from { transform: rotate(0deg)   scaleY(0.42); }
+  to   { transform: rotate(360deg) scaleY(0.42); }
+}
+
+.orb-rings:hover .orbit {
+  opacity: 0.75;
+}
+
+.orb-rings:hover .orb-aura {
+  opacity: 0.5;
+}
+
+/* Botón de acceso al diagrama */
+.ver-flujo {
+  margin-top: 10px;
+  background: #fff !important;
+  border: 1px solid var(--border) !important;
+  color: var(--muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  padding: 6px 13px !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.ver-flujo:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+@media (max-width: 980px) {
+  .stage {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+/* ==========================================================================
+   Diagrama de funcionamiento del agente
+   ========================================================================== */
+
+.flow {
+  background: #fff;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 1080px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(20, 20, 50, 0.3);
+}
+
+.flow-body {
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.flow-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.flow-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 210px;
+  flex: 1;
+}
+
+/* --- nodos de entrada y salida --- */
+
+.flow-node {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 11px 13px;
+}
+
+.flow-node.muted {
+  opacity: 0.5;
+}
+
+.flow-node-icon {
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.flow-node-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.flow-node-detail {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+/* --- conector con flecha --- */
+
+.flow-link {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0 4px;
+}
+
+.flow-line {
+  width: 34px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--border), var(--accent));
+  border-radius: 2px;
+}
+
+.flow-arrow {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 7px solid var(--accent);
+}
+
+/* --- el agente en el centro --- */
+
+.flow-agent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+  border-radius: 18px;
+  padding: 18px 22px;
+  flex-shrink: 0;
+  min-width: 210px;
+}
+
+.flow-agent-name {
+  font-size: 15px;
+  font-weight: 750;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.flow-agent-model {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.flow-agent-price {
+  font-size: 11.5px;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+/* --- separador --- */
+
+.flow-sep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0 16px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.flow-sep::before,
+.flow-sep::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* --- tarjetas de recursos --- */
+
+.flow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.flow-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 15px;
+}
+
+.flow-card-off {
+  opacity: 0.62;
+}
+
+.flow-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+}
+
+.flow-card-head strong {
+  flex: 1;
+  font-weight: 650;
+}
+
+.flow-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cfd2dd;
+  flex-shrink: 0;
+}
+
+.flow-dot.on {
+  background: #16a34a;
+}
+
+.flow-card ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.flow-card li {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+@media (max-width: 860px) {
+  .flow-link {
+    transform: rotate(90deg);
+  }
+  .flow-row {
+    flex-direction: column;
+  }
+}
+
+/* ==========================================================================
+   Editor de flujo: lienzo de nodos con cables curvos
+   ========================================================================== */
+
+.wf-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 20, 40, 0.42);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+}
+
+.wf {
+  background: #fff;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 1360px;
+  height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 26px 70px rgba(20, 20, 50, 0.34);
+}
+
+/* --- barra superior --- */
+
+.wf-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.wf-bar-left {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  min-width: 0;
+}
+
+.wf-bar-left strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.wf-bar-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wf-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wf-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wf-zoom button {
+  width: 26px;
+  height: 26px;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px !important;
+}
+
+.wf-zoom > span {
+  min-width: 38px;
+  text-align: center;
+}
+
+.wf-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* --- lienzo con fondo degradado y cuadrícula --- */
+
+.wf-canvas {
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  touch-action: none;
+  background:
+    radial-gradient(circle at 12% 18%, #efe9ff 0%, rgba(239, 233, 255, 0) 46%),
+    radial-gradient(circle at 88% 24%, #e4f2ff 0%, rgba(228, 242, 255, 0) 44%),
+    radial-gradient(circle at 62% 88%, #ffeef2 0%, rgba(255, 238, 242, 0) 42%),
+    #fbfbfe;
+}
+
+/* Cuadrícula de puntos, como en los editores de nodos */
+.wf-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#d7d9e6 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.wf-plano {
+  position: relative;
+  width: 1500px;
+  height: 1100px;
+}
+
+.wf-cables {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.wf-cable {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.wf-cable.off {
+  stroke-dasharray: 7 6;
+  opacity: 0.5;
+}
+
+/* --- nodos --- */
+
+.wf-nodo {
+  position: absolute;
+  background: #fff;
+  border: 1.5px solid #e7e7ee;
+  border-radius: 14px;
+  padding: 11px 13px;
+  box-shadow: 0 6px 20px rgba(30, 25, 80, 0.1);
+  cursor: grab;
+  user-select: none;
+  transition: box-shadow 0.14s, transform 0.06s;
+}
+
+.wf-nodo:hover {
+  box-shadow: 0 10px 26px rgba(30, 25, 80, 0.16);
+}
+
+.wf-nodo.wf-sel {
+  border-width: 2px;
+  box-shadow: 0 12px 30px rgba(30, 25, 80, 0.2);
+}
+
+.wf-nodo.wf-drag {
+  cursor: grabbing;
+  transform: scale(1.03);
+  z-index: 10;
+}
+
+.wf-nodo.wf-off {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.wf-nodo-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wf-ico {
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.wf-ico.lg {
+  font-size: 20px;
+}
+
+.wf-nodo-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wf-nodo-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* nodo del agente: algo más destacado */
+.wf-nodo.wf-agente {
+  border-width: 2px;
+}
+
+.wf-agente {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* puntos de conexión a los lados */
+.wf-punto {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #cfd2e0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.wf-punto-in { left: -5px; }
+.wf-punto-out { right: -5px; }
+
+/* --- panel lateral --- */
+
+.wf-insp {
+  width: 320px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+  overflow-y: auto;
+  padding: 18px;
+}
+
+.wf-insp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wf-insp-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wf-insp-head strong {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.wf-insp-vacio {
+  color: var(--muted);
+}
+
+.wf-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wf-campo code {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 11.5px;
+  word-break: break-all;
+  color: var(--text);
+}
+
+.wf-insp select,
+.wf-insp input,
+.wf-insp textarea {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 13.5px;
+  width: 100%;
+  font-family: inherit;
+}
+
+.wf-insp label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wf-insp button {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.wf-insp button.danger {
+  background: transparent;
+  color: #dc2626;
+  border: 1px solid #f0c4c4;
+}
+
+@media (max-width: 1000px) {
+  .wf-main { flex-direction: column; }
+  .wf-insp { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+}
+
+/* ==========================================================================
+   Nodos estilo editor de flujos: icono grande, etiqueta debajo
+   ========================================================================== */
+
+/* El nodo es solo el marco; el texto va fuera para no apretar el icono. */
+.wf-nodo {
+  position: absolute;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  cursor: grab;
+  user-select: none;
+  overflow: visible;
+}
+
+.wf-nodo.wf-drag {
+  cursor: grabbing;
+  z-index: 20;
+}
+
+/* --- la "cara" del nodo: lo que se ve como pieza --- */
+
+.wf-cara {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  border: 1.5px solid #e2e3ee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 16px rgba(30, 25, 80, 0.1);
+  transition: box-shadow 0.14s, transform 0.08s, border-color 0.14s;
+}
+
+.wf-caja .wf-cara {
+  border-radius: 16px;
+}
+
+.wf-circulo .wf-cara {
+  border-radius: 50%;
+}
+
+.wf-nodo:hover .wf-cara {
+  box-shadow: 0 10px 24px rgba(30, 25, 80, 0.18);
+  transform: translateY(-1px);
+}
+
+.wf-sel .wf-cara {
+  border-width: 2.5px;
+  box-shadow: 0 12px 28px rgba(30, 25, 80, 0.22);
+}
+
+.wf-off .wf-cara {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.wf-cara .wf-ico {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.wf-circulo .wf-cara .wf-ico {
+  font-size: 24px;
+}
+
+/* --- etiqueta debajo del nodo --- */
+
+.wf-etiqueta {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 132px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.wf-etiqueta-nombre {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.wf-etiqueta-sub {
+  display: block;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.wf-off .wf-etiqueta {
+  opacity: 0.6;
+}
+
+/* --- puertos en forma de rombo, como en n8n --- */
+
+.wf-puerto {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #fff;
+  border: 2px solid #b9bccd;
+  transform: rotate(45deg);
+}
+
+.wf-puerto-in {
+  left: -6px;
+  top: 50%;
+  margin-top: -4.5px;
+}
+
+.wf-puerto-out {
+  right: -6px;
+  top: 50%;
+  margin-top: -4.5px;
+}
+
+.wf-puerto-top {
+  top: -6px;
+  left: 50%;
+  margin-left: -4.5px;
+}
+
+/* --- cables --- */
+
+.wf-cable.sub {
+  stroke-dasharray: 6 7;
+  stroke-width: 2;
+  opacity: 0.6;
+}
+
+.wf-cable.sub.off {
+  stroke-dasharray: 3 6;
+  opacity: 0.35;
+}
+
+/* Etiqueta sobre el cable ("Modelo", "Herramienta"…) */
+.wf-cable-label {
+  font-size: 10px;
+  fill: #8b8fa3;
+  text-anchor: middle;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #fbfbfe;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* Más aire abajo: las etiquetas de los nodos ocupan espacio */
+.wf-plano {
+  padding-bottom: 90px;
+}
+
+/* ==========================================================================
+   Lienzo: etiqueta arriba, botones "+" y puertos para conectar
+   ========================================================================== */
+
+/* La etiqueta pasa ARRIBA del nodo: los cables salen por abajo hacia los
+   accesorios y antes quedaban tapados por el texto. */
+.wf-etiqueta {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+
+/* Puerto inferior: el que se arrastra para tender un cable nuevo */
+.wf-puerto-bot {
+  bottom: -6px;
+  left: 50%;
+  margin-left: -4.5px;
+  top: auto;
+}
+
+.wf-puerto-activo {
+  cursor: crosshair;
+  border-color: var(--accent);
+  background: var(--accent);
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+}
+
+.wf-puerto-activo:hover {
+  transform: rotate(45deg) scale(1.35);
+}
+
+/* Destino válido mientras se arrastra un cable */
+.wf-puerto-listo {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: rotate(45deg) scale(1.4);
+}
+
+/* Cable temporal que sigue al cursor */
+.wf-cable-nuevo {
+  stroke-dasharray: 5 5;
+  stroke-width: 2.4;
+  opacity: 0.85;
+}
+
+.wf-cable-nuevo.valido {
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+
+/* --------------------------------------------------------------------------
+   Grupos: un "+" por categoría
+
+   Cada familia (modelo, capacidades, herramientas, reglas) tiene su propio
+   nodo "+", así se ve de dónde sale cada cosa en vez de colgar todo del
+   mismo punto del agente.
+   -------------------------------------------------------------------------- */
+
+.wf-hub .wf-cara {
+  border-radius: 9px;
+  border-style: dashed;
+  border-color: #c3c6d4;
+  background: #fff;
+  box-shadow: none;
+}
+
+.wf-hub:hover .wf-cara {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+.wf-hub.wf-sel .wf-cara {
+  border-style: solid;
+}
+
+.wf-hub-mas {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--muted);
+  user-select: none;
+}
+
+.wf-hub:hover .wf-hub-mas {
+  color: var(--accent);
+}
+
+/* Etiqueta del grupo: al lado, porque el cable entra por arriba y sale por
+   abajo y taparía cualquiera de los dos extremos. */
+.wf-etiqueta-lado {
+  top: 50%;
+  bottom: auto;
+  left: calc(100% + 8px);
+  transform: translateY(-50%);
+  width: auto;
+  max-width: 110px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.wf-etiqueta-lado .wf-etiqueta-nombre {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* --- alta rápida desde el lienzo --- */
+
+.wf-crear-fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 20, 40, 0.32);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 20px;
+}
+
+.wf-crear {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 84%;
+  overflow-y: auto;
+  box-shadow: 0 20px 50px rgba(20, 20, 50, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wf-crear h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.wf-crear label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wf-crear input,
+.wf-crear textarea {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 13.5px;
+  width: 100%;
+  font-family: inherit;
+}
+
+.wf-crear button {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wf-crear button.ghost {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   Avisos descartables
+   ========================================================================== */
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.aviso-x {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  opacity: 0.6;
+  padding: 0 !important;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px !important;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.aviso-x:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
+/* ==========================================================================
+   Lienzo oscuro, al estilo de los editores de nodos
+
+   Solo se oscurece el lienzo: la barra superior y el inspector siguen claros,
+   así se distingue de un vistazo "el mapa" de "los controles".
+   Todo lo de dentro (nodos, textos, cables, puertos) se reajusta aquí para
+   que siga leyéndose sobre el fondo oscuro.
+   ========================================================================== */
+
+.wf-canvas {
+  --wf-fondo: #191a22;
+  --wf-superficie: #262835;
+  --wf-borde: #383b4d;
+  --wf-texto: #e9eaf4;
+  --wf-texto-2: #969ab2;
+  --wf-apagado: #4a4e63;
+
+  background:
+    radial-gradient(circle at 12% 18%, rgba(109, 94, 252, 0.16) 0%, rgba(109, 94, 252, 0) 45%),
+    radial-gradient(circle at 88% 24%, rgba(59, 130, 246, 0.13) 0%, rgba(59, 130, 246, 0) 44%),
+    radial-gradient(circle at 62% 88%, rgba(236, 72, 153, 0.1) 0%, rgba(236, 72, 153, 0) 42%),
+    var(--wf-fondo);
+}
+
+/* Cuadrícula de puntos clara sobre el fondo oscuro */
+.wf-canvas::before {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  opacity: 1;
+}
+
+/* --- piezas --- */
+
+.wf-canvas .wf-cara {
+  background: var(--wf-superficie);
+  border-color: var(--wf-borde);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.wf-canvas .wf-nodo:hover .wf-cara {
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
+}
+
+.wf-canvas .wf-sel .wf-cara {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+}
+
+.wf-canvas .wf-off .wf-cara {
+  opacity: 0.42;
+}
+
+/* Los grupos "+" quedan como marcos vacíos, no como piezas */
+.wf-canvas .wf-hub .wf-cara {
+  background: rgba(38, 40, 53, 0.72);
+  border-color: var(--wf-apagado);
+  box-shadow: none;
+}
+
+.wf-canvas .wf-hub-mas {
+  color: var(--wf-texto-2);
+}
+
+/* --- textos --- */
+
+.wf-canvas .wf-etiqueta-nombre {
+  color: var(--wf-texto);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.wf-canvas .wf-etiqueta-sub,
+.wf-canvas .wf-etiqueta-lado .wf-etiqueta-nombre {
+  color: var(--wf-texto-2);
+}
+
+/* El contorno de la etiqueta sobre el cable acompaña al fondo */
+.wf-canvas .wf-cable-label {
+  fill: var(--wf-texto-2);
+  stroke: var(--wf-fondo);
+}
+
+/* --- cables y puertos --- */
+
+.wf-canvas .wf-cable {
+  opacity: 0.9;
+}
+
+.wf-canvas .wf-cable.sub {
+  opacity: 0.75;
+}
+
+.wf-canvas .wf-puerto {
+  background: var(--wf-superficie);
+  border-color: var(--wf-apagado);
+}
+
+/* --------------------------------------------------------------------------
+   El plano se centra y mide lo que ocupa el flujo
+
+   Antes tenía un tamaño fijo de 1500x1100 y siempre salían barras de scroll,
+   con el flujo pegado a la esquina. Ahora el ancho y el alto los calcula el
+   componente a partir de los nodos, y "margin: auto" lo centra mientras cabe.
+   El scroll aparece solo cuando de verdad se sale.
+   -------------------------------------------------------------------------- */
+
+.wf-canvas {
+  display: flex;
+}
+
+.wf-lienzo-caja {
+  position: relative;
+  margin: auto;
+  flex: none;
+}
+
+.wf-plano {
+  padding-bottom: 0;
+}
+
+/* ==========================================================================
+   Servidores MCP (F5)
+   ========================================================================== */
+
+.mcp-item {
+  align-items: flex-start;
+}
+
+.mcp-acciones {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Resultado de "Probar": qué herramientas trajo el servidor */
+.mcp-res {
+  display: block;
+  margin-top: 7px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  background: #eefaf3;
+  border: 1px solid #c9ecd9;
+  color: #1c6b46;
+  word-break: break-word;
+}
+
+.mcp-res-mal {
+  background: #fdeeee;
+  border-color: #f5cdcd;
+  color: #9b2c2c;
+}
+
+/* ==========================================================================
+   Interruptor maestro del agente
+
+   Apagado, el gateway rechaza chat y eventos de esta app. Va en la cabecera,
+   junto al estado, porque es la palanca de "esto no responde a nadie".
+   ========================================================================== */
+
+.stat.stat-off .stat-value {
+  color: #b23c3c;
+}
+
+.shell label.switch-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.15s;
+}
+
+.switch-card:hover {
+  border-color: #cfd2e2;
+}
+
+.switch-card > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.switch-card strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.switch-card em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* El input real se oculta pero sigue siendo el que manda (accesible). */
+.switch-card input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+}
+
+.switch-ui {
+  flex: none;
+  width: 40px;
+  height: 23px;
+  border-radius: 999px;
+  background: #d6d8e5;
+  position: relative;
+  transition: background 0.18s;
+}
+
+.switch-ui::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(20, 20, 50, 0.3);
+  transition: transform 0.18s;
+}
+
+/* Verde = encendido. Es un interruptor de "está vivo / no está vivo", no una
+   preferencia: el color debe leerse sin tener que interpretar nada. */
+.switch-card input:checked ~ .switch-ui {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+}
+
+.switch-card input:checked ~ .switch-ui::after {
+  transform: translateX(17px);
+}
+
+.switch-card input:focus-visible ~ .switch-ui {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Los nombres de los servidores MCP en la cabecera pueden ser varios:
+   que no rompan la caja. */
+.stat-foot {
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   Cabecera reorganizada
+
+   - El interruptor maestro va suelto arriba a la derecha: manda sobre todo
+     lo demás, no es un ajuste más de una columna.
+   - El consumo va bajo el agente, que es donde se mira.
+   - Las animaciones son para probar: se piden y se guardan.
+   ========================================================================== */
+
+.stage {
+  position: relative;
+}
+
+.shell label.switch-card.stage-switch {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  z-index: 3;
+  width: 250px;
+  max-width: calc(100% - 36px);
+  background: #fbfbfe;
+}
+
+/* Hueco para que el interruptor no se monte sobre las columnas */
+.stage-side {
+  padding-top: 58px;
+}
+
+/* El contador bajo el orbe, centrado y con ancho propio */
+.stage-orb .stat {
+  margin-top: 16px;
+  width: 210px;
+  text-align: center;
+  align-self: center;
+}
+
+.stage-orb .stat-foot {
+  text-align: center;
+}
+
+/* Pareja del interruptor, en la esquina contraria */
+.stage-anim {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 3;
+  width: 250px;
+  max-width: calc(100% - 36px);
+}
+
+.probar-anim {
+  margin-top: 0;
+  width: 100%;
+}
+
+.probar-anim.abierto {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+/* Al abrirse, los botones flotan sobre la columna: por eso llevan fondo y
+   sombra, para que se lean como un panel y no como parte de la tarjeta. */
+.stage-anim .mood-tester {
+  margin-top: 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 14px 34px rgba(30, 25, 80, 0.16);
+  justify-content: flex-start;
+}
+
+@media (max-width: 980px) {
+  /* En pantalla estrecha ambos vuelven al flujo normal */
+  .shell label.switch-card.stage-switch,
+  .stage-anim {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin-bottom: 6px;
+  }
+
+  .stage-anim .mood-tester {
+    box-shadow: none;
+  }
+
+  .stage-side {
+    padding-top: 0;
+  }
+}
+
+/* Subtítulo dentro de una tarjeta, para separar bloques de ajustes */
+.sub-title {
+  margin: 4px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.panel > .sub-title:not(:first-child) {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* Cifras del historial: cuánto hay guardado, sin mostrar contenido */
+.hist-cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.hist-cifras span {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.hist-cifras strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  display: block;
+  line-height: 1.2;
+}

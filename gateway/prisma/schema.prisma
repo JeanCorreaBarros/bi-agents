@@ -1,0 +1,233 @@
+// Esquema Prisma — multi-tenant, con las keys de proveedor cifradas.
+//
+// PostgreSQL en desarrollo Y en producción, a propósito: SQLite y Postgres no
+// se comportan igual (mayúsculas al comparar, concurrencia, tipos), y probar
+// sobre uno para desplegar en el otro es pedir sorpresas el día del despliegue.
+//
+// En local se levanta con `docker compose up -d db` (ver docker-compose.yml).
+// Los cambios se aplican con `npm run db:push`, sin migraciones — igual que el
+// resto de tus proyectos.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model App {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  name         String
+  provider     String // "openai" | "anthropic"
+  model        String
+  systemPrompt String
+  temperature  Float       @default(0.7)
+  proactive    Boolean     @default(false) // recomendaciones sin que pregunten (F4)
+  proactiveCooldownSec Int @default(120) // mínimo entre sugerencias del mismo tipo
+  contextUrl   String? // endpoint de contexto de la app (se usa en F2)
+  appToken     String      @unique // token server-to-server para autenticar la app
+  active       Boolean     @default(true)
+  showUsage    Boolean     @default(false) // contador de tokens (solo dev)
+  avatarEmoji  String      @default("💬") // ícono del asistente en el widget
+  accentColor  String      @default("#363a52") // color de acento del widget
+  allowImages  Boolean     @default(false) // permite adjuntar imágenes (visión)
+  allowVoice   Boolean     @default(false) // permite dictado por voz
+  /// Animaciones de "vida" del orbe cuando nadie lo usa, separadas por coma.
+  /// Valores: sleeping, eating, talking, studying. Vacío = ninguna.
+  idleAnimations String   @default("sleeping,studying")
+
+  // --- Seguridad / límites ---
+  /// Orígenes permitidos, separados por coma. Vacío = sin restricción.
+  allowedOrigins  String?
+  /// Secreto que el gateway envía al llamar a las herramientas de la app,
+  /// para que esta pueda verificar que la llamada viene de aquí.
+  toolSecret      String?
+  /// Máximo de mensajes por minuto y por app. 0 = sin límite.
+  rateLimitPerMin Int     @default(30)
+
+  // --- Moderación (F6) ---
+  /// Usa la API de moderación de OpenAI (gratuita) sobre entrada y salida.
+  /// Requiere que la app tenga clave de OpenAI, aunque hable con Claude.
+  moderation          Boolean @default(false)
+  /// Longitud máxima del mensaje del usuario. 0 = sin límite.
+  moderationMaxChars  Int     @default(4000)
+  /// Términos propios que se bloquean, uno por línea. Vacío = ninguno.
+  moderationBlocklist String?
+
+  // --- Historial de conversaciones (F8) ---
+  /// Días que se guarda el historial. 0 = no se guarda nada.
+  historyDays Int @default(30)
+
+  // --- Respaldo de proveedor (F6) ---
+  /// Si el proveedor principal falla por caída o cuota, se reintenta con
+  /// este. Vacío = sin respaldo (se devuelve el error).
+  fallbackProvider String?
+  fallbackModel    String?
+  /// Posiciones de los nodos en el lienzo del flujo (JSON como texto).
+  flowLayout      String?
+  apiKeys      AppApiKey[]
+  tools        AppTool[]
+  mcpServers   AppMcpServer[]
+  conversations Conversation[]
+  usageLogs    UsageLog[]
+  rules        ProactiveRule[]
+  events       AppEvent[]
+  suggestions  Suggestion[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+/// Datos del administrador. Fila única (id = "singleton").
+/// Si no existe, se usa ADMIN_PASSWORD del entorno como respaldo.
+model AdminSettings {
+  id           String   @id @default("singleton")
+  name         String   @default("Administrador")
+  email        String?
+  /// Hash de la contraseña (scrypt). Nunca se guarda en claro.
+  passwordHash String?
+  /// Orden de las tarjetas del panel, separado por coma. Lo define el
+  /// administrador arrastrándolas; vacío = orden por defecto.
+  panelOrder   String?
+  updatedAt    DateTime @updatedAt
+}
+
+/// Regla de proactividad: "cuando pase este evento, considera recomendar esto".
+/// Filtro barato — solo si una regla activa coincide se consulta al LLM.
+model ProactiveRule {
+  id          String   @id @default(cuid())
+  appId       String
+  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  eventType   String // ej: "muro_cruza_tuberia"
+  instruction String // qué debe evaluar/recomendar el agente ante este evento
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@unique([appId, eventType])
+}
+
+/// Evento crudo que envía la app (auditoría / depuración).
+model AppEvent {
+  id         String   @id @default(cuid())
+  appId      String
+  app        App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  type       String
+  payload    String // JSON como texto
+  sessionKey String? // a qué sesión/usuario va dirigido (null = todos)
+  outcome    String // "sin_regla" | "cooldown" | "descartado" | "sugerido" | "error"
+  createdAt  DateTime @default(now())
+
+  @@index([appId])
+}
+
+/// Sugerencia proactiva ya generada y entregada al chat.
+model Suggestion {
+  id         String   @id @default(cuid())
+  appId      String
+  app        App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  eventType  String
+  message    String
+  sessionKey String?
+  createdAt  DateTime @default(now())
+
+  @@index([appId, eventType])
+}
+
+model UsageLog {
+  id           String   @id @default(cuid())
+  appId        String
+  app          App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  inputTokens  Int
+  outputTokens Int
+  totalTokens  Int
+  createdAt    DateTime @default(now())
+
+  @@index([appId])
+}
+
+model AppTool {
+  id          String   @id @default(cuid())
+  appId       String
+  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  name        String // nombre de la herramienta (ej: consultar_plano)
+  description String // cuándo/para qué usarla (lo lee el modelo)
+  endpoint    String // URL de la app que el gateway llama al invocar la tool
+  schema      String // JSON Schema (texto) de los parámetros
+  enabled     Boolean  @default(true) // desconectable sin borrarla
+  createdAt   DateTime @default(now())
+
+  @@unique([appId, name])
+}
+
+/// Conversación de UN usuario con UN agente (F8).
+///
+/// `userKey` es quién habla. Lo pone el SERVIDOR de tu app al hacer de proxy
+/// (por ejemplo el id de su usuario logueado), nunca el navegador: si lo
+/// mandara el navegador, cualquiera podría cambiarlo y leer conversaciones
+/// ajenas. Para visitantes sin cuenta, el widget genera una clave aleatoria
+/// que vive en su propio navegador.
+model Conversation {
+  id        String    @id @default(cuid())
+  appId     String
+  app       App       @relation(fields: [appId], references: [id], onDelete: Cascade)
+  userKey   String
+  /// Primeras palabras del usuario, para poder listar las conversaciones.
+  title     String
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([appId, userKey, updatedAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// "user" | "assistant"
+  role           String
+  content        String
+  /// true si la escribió el agente por su cuenta (sugerencia proactiva).
+  proactive      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+/// Servidor MCP registrado por una app (F5).
+///
+/// A diferencia de AppTool, aquí no se declara nada: el gateway se conecta al
+/// servidor en cada conversación, le pregunta qué herramientas tiene y se las
+/// ofrece al modelo. Si la app añade una herramienta nueva en su servidor MCP,
+/// el agente la ve sin tocar nada aquí.
+model AppMcpServer {
+  id        String   @id @default(cuid())
+  appId     String
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  /// Etiqueta corta; también sirve de prefijo si dos servidores exponen
+  /// herramientas con el mismo nombre.
+  name      String
+  url       String
+  /// "http" (Streamable HTTP, recomendado) o "sse".
+  transport String   @default("http")
+  /// Cabecera de autenticación CIFRADA en reposo, formato "Nombre: valor".
+  /// Normalmente "Authorization: Bearer xxx". Vacío = servidor sin auth.
+  authCipher String?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([appId, name])
+}
+
+model AppApiKey {
+  id        String   @id @default(cuid())
+  appId     String
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  provider  String // "openai" | "anthropic"
+  keyCipher String // key del proveedor, CIFRADA en reposo (AES-256-GCM)
+  createdAt DateTime @default(now())
+
+  @@unique([appId, provider])
+}

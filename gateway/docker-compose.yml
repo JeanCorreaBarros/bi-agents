@@ -1,0 +1,30 @@
+# PostgreSQL para desarrollo local.
+#
+#   docker compose up -d
+#
+# Con esto tu equipo usa el MISMO motor que producción, que es justo lo que
+# evita las sorpresas del día del despliegue.
+#
+# En Easypanel NO se usa este archivo: allí se crea el Postgres desde la
+# interfaz y se le pasa su URL al servicio del gateway.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: gateway_local
+      POSTGRES_DB: gateway
+    ports:
+      - "5433:5432" # 5433 fuera, por si ya tienes otro Postgres en el 5432
+    volumes:
+      - datos_gateway:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  datos_gateway:

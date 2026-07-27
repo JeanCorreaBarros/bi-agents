@@ -1,0 +1,18 @@
+# dependencias
+/node_modules
+
+# next
+/.next
+/out
+
+# entorno / secretos
+.env
+.env.local
+.env*.local
+
+# logs
+npm-debug.log*
+
+# sistema
+.DS_Store
+next-env.d.ts
