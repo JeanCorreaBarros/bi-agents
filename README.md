@@ -86,7 +86,7 @@ Guía completa en [`gateway/docs/07-produccion.md`](gateway/docs/07-produccion.m
 
 ## Documentación
 
-Once guías en español, visibles también dentro del panel en `/admin/docs`:
+Doce guías en español, visibles también dentro del panel en `/admin/docs`:
 
 [Índice](gateway/docs/README.md) ·
 [Instalación](gateway/docs/01-instalacion.md) ·
@@ -98,7 +98,8 @@ Once guías en español, visibles también dentro del panel en `/admin/docs`:
 [Producción](gateway/docs/07-produccion.md) ·
 [MCP](gateway/docs/08-mcp.md) ·
 [Moderación y logs](gateway/docs/09-endurecimiento.md) ·
-[Historial](gateway/docs/10-historial.md)
+[Historial](gateway/docs/10-historial.md) ·
+[Easypanel](gateway/docs/11-easypanel.md)
 
 El plan por fases del proyecto está en [`PLAN-AGENTE-IA.md`](PLAN-AGENTE-IA.md).
 

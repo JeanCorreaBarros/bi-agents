@@ -20,6 +20,7 @@ herramientas y su clave — todo configurable desde un panel, sin tocar código.
 | [8. Servidores MCP](08-mcp.md) | Una URL en vez de declarar herramienta por herramienta |
 | [9. Moderación, respaldo y logs](09-endurecimiento.md) | Filtros, qué pasa si el proveedor se cae, y trazas |
 | [10. Historial de conversaciones](10-historial.md) | Que cada usuario recupere lo que habló antes |
+| [11. Desplegar en Easypanel](11-easypanel.md) | Paso a paso, de cero a producción con HTTPS |
 
 ---
 
