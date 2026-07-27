@@ -20,6 +20,11 @@ export default function AdminPage() {
   >([]);
   /** Avisos que el admin decidió ocultar (se recuerdan en este navegador). */
   const [ocultos, setOcultos] = useState<string[]>([]);
+  /**
+   * Sidebar en pantallas estrechas. En escritorio siempre está a la vista;
+   * aquí solo controla el panel deslizante del móvil.
+   */
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     try {
@@ -118,8 +123,17 @@ export default function AdminPage() {
 
   return (
     <div className="shell">
+      {/* Capa oscura del móvil: tocar fuera cierra el menú. */}
+      {menu && (
+        <div
+          className="sidebar-fondo"
+          onClick={() => setMenu(false)}
+          aria-hidden
+        />
+      )}
+
       {/* ---------- Sidebar ---------- */}
-      <aside className="sidebar">
+      <aside className={`sidebar ${menu ? "abierto" : ""}`}>
         <div className="brand">
           <AgentOrb size={34} accent="#363a52" mood="idle" />
           <div>
@@ -139,6 +153,7 @@ export default function AdminPage() {
                 onClick={() => {
                   setSelected(a.id);
                   setCreando(false);
+                  setMenu(false);
                 }}
               >
                 {/* cada agente con su propio orbe, en su color */}
@@ -160,7 +175,10 @@ export default function AdminPage() {
 
         <button
           className={`side-new ${creando ? "active" : ""}`}
-          onClick={() => setCreando(true)}
+          onClick={() => {
+            setCreando(true);
+            setMenu(false);
+          }}
         >
           + Nuevo agente
         </button>
@@ -173,7 +191,23 @@ export default function AdminPage() {
       {/* ---------- Contenido ---------- */}
       <div className="content">
         <header className="topbar">
-          <div>
+          {/* Solo visible en pantallas estrechas (lo oculta el CSS) */}
+          <button
+            className="menu-btn"
+            onClick={() => setMenu(true)}
+            aria-label="Abrir menú de agentes"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 7h16M4 12h16M4 17h16"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+
+          <div className="topbar-txt">
             <h1 className="topbar-title">
               {creando ? "Nuevo agente" : (app?.name ?? "Panel")}
             </h1>

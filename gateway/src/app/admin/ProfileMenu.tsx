@@ -66,22 +66,33 @@ export function ProfileMenu({ onLogout }: { onLogout: () => void }) {
               </div>
             </div>
 
-            <button
-              className="profile-item"
-              onClick={() => {
-                setOpen(false);
-                setModal(true);
-              }}
-            >
-              Editar perfil y contraseña
-            </button>
+            <div className="profile-grupo">
+              <button
+                className="profile-item"
+                onClick={() => {
+                  setOpen(false);
+                  setModal(true);
+                }}
+              >
+                <IconoUsuario />
+                <span>
+                  Editar perfil
+                  <em>Nombre, correo y contraseña</em>
+                </span>
+              </button>
 
-            <a className="profile-item" href="/admin/docs/README">
-              Documentación
-            </a>
+              <a className="profile-item" href="/admin/docs/README">
+                <IconoLibro />
+                <span>
+                  Documentación
+                  <em>Guías de uso del panel</em>
+                </span>
+              </a>
+            </div>
 
             <button className="profile-item danger" onClick={onLogout}>
-              Cerrar sesión
+              <IconoSalir />
+              <span>Cerrar sesión</span>
             </button>
           </div>
         )}
@@ -98,6 +109,49 @@ export function ProfileMenu({ onLogout }: { onLogout: () => void }) {
         />
       )}
     </>
+  );
+}
+
+/* ---------- iconos ----------
+   `currentColor` a propósito: así el icono cambia de color con el texto en
+   :hover y en la opción de cerrar sesión, sin duplicar reglas. */
+
+const svg = {
+  width: 17,
+  height: 17,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.9,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
+
+function IconoUsuario() {
+  return (
+    <svg {...svg}>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+    </svg>
+  );
+}
+
+function IconoLibro() {
+  return (
+    <svg {...svg}>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 16.5z" />
+      <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z" />
+    </svg>
+  );
+}
+
+function IconoSalir() {
+  return (
+    <svg {...svg}>
+      <path d="M15 17l5-5-5-5" />
+      <path d="M20 12H9" />
+      <path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" />
+    </svg>
   );
 }
 
