@@ -52,6 +52,39 @@ const CHAT = { ancho: 380, alto: 560 };
    El orbe
    ========================================================================== */
 
+/**
+ * ¿Esa posición cae dentro de alguna pantalla conectada?
+ *
+ * Se exige que quepa un trozo razonable del orbe, no solo un píxel: una
+ * ventana asomando 3 px por el borde es, en la práctica, invisible.
+ */
+function posicionVisible(x, y) {
+  if (typeof x !== "number" || typeof y !== "number") return false;
+  const MARGEN_MINIMO = 40;
+  return screen.getAllDisplays().some((d) => {
+    const a = d.workArea;
+    return (
+      x + MARGEN_MINIMO > a.x &&
+      y + MARGEN_MINIMO > a.y &&
+      x < a.x + a.width - MARGEN_MINIMO &&
+      y < a.y + a.height - MARGEN_MINIMO
+    );
+  });
+}
+
+/** Devuelve el orbe a su esquina, visible. */
+function recolocarOrbe() {
+  if (!ventanaOrbe) return crearOrbe();
+  const a = screen.getPrimaryDisplay().workArea;
+  const b = ventanaOrbe.getBounds();
+  const x = a.x + a.width - b.width - 30;
+  const y = a.y + a.height - b.height - 30;
+  ventanaOrbe.setPosition(x, y);
+  ventanaOrbe.show();
+  guardarConfig({ x, y });
+  if (ventanaChat?.isVisible()) colocarChat();
+}
+
 function crearOrbe() {
   const cfg = leerConfig();
   const pantalla = screen.getPrimaryDisplay().workAreaSize;
@@ -62,8 +95,17 @@ function crearOrbe() {
   ORBE.alto = lado;
 
   // Por defecto, abajo a la derecha: donde la gente espera un asistente.
-  const x = cfg.x ?? pantalla.width - ORBE.ancho - 30;
-  const y = cfg.y ?? pantalla.height - ORBE.alto - 30;
+  const porDefecto = {
+    x: pantalla.width - ORBE.ancho - 30,
+    y: pantalla.height - ORBE.alto - 30,
+  };
+
+  // Si la posición guardada ya no cae en ninguna pantalla, se vuelve a la de
+  // por defecto. Pasa al desconectar un monitor, al cambiar la resolución, o
+  // si un arrastre la mandó fuera: sin esto la app arranca "bien" pero el
+  // orbe queda invisible y parece que no funciona.
+  const pos = posicionVisible(cfg.x, cfg.y) ? { x: cfg.x, y: cfg.y } : porDefecto;
+  const { x, y } = pos;
 
   ventanaOrbe = new BrowserWindow({
     width: ORBE.ancho,
@@ -211,6 +253,7 @@ function crearBandeja() {
   bandeja.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Abrir chat", click: alternarChat },
+      { label: "Traer el orbe a la vista", click: recolocarOrbe },
       {
         label: "Mostrar / ocultar orbe",
         click: () => {
@@ -307,6 +350,9 @@ ipcMain.on("orbe:mover", (_e, d) => {
 ipcMain.on("orbe:soltado", () => {
   if (!ventanaOrbe) return;
   const [x, y] = ventanaOrbe.getPosition();
+  // Si el arrastre lo dejó fuera de toda pantalla, vuelve a su esquina en
+  // vez de guardarse en un sitio del que no se puede recuperar.
+  if (!posicionVisible(x, y)) return recolocarOrbe();
   guardarConfig({ x, y });
   if (ventanaChat?.isVisible()) colocarChat();
 });
