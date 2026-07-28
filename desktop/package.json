@@ -1,0 +1,42 @@
+{
+  "name": "agente-orbe",
+  "productName": "Agente Orbe",
+  "version": "1.0.0",
+  "description": "Tu agente IA viviendo en el escritorio",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win && node copiar-instalador.js win",
+    "build:mac": "electron-builder --mac && node copiar-instalador.js mac"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ohwow.agente-orbe",
+    "productName": "Agente Orbe",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Agente Orbe"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.png",
+      "category": "public.app-category.productivity"
+    }
+  }
+}

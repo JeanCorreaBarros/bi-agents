@@ -1,0 +1,302 @@
+/**
+ * Agente Orbe — proceso principal.
+ *
+ * Monta dos ventanas:
+ *
+ *   1. EL ORBE  — pequeña, sin marco, transparente y siempre encima. Es lo
+ *      que "vive" en el escritorio. Se puede arrastrar a cualquier esquina y
+ *      recuerda dónde la dejaste.
+ *   2. EL CHAT  — se abre al hacer clic en el orbe, justo al lado.
+ *
+ * Habla con tu gateway por la API compatible con OpenAI (/v1/chat/completions),
+ * así que el escritorio no es un caso especial: usa la misma puerta que
+ * cualquier otra app.
+ *
+ * La clave de API se guarda en el disco del usuario, no en el código. Sin
+ * configurar, la app abre la ventana de ajustes en vez de fallar en silencio.
+ */
+
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, shell } = require("electron");
+const path = require("path");
+const fs = require("fs");
+
+/** Configuración del usuario: URL del gateway y clave. */
+const RUTA_CONFIG = () => path.join(app.getPath("userData"), "config.json");
+
+function leerConfig() {
+  try {
+    return JSON.parse(fs.readFileSync(RUTA_CONFIG(), "utf8"));
+  } catch {
+    return { url: "", clave: "", x: null, y: null, color: "#6d5efc" };
+  }
+}
+
+function guardarConfig(parcial) {
+  const nuevo = { ...leerConfig(), ...parcial };
+  try {
+    fs.writeFileSync(RUTA_CONFIG(), JSON.stringify(nuevo, null, 2));
+  } catch {
+    /* si no se puede escribir, la app sigue: solo no recuerda */
+  }
+  return nuevo;
+}
+
+let ventanaOrbe = null;
+let ventanaChat = null;
+let bandeja = null;
+
+const ORBE = { ancho: 130, alto: 130 };
+const CHAT = { ancho: 380, alto: 560 };
+
+/* ==========================================================================
+   El orbe
+   ========================================================================== */
+
+function crearOrbe() {
+  const cfg = leerConfig();
+  const pantalla = screen.getPrimaryDisplay().workAreaSize;
+
+  // Por defecto, abajo a la derecha: donde la gente espera un asistente.
+  const x = cfg.x ?? pantalla.width - ORBE.ancho - 30;
+  const y = cfg.y ?? pantalla.height - ORBE.alto - 30;
+
+  ventanaOrbe = new BrowserWindow({
+    width: ORBE.ancho,
+    height: ORBE.alto,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    // No sale en la barra de tareas ni en Alt+Tab: es un adorno vivo del
+    // escritorio, no una ventana con la que uno "cambia de tarea".
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  // Por encima incluso de las ventanas a pantalla completa.
+  ventanaOrbe.setAlwaysOnTop(true, "screen-saver");
+  ventanaOrbe.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  ventanaOrbe.loadFile(path.join(__dirname, "renderer", "orbe.html"));
+
+  // Al soltarlo en otro sitio, se recuerda para el próximo arranque.
+  ventanaOrbe.on("moved", () => {
+    const [nx, ny] = ventanaOrbe.getPosition();
+    guardarConfig({ x: nx, y: ny });
+    if (ventanaChat?.isVisible()) colocarChat();
+  });
+
+  ventanaOrbe.on("closed", () => {
+    ventanaOrbe = null;
+  });
+}
+
+/* ==========================================================================
+   El chat
+   ========================================================================== */
+
+/** Lo pega al orbe, y lo voltea si no cabe por ese lado. */
+function colocarChat() {
+  if (!ventanaChat || !ventanaOrbe) return;
+  const [ox, oy] = ventanaOrbe.getPosition();
+  const pantalla = screen.getPrimaryDisplay().workArea;
+
+  let x = ox + ORBE.ancho - CHAT.ancho;
+  let y = oy - CHAT.alto - 8;
+
+  // Si se sale por arriba, se abre hacia abajo.
+  if (y < pantalla.y) y = oy + ORBE.alto + 8;
+  // Y si se sale por los lados, se pega al borde.
+  x = Math.max(pantalla.x + 8, Math.min(x, pantalla.x + pantalla.width - CHAT.ancho - 8));
+
+  ventanaChat.setPosition(Math.round(x), Math.round(y));
+}
+
+function crearChat() {
+  ventanaChat = new BrowserWindow({
+    width: CHAT.ancho,
+    height: CHAT.alto,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    hasShadow: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  ventanaChat.setAlwaysOnTop(true, "screen-saver");
+  ventanaChat.loadFile(path.join(__dirname, "renderer", "chat.html"));
+
+  // Al perder el foco se esconde: un panel flotante que se queda abierto
+  // estorbando es justo lo que no queremos en un escritorio.
+  //
+  // El margen de gracia NO es un parche cosmético: al hacer clic en el orbe,
+  // el foco pasa a SU ventana, así que el chat nacía y se cerraba en el mismo
+  // gesto. Desde la bandeja funcionaba, y desde el orbe parecía que el clic
+  // no hacía nada.
+  ventanaChat.on("blur", () => {
+    if (Date.now() < ignorarBlurHasta) return;
+    if (!ventanaChat.webContents.isDevToolsFocused()) ventanaChat.hide();
+  });
+
+  ventanaChat.on("closed", () => {
+    ventanaChat = null;
+  });
+}
+
+/** Hasta cuándo se ignora el `blur` del chat (ver el comentario de arriba). */
+let ignorarBlurHasta = 0;
+
+function alternarChat() {
+  if (!ventanaChat) crearChat();
+  if (ventanaChat.isVisible()) {
+    ventanaChat.hide();
+    return;
+  }
+  ignorarBlurHasta = Date.now() + 500;
+  colocarChat();
+  ventanaChat.show();
+  ventanaChat.focus();
+  // Al abrirlo, el cursor ya está en el campo de escribir.
+  ventanaChat.webContents.send("enfocar-entrada");
+}
+
+/* ==========================================================================
+   Bandeja del sistema
+   ========================================================================== */
+
+function crearBandeja() {
+  const icono = path.join(__dirname, "assets", "icon.png");
+  if (!fs.existsSync(icono)) return; // sin icono, se salta la bandeja
+
+  bandeja = new Tray(icono);
+  bandeja.setToolTip("Agente Orbe");
+  bandeja.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Abrir chat", click: alternarChat },
+      {
+        label: "Mostrar / ocultar orbe",
+        click: () => {
+          if (!ventanaOrbe) return crearOrbe();
+          ventanaOrbe.isVisible() ? ventanaOrbe.hide() : ventanaOrbe.show();
+        },
+      },
+      { type: "separator" },
+      {
+        label: "Configuración",
+        click: () => {
+          alternarChat();
+          ventanaChat?.webContents.send("abrir-ajustes");
+        },
+      },
+      { type: "separator" },
+      { label: "Salir", click: () => app.quit() },
+    ]),
+  );
+  bandeja.on("click", alternarChat);
+}
+
+/* ==========================================================================
+   Puente con las ventanas
+   ========================================================================== */
+
+ipcMain.handle("config:leer", () => {
+  const c = leerConfig();
+  // La clave no viaja entera a la ventana del orbe: solo hace falta saber
+  // si está configurada.
+  return { url: c.url, clave: c.clave, color: c.color, configurado: Boolean(c.url && c.clave) };
+});
+
+ipcMain.handle("config:guardar", (_e, datos) => {
+  const c = guardarConfig({
+    url: String(datos.url ?? "").trim().replace(/\/+$/, ""),
+    clave: String(datos.clave ?? "").trim(),
+    color: String(datos.color ?? "#6d5efc"),
+  });
+  // El orbe repinta con el color nuevo sin reiniciar.
+  ventanaOrbe?.webContents.send("config-cambiada", { color: c.color });
+  return { ok: true };
+});
+
+ipcMain.on("orbe:click", alternarChat);
+
+/**
+ * Arrastre del orbe, movido desde su propio JavaScript.
+ *
+ * Electron tiene `-webkit-app-region: drag`, que mueve la ventana solo con
+ * CSS, pero esa zona se traga los eventos del ratón: o arrastras, o detectas
+ * el clic, no las dos. Como el orbe necesita ambas cosas, se mueve a mano.
+ */
+ipcMain.on("orbe:mover", (_e, d) => {
+  if (!ventanaOrbe) return;
+  const [x, y] = ventanaOrbe.getPosition();
+  ventanaOrbe.setPosition(Math.round(x + (d?.dx ?? 0)), Math.round(y + (d?.dy ?? 0)));
+});
+
+ipcMain.on("orbe:soltado", () => {
+  if (!ventanaOrbe) return;
+  const [x, y] = ventanaOrbe.getPosition();
+  guardarConfig({ x, y });
+  if (ventanaChat?.isVisible()) colocarChat();
+});
+ipcMain.on("chat:cerrar", () => ventanaChat?.hide());
+ipcMain.on("app:salir", () => app.quit());
+ipcMain.on("abrir-externo", (_e, url) => {
+  if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+});
+
+/** El orbe avisa de su estado para que el chat y el orbe vayan a la vez. */
+ipcMain.on("estado", (_e, estado) => {
+  ventanaOrbe?.webContents.send("estado", estado);
+});
+
+/* ==========================================================================
+   Arranque
+   ========================================================================== */
+
+// Una sola instancia: dos orbes en el escritorio no tienen sentido.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    ventanaOrbe?.show();
+    alternarChat();
+  });
+
+  app.whenReady().then(() => {
+    crearOrbe();
+    crearChat();
+    crearBandeja();
+
+    // Sin configurar, se abre directamente en los ajustes.
+    const c = leerConfig();
+    if (!c.url || !c.clave) {
+      setTimeout(() => {
+        alternarChat();
+        ventanaChat?.webContents.send("abrir-ajustes");
+      }, 800);
+    }
+  });
+
+  // En macOS la app sigue viva aunque se cierren las ventanas: es lo normal
+  // para algo que vive en la barra de menús.
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
+
+  app.on("activate", () => {
+    if (!ventanaOrbe) crearOrbe();
+  });
+}

@@ -53,7 +53,11 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/package.json ./package.json
-# (no hay carpeta public/: el widget y los iconos son SVG en el propio código)
+
+# public/ lleva los instaladores de la app de escritorio, que el panel ofrece
+# para descargar. Sin esta línea la descarga daría 404 en producción aunque
+# funcionara en local.
+COPY --from=builder /app/public ./public
 
 # La documentación se lee del disco en tiempo de ejecución (src/lib/docs.ts).
 # Sin esta línea, el visor del panel saldría vacío.

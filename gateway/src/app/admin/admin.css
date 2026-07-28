@@ -3609,3 +3609,30 @@
   color: #2c6b4f;
   line-height: 1.45;
 }
+
+/* Botón de descarga del instalador: es la acción principal de su tarjeta */
+.shell .boton-descarga {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(60, 50, 160, 0.22);
+}
+
+.shell .boton-descarga:hover {
+  filter: brightness(1.06);
+}
+
+/* Tamaño del archivo dentro del botón de descarga */
+.boton-descarga em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
+}

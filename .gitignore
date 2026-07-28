@@ -28,6 +28,7 @@ out/
 build/
 dist/
 next-env.d.ts
+*.tsbuildinfo
 
 # Cliente de Prisma generado (se recrea con `npx prisma generate`)
 .prisma/

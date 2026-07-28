@@ -19,7 +19,8 @@
     "test:widget": "tsx scripts/test-widget.ts",
     "datos:exportar": "tsx scripts/migrar-datos.ts exportar",
     "datos:importar": "tsx scripts/migrar-datos.ts importar",
-    "test:api": "tsx scripts/test-api.ts"
+    "test:api": "tsx scripts/test-api.ts",
+    "test:escritorio": "tsx scripts/test-escritorio.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

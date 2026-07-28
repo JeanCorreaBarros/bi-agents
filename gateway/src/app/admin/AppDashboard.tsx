@@ -277,6 +277,11 @@ export function AppDashboard({
             body: <McpPanel app={app} onChange={onChange} />,
           },
           {
+            id: "escritorio",
+            title: "App de escritorio",
+            body: <EscritorioPanel app={app} />,
+          },
+          {
             id: "api",
             title: "API para otras apps",
             body: <ApiPanel app={app} />,
@@ -1229,6 +1234,121 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
           {msg && <p className="err">{msg}</p>}
         </Modal>
       )}
+    </>
+  );
+}
+
+/**
+ * App de escritorio (F11).
+ *
+ * El código de vinculación existe para que quien instale la app no tenga que
+ * teclear la dirección del gateway ni pegar una clave: copia una cadena y
+ * listo. Cada código crea una clave NUEVA, así cada equipo tiene la suya y se
+ * le puede revocar por separado.
+ */
+function EscritorioPanel({ app }: { app: AppRow }) {
+  const [codigo, setCodigo] = useState<string | null>(null);
+  const [equipo, setEquipo] = useState("");
+  const [copiado, setCopiado] = useState(false);
+  const [generando, setGenerando] = useState(false);
+
+  // Los instaladores se sirven desde el propio gateway (public/descargas).
+  // Se consulta cuáles hay de verdad, para no ofrecer una descarga rota.
+  const [instaladores, setInstaladores] = useState<
+    { id: string; sistema: string; url: string; mb: number }[] | null
+  >(null);
+
+  useEffect(() => {
+    fetch("/api/admin/descargas")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setInstaladores(d.instaladores))
+      .catch(() => setInstaladores([]));
+  }, []);
+
+  return (
+    <>
+      <p className="hint" style={{ marginTop: 0 }}>
+        El agente vive en el escritorio: un orbe que flota sobre las ventanas y
+        se abre con un clic. No necesita navegador.
+      </p>
+
+      <h4 className="sub-title">1 · Instalar</h4>
+      {instaladores === null && <p className="hint">Buscando instaladores…</p>}
+
+      {instaladores?.length === 0 && (
+        <p className="hint" style={{ marginTop: 0 }}>
+          No hay ningún instalador en <code>public/descargas</code>. Genéralo
+          con <code>npm run build:win</code> dentro de <code>desktop/</code>.
+        </p>
+      )}
+
+      <div className="row-actions">
+        {instaladores?.map((i) => (
+          <a key={i.id} className="boton-descarga" href={i.url} download>
+            ⬇ Descargar para {i.sistema}
+            <em>{i.mb} MB</em>
+          </a>
+        ))}
+      </div>
+
+      <h4 className="sub-title">2 · Vincular con este agente</h4>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Al abrir la app por primera vez, pega este código y queda conectada a{" "}
+        <strong>{app.name}</strong>. No hace falta escribir nada más.
+      </p>
+
+      <label>
+        Nombre del equipo (para reconocerlo luego)
+        <input
+          value={equipo}
+          onChange={(e) => setEquipo(e.target.value)}
+          placeholder="Portátil de Jean"
+        />
+      </label>
+
+      <button
+        disabled={generando}
+        onClick={async () => {
+          setGenerando(true);
+          const r = await fetch(`/api/admin/apps/${app.id}/desktop`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ equipo }),
+          });
+          setGenerando(false);
+          if (r.ok) setCodigo((await r.json()).codigo);
+        }}
+      >
+        {generando ? "Generando…" : "Generar código de vinculación"}
+      </button>
+
+      {codigo && (
+        <div className="clave-nueva">
+          <strong>Pega esto en la app al abrirla</strong>
+          <code>{codigo}</code>
+          <span>
+            Lleva dentro una clave de API nueva. Trátalo como una contraseña:
+            quien lo tenga puede usar este agente. Se puede revocar desde la
+            tarjeta <b>API para otras apps</b>.
+          </span>
+          <div className="row-actions">
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(codigo);
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 2000);
+              }}
+            >
+              {copiado ? "Copiado ✓" : "Copiar código"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <p className="hint">
+        Genera uno por cada equipo. Así, si pierdes un portátil, revocas solo
+        esa clave y los demás siguen funcionando.
+      </p>
     </>
   );
 }
