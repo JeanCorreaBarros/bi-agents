@@ -26,8 +26,8 @@
 
       .orbe {
         position: relative;
-        width: 84px;
-        height: 84px;
+        width: var(--tam, 84px);
+        height: var(--tam, 84px);
         cursor: pointer;
         transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2),
           opacity 0.24s ease;
@@ -35,18 +35,15 @@
            baja se perdía sobre fondos claros. La discreción la da el tamaño,
            no la transparencia. */
         transform: scale(0.86);
-        opacity: 1;
         animation: flotar 4.5s ease-in-out infinite;
       }
 
       #zona:hover .orbe {
         transform: scale(1);
-        opacity: 1;
       }
 
       /* Con algo que decir, se queda visible aunque no pases por encima. */
       .orbe.reclama {
-        opacity: 1;
         transform: scale(1);
       }
 

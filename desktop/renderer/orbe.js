@@ -8,6 +8,7 @@
  */
 
 const orbe = document.getElementById("orbe");
+const zona = document.getElementById("zona");
 const cara = document.getElementById("cara");
 const aviso = document.getElementById("aviso");
 
@@ -26,9 +27,39 @@ function aplicarColor(hex) {
   document.documentElement.style.setProperty("--oscuro", oscurecer(0.6));
 }
 
+/**
+ * Transparencia en reposo, elegida por el usuario.
+ *
+ * Se aplica como estilo en línea desde JavaScript y NO desde el CSS: la
+ * opacidad depende de tres cosas a la vez (el ajuste, si el ratón está cerca,
+ * y si hay algo sin leer), y resolverlo con reglas encadenadas resultó
+ * frágil — la regla de reposo acababa perdiendo contra otra sin que fuera
+ * evidente cuál. Con una sola función que decide el valor, no hay cascada que
+ * adivinar.
+ */
+let opacidadReposo = 1;
+
+function refrescarOpacidad() {
+  const cerca = zona.matches(":hover");
+  const reclamando = orbe.classList.contains("reclama");
+  orbe.style.opacity = String(cerca || reclamando ? 1 : opacidadReposo);
+}
+
+/** Tamaño y transparencia, ajustables desde la configuración. */
+function aplicarAspecto(c) {
+  if (c?.color) aplicarColor(c.color);
+  if (c?.tamano) {
+    document.documentElement.style.setProperty("--tam", `${c.tamano}px`);
+  }
+  if (typeof c?.opacidad === "number") {
+    opacidadReposo = c.opacidad;
+    refrescarOpacidad();
+  }
+}
+
 aplicarColor("#6d5efc");
-window.puente?.leerConfig().then((c) => c?.color && aplicarColor(c.color));
-window.puente?.alCambiarConfig((c) => c?.color && aplicarColor(c.color));
+window.puente?.leerConfig().then(aplicarAspecto);
+window.puente?.alCambiarConfig(aplicarAspecto);
 
 /* ---------- la mirada sigue al puntero ---------- */
 
@@ -49,7 +80,11 @@ document.addEventListener("mousemove", (e) => {
 // Al salir el ratón, la mirada vuelve al frente.
 document.addEventListener("mouseleave", () => {
   cara.style.transform = "translate(0, 0)";
+  refrescarOpacidad();
 });
+
+zona.addEventListener("mouseenter", refrescarOpacidad);
+zona.addEventListener("mouseleave", refrescarOpacidad);
 
 /* ---------- parpadeo ---------- */
 
@@ -85,6 +120,7 @@ window.puente?.alCambiarEstado((estado) => {
   aviso.textContent = String(n);
   aviso.classList.toggle("visible", n > 0);
   orbe.classList.toggle("reclama", n > 0);
+  refrescarOpacidad();
 });
 
 /* ---------- abrir el chat ---------- */

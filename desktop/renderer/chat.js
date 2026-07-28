@@ -34,6 +34,9 @@ async function cargarConfig() {
   $("url").value = config.url ?? "";
   $("clave").value = config.clave ?? "";
   $("color").value = config.color ?? "#6d5efc";
+  $("tamano").value = config.tamano ?? 84;
+  $("opacidad").value = Math.round((config.opacidad ?? 1) * 100);
+  refrescarAspecto();
   document.documentElement.style.setProperty("--acento", config.color ?? "#6d5efc");
 
   if (!config.url || !config.clave) {
@@ -71,6 +74,30 @@ async function probarConexion() {
 function abrirAjustes() {
   $("err").textContent = "";
   ajustes.classList.add("visible");
+}
+
+/** Los números que acompañan a los deslizadores. */
+function refrescarAspecto() {
+  $("v-tam").textContent = $("tamano").value;
+  $("v-op").textContent = $("opacidad").value;
+}
+
+/**
+ * Al mover un deslizador, el orbe cambia AL MOMENTO, sin pulsar Guardar: es
+ * un ajuste visual, y elegirlo a ciegas para ver el resultado después no
+ * tiene sentido.
+ */
+for (const id of ["tamano", "opacidad", "color"]) {
+  $(id).addEventListener("input", () => {
+    refrescarAspecto();
+    window.puente.guardarConfig({
+      url: $("url").value.trim().replace(/\/+$/, ""),
+      clave: $("clave").value.trim(),
+      color: $("color").value,
+      tamano: Number($("tamano").value),
+      opacidad: Number($("opacidad").value) / 100,
+    });
+  });
 }
 
 $("btn-ajustes").onclick = abrirAjustes;
@@ -116,7 +143,13 @@ $("guardar").onclick = async () => {
     return;
   }
 
-  await window.puente.guardarConfig({ url, clave, color: $("color").value });
+  await window.puente.guardarConfig({
+    url,
+    clave,
+    color: $("color").value,
+    tamano: Number($("tamano").value),
+    opacidad: Number($("opacidad").value) / 100,
+  });
   ajustes.classList.remove("visible");
   await cargarConfig();
   entrada.focus();
@@ -160,8 +193,18 @@ form.onsubmit = async (e) => {
   btnEnviar.disabled = true;
   marcarEstado("pensando");
 
+  // Burbuja con puntitos hasta que llegue la primera palabra.
   const burbuja = pintar("", "agente");
+  burbuja.classList.add("escribiendo");
+  burbuja.innerHTML = "<span></span><span></span><span></span>";
+
   let acumulado = "";
+
+  /** Cambia los puntitos por texto la primera vez que llega algo. */
+  const escribir = (texto) => {
+    burbuja.classList.remove("escribiendo");
+    burbuja.textContent = texto;
+  };
 
   try {
     const r = await fetch(`${config.url}/v1/chat/completions`, {
@@ -181,11 +224,12 @@ form.onsubmit = async (e) => {
 
     if (!r.ok) {
       const d = await r.json().catch(() => null);
-      burbuja.textContent =
+      escribir(
         d?.error?.message ??
-        (r.status === 401
-          ? "La clave no es válida. Revísala en la configuración."
-          : `No se pudo conectar (error ${r.status}).`);
+          (r.status === 401
+            ? "La clave no es válida. Revísala en la configuración."
+            : `No se pudo conectar (error ${r.status}).`),
+      );
       return;
     }
 
@@ -213,7 +257,7 @@ form.onsubmit = async (e) => {
           const delta = trozo?.choices?.[0]?.delta?.content;
           if (delta) {
             acumulado += delta;
-            burbuja.textContent = acumulado;
+            escribir(acumulado);
             cajaMensajes.scrollTop = cajaMensajes.scrollHeight;
             marcarEstado("hablando");
           }
@@ -224,9 +268,9 @@ form.onsubmit = async (e) => {
     }
 
     if (acumulado) mensajes.push({ role: "assistant", content: acumulado });
-    else burbuja.textContent = "El agente no devolvió nada.";
+    else escribir("El agente no devolvió nada.");
   } catch (err) {
-    burbuja.textContent = `No se pudo conectar con el gateway. ${String(err.message ?? err)}`;
+    escribir(`No se pudo conectar con el gateway. ${String(err.message ?? err)}`);
   } finally {
     ocupado = false;
     btnEnviar.disabled = false;

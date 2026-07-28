@@ -56,6 +56,11 @@ function crearOrbe() {
   const cfg = leerConfig();
   const pantalla = screen.getPrimaryDisplay().workAreaSize;
 
+  // El lado depende del tamaño elegido para el orbe.
+  const lado = (cfg.tamano ?? 84) + 46;
+  ORBE.ancho = lado;
+  ORBE.alto = lado;
+
   // Por defecto, abajo a la derecha: donde la gente espera un asistente.
   const x = cfg.x ?? pantalla.width - ORBE.ancho - 30;
   const y = cfg.y ?? pantalla.height - ORBE.alto - 30;
@@ -101,19 +106,39 @@ function crearOrbe() {
    El chat
    ========================================================================== */
 
-/** Lo pega al orbe, y lo voltea si no cabe por ese lado. */
+/**
+ * Pega el chat al orbe, y lo voltea si no cabe por ese lado.
+ *
+ * Se miden los tamaños REALES de las ventanas en vez de usar las constantes:
+ * con la pantalla escalada (125 %, 150 %…) Windows redondea a píxeles físicos
+ * y una ventana pedida de 130 acaba midiendo 132. Usando los números de
+ * diseño, el chat aparecía desplazado del orbe justo en esa diferencia.
+ */
 function colocarChat() {
   if (!ventanaChat || !ventanaOrbe) return;
-  const [ox, oy] = ventanaOrbe.getPosition();
-  const pantalla = screen.getPrimaryDisplay().workArea;
 
-  let x = ox + ORBE.ancho - CHAT.ancho;
-  let y = oy - CHAT.alto - 8;
+  const orbe = ventanaOrbe.getBounds();
+  const chat = ventanaChat.getBounds();
+  // La pantalla donde está el orbe, no siempre la principal: con dos
+  // monitores, el chat se abría en el otro.
+  const pantalla = screen.getDisplayMatching(orbe).workArea;
+  const HUECO = 10;
 
-  // Si se sale por arriba, se abre hacia abajo.
-  if (y < pantalla.y) y = oy + ORBE.alto + 8;
-  // Y si se sale por los lados, se pega al borde.
-  x = Math.max(pantalla.x + 8, Math.min(x, pantalla.x + pantalla.width - CHAT.ancho - 8));
+  // Alineado por el borde derecho del orbe, y encima de él.
+  let x = orbe.x + orbe.width - chat.width;
+  let y = orbe.y - chat.height - HUECO;
+
+  // Si no cabe arriba, se abre hacia abajo.
+  if (y < pantalla.y) y = orbe.y + orbe.height + HUECO;
+  // Y si tampoco cabe abajo, se centra verticalmente contra el borde.
+  if (y + chat.height > pantalla.y + pantalla.height) {
+    y = pantalla.y + pantalla.height - chat.height - HUECO;
+  }
+  // Lo mismo en horizontal.
+  x = Math.max(
+    pantalla.x + HUECO,
+    Math.min(x, pantalla.x + pantalla.width - chat.width - HUECO),
+  );
 
   ventanaChat.setPosition(Math.round(x), Math.round(y));
 }
@@ -212,21 +237,55 @@ function crearBandeja() {
    Puente con las ventanas
    ========================================================================== */
 
+/** Límites del tamaño del orbe, en píxeles. */
+const TAM = { min: 48, max: 140, def: 84 };
+const entre = (v, min, max) => Math.max(min, Math.min(max, v));
+
+/**
+ * La ventana se ajusta al orbe con un margen fijo alrededor.
+ *
+ * Ese margen no es decorativo: ahí caben las manos, la nubecita de pensar y
+ * el crecimiento al pasar el ratón. Sin él, Electron los recortaría contra el
+ * borde de la ventana.
+ */
+const MARGEN = 46;
+
 ipcMain.handle("config:leer", () => {
   const c = leerConfig();
-  // La clave no viaja entera a la ventana del orbe: solo hace falta saber
-  // si está configurada.
-  return { url: c.url, clave: c.clave, color: c.color, configurado: Boolean(c.url && c.clave) };
+  return {
+    url: c.url,
+    clave: c.clave,
+    color: c.color,
+    tamano: c.tamano ?? TAM.def,
+    opacidad: c.opacidad ?? 1,
+    configurado: Boolean(c.url && c.clave),
+  };
 });
 
 ipcMain.handle("config:guardar", (_e, datos) => {
+  const tamano = entre(Math.round(Number(datos.tamano) || TAM.def), TAM.min, TAM.max);
+  const opacidad = entre(Number(datos.opacidad ?? 1), 0.25, 1);
+
   const c = guardarConfig({
     url: String(datos.url ?? "").trim().replace(/\/+$/, ""),
     clave: String(datos.clave ?? "").trim(),
     color: String(datos.color ?? "#6d5efc"),
+    tamano,
+    opacidad,
   });
-  // El orbe repinta con el color nuevo sin reiniciar.
-  ventanaOrbe?.webContents.send("config-cambiada", { color: c.color });
+
+  // La ventana crece o encoge con el orbe, manteniendo su esquina superior
+  // izquierda: si se redimensionara desde el centro, el orbe "saltaría".
+  if (ventanaOrbe) {
+    const lado = tamano + MARGEN;
+    const b = ventanaOrbe.getBounds();
+    ventanaOrbe.setBounds({ x: b.x, y: b.y, width: lado, height: lado });
+    ventanaOrbe.webContents.send("config-cambiada", {
+      color: c.color,
+      tamano,
+      opacidad,
+    });
+  }
   return { ok: true };
 });
 

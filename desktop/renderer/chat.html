@@ -120,6 +120,49 @@
         border-bottom-left-radius: 5px;
       }
 
+      /* Mientras no llega la primera palabra, la burbuja late en vez de
+         quedarse vacía: un hueco gris parece que la app se colgó. */
+      .msg.escribiendo {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 13px 14px;
+      }
+
+      .msg.escribiendo span {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--suave);
+        animation: latido 1.2s ease-in-out infinite;
+      }
+
+      .msg.escribiendo span:nth-child(2) {
+        animation-delay: 0.18s;
+      }
+      .msg.escribiendo span:nth-child(3) {
+        animation-delay: 0.36s;
+      }
+
+      @keyframes latido {
+        0%,
+        100% {
+          opacity: 0.3;
+          transform: translateY(0);
+        }
+        50% {
+          opacity: 1;
+          transform: translateY(-3px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .msg.escribiendo span {
+          animation: none;
+          opacity: 0.6;
+        }
+      }
+
       #vacio {
         margin: auto;
         text-align: center;
@@ -287,13 +330,19 @@
           background: #23263300;
           background-color: #232633;
         }
-        input[type="text"] {
-          background: #1c1e29;
+        /* El :focus del modo claro pone el fondo blanco. Sin repetirlo aquí,
+           al escribir quedaba texto claro sobre fondo blanco: invisible. */
+        input[type="text"],
+        input[type="text"]:focus,
+        #ajustes input,
+        #ajustes input:focus {
+          background: #14161f;
           color: var(--texto);
         }
-        #ajustes input {
-          background: #1c1e29;
-          color: var(--texto);
+
+        input[type="text"]::placeholder,
+        #ajustes input::placeholder {
+          color: #6b7085;
         }
         .acciones button.gris {
           background: #232633;
@@ -357,10 +406,26 @@
           Se guarda solo en este equipo.
         </p>
 
+        <div class="separador"><span>aspecto del orbe</span></div>
+
         <label>
-          Color del orbe
+          Color
           <input id="color" type="color" value="#6d5efc" style="height: 38px" />
         </label>
+
+        <label>
+          Tamaño — <b id="v-tam">84</b> px
+          <input id="tamano" type="range" min="48" max="140" step="2" value="84" />
+        </label>
+
+        <label>
+          Visibilidad en reposo — <b id="v-op">100</b> %
+          <input id="opacidad" type="range" min="25" max="100" step="5" value="100" />
+        </label>
+        <p class="pista">
+          Cuanto más baja, menos estorba mientras no lo usas. Al pasar el ratón
+          por encima siempre se ve entero.
+        </p>
 
         <p class="error" id="err"></p>
 
