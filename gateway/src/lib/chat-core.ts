@@ -18,6 +18,7 @@ import { streamText, stepCountIs, type ModelMessage } from "ai";
 import {
   type AppWithKeys,
   type Provider,
+  type UsuarioVerificado,
   resolveApiKey,
   resolveApiKeyFor,
   buildSystem,
@@ -46,6 +47,8 @@ export type EntradaChat = {
   context?: unknown;
   /** Quién habla, para el historial (F8). Vacío = no se guarda. */
   userKey?: string;
+  /** Identidad y permisos verificados por el servidor de la app (roles). */
+  usuario?: UsuarioVerificado;
   /** Conversación que se continúa (F8). */
   conversationId?: string | null;
   /** Identificador para seguir la petición por los logs. */
@@ -145,7 +148,7 @@ export async function ejecutarChat(e: EntradaChat): Promise<SalidaChat> {
   }
 
   const tools = { ...restTools, ...mcp.tools };
-  const system = buildSystem(app, context);
+  const system = buildSystem(app, context, e.usuario);
 
   /** Un intento contra un proveedor concreto. */
   const intento = (provider: string, model: string, key: string): Intento => ({

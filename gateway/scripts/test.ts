@@ -17,6 +17,7 @@ const SUITES = [
   { nombre: "Configuración y filtros", archivo: "test-config.ts" },
   { nombre: "Historial (F8)", archivo: "test-history.ts" },
   { nombre: "Widget", archivo: "test-widget.ts" },
+  { nombre: "Roles y permisos (scopes)", archivo: "test-scopes.ts" },
   { nombre: "API pública", archivo: "test-api.ts" },
   { nombre: "App de escritorio", archivo: "test-escritorio.ts" },
 ];

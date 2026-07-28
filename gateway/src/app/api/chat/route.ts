@@ -33,6 +33,34 @@ const userKeyDe = (req: Request) =>
   (req.headers.get("x-user-key") ?? "").trim().slice(0, 200);
 
 /**
+ * Identidad y permisos verificados (plan de roles, F2).
+ *
+ * Los pone el SERVIDOR de la app host, junto al appToken:
+ *   x-user-scopes → permisos planos separados por coma (`orders:view`, …)
+ *   x-user-info   → JSON URI-encoded con nombre/rol para el prompt
+ * Nunca vienen del navegador: el proxy de la app los calcula de su sesión.
+ */
+function usuarioDe(req: Request) {
+  const scopes = (req.headers.get("x-user-scopes") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 200);
+
+  let info: unknown = null;
+  const crudo = req.headers.get("x-user-info");
+  if (crudo) {
+    try {
+      info = JSON.parse(decodeURIComponent(crudo).slice(0, 2000));
+    } catch {
+      /* cabecera malformada: se ignora, no rompe el chat */
+    }
+  }
+
+  return scopes.length || info ? { scopes, info } : undefined;
+}
+
+/**
  * Respuesta cuando no se resuelve la app. Distingue "token mal" de "el admin
  * apagó este agente", que si no se confunden y cuesta dar con el problema.
  */
@@ -170,6 +198,7 @@ export async function POST(req: Request) {
     messages,
     context,
     userKey,
+    usuario: usuarioDe(req),
     conversationId,
     traza,
   });
