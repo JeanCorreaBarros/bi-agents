@@ -80,6 +80,7 @@ model App {
   tools        AppTool[]
   mcpServers   AppMcpServer[]
   conversations Conversation[]
+  apiConsumers  ApiConsumer[]
   usageLogs    UsageLog[]
   rules        ProactiveRule[]
   events       AppEvent[]
@@ -167,6 +168,31 @@ model AppTool {
   createdAt   DateTime @default(now())
 
   @@unique([appId, name])
+}
+
+/// Clave de API entregada a alguien que consume el agente desde fuera (F10).
+///
+/// A diferencia del `appToken` (que es uno solo por agente), aquí puede haber
+/// varias: una por cliente, app o entorno. Así se le puede cortar el acceso a
+/// uno sin afectar a los demás.
+///
+/// La clave NO se guarda: solo su hash. Se enseña una única vez al crearla.
+/// Si alguien roba la base de datos, no se lleva claves utilizables.
+model ApiConsumer {
+  id         String    @id @default(cuid())
+  appId      String
+  app        App       @relation(fields: [appId], references: [id], onDelete: Cascade)
+  /// Para reconocerla en la lista: "Frontend de Juan", "App móvil"…
+  name       String
+  /// SHA-256 de la clave. Nunca la clave en claro.
+  keyHash    String    @unique
+  /// Primeros caracteres, para identificarla sin revelarla ("agk_a1b2…").
+  keyPrefix  String
+  enabled    Boolean   @default(true)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([appId])
 }
 
 /// Conversación de UN usuario con UN agente (F8).

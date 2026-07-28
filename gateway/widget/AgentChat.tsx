@@ -660,10 +660,48 @@ export function AgentChat({
           transform: translateY(-1px);
         }
 
+        /* --- La burbuja cerrada: discreta en reposo, presente al acercarse ---
+           Vive en un rincón de la web de OTRO, así que en reposo se hace
+           pequeña y translúcida. Al acercar el ratón crece y se ve entera.
+           El área de clic NO cambia: el botón mantiene su tamaño real y solo
+           se escala visualmente, así no hay que apuntar a un blanco diminuto. */
+        .agc-fab {
+          transition: transform .24s cubic-bezier(.2,.9,.3,1.2), opacity .24s ease;
+          transform-origin: center;
+        }
+        .agc-fab:not(.abierto) {
+          opacity: .55;
+          transform: scale(.78);
+        }
+        .agc-fab:not(.abierto):hover,
+        .agc-fab:not(.abierto):focus-visible {
+          opacity: 1;
+          transform: scale(1.06);
+        }
+        /* Con una sugerencia sin leer se queda visible: ahí sí reclama atención */
+        .agc-fab.reclama {
+          opacity: 1;
+          transform: scale(1);
+        }
+        .agc-fab.reclama:hover {
+          transform: scale(1.06);
+        }
+
+        /* En pantallas táctiles no hay ratón al que acercarse: se deja visible */
+        @media (hover: none) {
+          .agc-fab:not(.abierto) {
+            opacity: .9;
+            transform: scale(.95);
+          }
+        }
+
         /* Respeta a quien pidió menos animación en su sistema. */
         @media (prefers-reduced-motion: reduce) {
           .agc-hist-item { transition: none; }
           .agc-hist-item:hover { transform: none; }
+          .agc-fab { transition: opacity .2s ease; }
+          .agc-fab:not(.abierto) { transform: none; opacity: .7; }
+          .agc-fab:not(.abierto):hover { transform: none; opacity: 1; }
         }
       `}</style>
 
@@ -955,6 +993,16 @@ export function AgentChat({
 
       <div style={{ position: "relative" }}>
         <button
+          /* En reposo se queda pequeño y tenue para no estorbar en la web del
+             cliente; al acercar el ratón crece y se ve entero. Si hay una
+             sugerencia sin leer NO se atenúa: ahí sí quiere que la mires. */
+          className={[
+            "agc-fab",
+            open ? "abierto" : "",
+            !open && (unread > 0 || peek) ? "reclama" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
           aria-label={open ? "Cerrar chat" : "Abrir chat"}
           onClick={() => setOpen((v) => !v)}
           style={{

@@ -277,6 +277,11 @@ export function AppDashboard({
             body: <McpPanel app={app} onChange={onChange} />,
           },
           {
+            id: "api",
+            title: "API para otras apps",
+            body: <ApiPanel app={app} />,
+          },
+          {
             id: "longitud",
             title: "Longitud y costo",
             body: <LongitudPanel app={app} patch={patch} />,
@@ -1224,6 +1229,181 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
           {msg && <p className="err">{msg}</p>}
         </Modal>
       )}
+    </>
+  );
+}
+
+/**
+ * API para otras apps (F10).
+ *
+ * Cada clave es de un consumidor. Se enseña UNA vez al crearla y después solo
+ * queda su hash, así que "perdí la clave" se resuelve revocando y dando otra
+ * — que es lo que debe pasar con un secreto perdido.
+ */
+function ApiPanel({ app }: { app: AppRow }) {
+  type Clave = {
+    id: string;
+    name: string;
+    keyPrefix: string;
+    enabled: boolean;
+    lastUsedAt: string | null;
+  };
+  const [claves, setClaves] = useState<Clave[] | null>(null);
+  const [nombre, setNombre] = useState("");
+  const [nueva, setNueva] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
+
+  const cargar = useCallback(async () => {
+    const r = await fetch(`/api/admin/apps/${app.id}/consumers`);
+    if (r.ok) setClaves((await r.json()).claves);
+  }, [app.id]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const base =
+    typeof window !== "undefined" ? window.location.origin : "https://tu-gateway";
+
+  return (
+    <>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Otras apps pueden usar este agente desde su propio chat. La API habla el
+        mismo formato que OpenAI, así que sus clientes solo cambian la URL y la
+        clave.
+      </p>
+
+      <div className="wf-campo">
+        <span>URL base</span>
+        <code>{base}/v1</code>
+      </div>
+      <p className="hint" style={{ marginTop: 0 }}>
+        El modelo, el prompt y las herramientas los sigues decidiendo tú aquí.
+        Si el cliente manda <code>model</code> o <code>temperature</code>, se
+        ignoran — si no, podría apuntar al modelo más caro.
+      </p>
+
+      {nueva && (
+        <div className="clave-nueva">
+          <strong>Copia esta clave ahora</strong>
+          <code>{nueva}</code>
+          <span>
+            Es la única vez que se muestra. Después solo queda su huella; si se
+            pierde, hay que revocarla y crear otra.
+          </span>
+          <div className="row-actions">
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(nueva);
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 2000);
+              }}
+            >
+              {copiado ? "Copiada ✓" : "Copiar"}
+            </button>
+            <button className="ghost" onClick={() => setNueva(null)}>
+              Ya la guardé
+            </button>
+          </div>
+        </div>
+      )}
+
+      {claves?.length === 0 && !nueva && (
+        <div className="panel-empty">
+          <strong>Sin claves</strong>
+          <span>
+            Crea una por cada app o cliente que vaya a conectarse. Así puedes
+            cortarle el acceso a uno sin afectar a los demás.
+          </span>
+        </div>
+      )}
+
+      {claves && claves.length > 0 && (
+        <ul className="tool-list">
+          {claves.map((c) => (
+            <li key={c.id}>
+              <div>
+                <code>{c.name}</code>
+                <span className="tool-ep">{c.keyPrefix}</span>
+                <span className="tool-desc">
+                  {c.enabled ? "activa" : "desactivada"} ·{" "}
+                  {c.lastUsedAt
+                    ? `usada ${new Date(c.lastUsedAt).toLocaleDateString()}`
+                    : "sin usar todavía"}
+                </span>
+              </div>
+              <div className="mcp-acciones">
+                <button
+                  className="ghost"
+                  onClick={async () => {
+                    await fetch(`/api/admin/apps/${app.id}/consumers`, {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        consumerId: c.id,
+                        enabled: !c.enabled,
+                      }),
+                    });
+                    cargar();
+                  }}
+                >
+                  {c.enabled ? "Desactivar" : "Activar"}
+                </button>
+                <button
+                  className="ghost"
+                  onClick={async () => {
+                    if (!confirm(`¿Revocar "${c.name}"? Dejará de funcionar.`))
+                      return;
+                    await fetch(
+                      `/api/admin/apps/${app.id}/consumers?consumerId=${c.id}`,
+                      { method: "DELETE" },
+                    );
+                    cargar();
+                  }}
+                >
+                  Revocar
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <label style={{ marginTop: 10 }}>
+        Nombre de la nueva clave
+        <input
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          placeholder="Frontend de Juan"
+        />
+      </label>
+      <button
+        disabled={!nombre.trim()}
+        onClick={async () => {
+          const r = await fetch(`/api/admin/apps/${app.id}/consumers`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: nombre }),
+          });
+          if (r.ok) {
+            setNueva((await r.json()).clave);
+            setNombre("");
+            cargar();
+          }
+        }}
+      >
+        + Crear clave
+      </button>
+
+      <details className="token" style={{ marginTop: 12 }}>
+        <summary>Cómo se conecta el cliente</summary>
+        <code>
+          {`curl ${base}/v1/chat/completions \\
+  -H "Authorization: Bearer agk_..." \\
+  -H "Content-Type: application/json" \\
+  -d '{"messages":[{"role":"user","content":"Hola"}]}'`}
+        </code>
+      </details>
     </>
   );
 }

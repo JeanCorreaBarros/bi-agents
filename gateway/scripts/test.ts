@@ -17,6 +17,7 @@ const SUITES = [
   { nombre: "Configuración y filtros", archivo: "test-config.ts" },
   { nombre: "Historial (F8)", archivo: "test-history.ts" },
   { nombre: "Widget", archivo: "test-widget.ts" },
+  { nombre: "API pública", archivo: "test-api.ts" },
 ];
 
 function correr(archivo: string): Promise<number> {
