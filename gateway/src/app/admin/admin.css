@@ -135,25 +135,54 @@
   padding: 11px !important;
 }
 
-.side-docs {
+/* Pie del menú: Configuración y Documentación se separan de la lista y se
+   pegan abajo, para que el cuerpo del menú hable solo de agentes. */
+.side-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin-top: 8px;
-  padding: 10px;
-  border-radius: 11px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-  text-decoration: none;
-  border: 1px solid var(--border);
-  transition: color 0.12s, border-color 0.12s;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.side-docs:hover {
+.side-footer-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 11px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.side-footer-item svg {
+  flex: none;
+  opacity: 0.75;
+}
+
+.side-footer-item:hover {
+  background: rgba(127, 127, 160, 0.12);
+  color: var(--text);
+}
+
+.side-footer-item.active {
+  background: var(--accent-soft);
   color: var(--accent);
-  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.side-footer-item.active svg {
+  opacity: 1;
 }
 
 /* ---------- Contenido ---------- */
@@ -562,6 +591,279 @@
    ========================================================================== */
 
 /* ==========================================================================
+   Verificando sesión
+
+   Un agente materializándose sobre su base mientras se comprueba si hay
+   sesión abierta. Mismo fondo que el login: esta pantalla se sustituye por él
+   en cuanto responde el servidor, y con fondos distintos se veía el cambio
+   como un parpadeo.
+   ========================================================================== */
+
+.loader-auth-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(1100px 780px at 50% 45%, rgba(88, 52, 190, 0.3) 0%, transparent 68%),
+    linear-gradient(135deg, #05040e 0%, #0a0820 48%, #120c2e 100%);
+}
+
+.loader-auth-glow {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 620px;
+  height: 620px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.22) 0%, transparent 62%);
+  filter: blur(46px);
+  pointer-events: none;
+}
+
+.loader-auth-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 24px;
+}
+
+/* --- la escena: base, haz, chispas y agente --- */
+
+.loader-escena {
+  position: relative;
+  width: 240px;
+  height: 232px;
+  margin-bottom: 30px;
+}
+
+/* Cono que se abre hacia arriba, como un proyector. */
+.loader-haz {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: 186px;
+  height: 176px;
+  transform: translateX(-50%);
+  clip-path: polygon(34% 100%, 66% 100%, 100% 0, 0 0);
+  background: linear-gradient(to top,
+      rgba(167, 139, 250, 0.42) 0%,
+      rgba(96, 165, 250, 0.14) 52%,
+      transparent 92%);
+  filter: blur(7px);
+  animation: loader-haz-late 2.6s ease-in-out infinite;
+}
+
+.loader-orbe {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 14px 26px rgba(88, 52, 190, 0.55));
+  animation: loader-flota 3.4s ease-in-out infinite;
+}
+
+/* Disco oscuro de la base. */
+.loader-base {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 168px;
+  height: 46px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: linear-gradient(to bottom, #1b1638 0%, #0a0820 100%);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+
+/* Luz que emite la base, dentro del disco. */
+.loader-base-luz {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 132px;
+  height: 28px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(167, 139, 250, 0.85) 34%,
+      rgba(88, 52, 190, 0.25) 72%,
+      transparent 100%);
+  animation: loader-base-late 2.6s ease-in-out infinite;
+}
+
+/* Aro que sale del disco y se desvanece: el pulso de "cargando". */
+.loader-base-aro {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: 168px;
+  height: 46px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(167, 139, 250, 0.6);
+  animation: loader-aro 2.6s ease-out infinite;
+}
+
+.loader-chispa {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  width: var(--tam, 4px);
+  height: var(--tam, 4px);
+  border-radius: 50%;
+  background: #e9d5ff;
+  box-shadow: 0 0 8px 2px rgba(167, 139, 250, 0.75);
+  opacity: 0;
+  animation-name: loader-chispa-sube;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* --- texto y barra --- */
+
+.loader-auth-text {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.75);
+  animation: loader-texto 2.4s ease-in-out infinite;
+}
+
+/* Barra indeterminada: no hay progreso real que medir, solo indica que la
+   comprobación sigue en marcha. */
+.loader-barra {
+  width: 172px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.loader-barra span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #6d5efc, #a78bfa, #3b82f6);
+  animation: loader-barra-corre 1.5s ease-in-out infinite;
+}
+
+@keyframes loader-flota {
+
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  50% {
+    transform: translateX(-50%) translateY(-11px);
+  }
+}
+
+@keyframes loader-base-late {
+
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translateX(-50%) scaleX(1);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1.06);
+  }
+}
+
+@keyframes loader-haz-late {
+
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes loader-aro {
+  0% {
+    opacity: 0.65;
+    transform: translateX(-50%) scale(0.72);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.5);
+  }
+}
+
+@keyframes loader-chispa-sube {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x, 0px) * 0.35), 0) scale(0.6);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x, 0px)), -158px) scale(1);
+  }
+}
+
+@keyframes loader-texto {
+
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes loader-barra-corre {
+  0% {
+    transform: translateX(-105%);
+  }
+
+  100% {
+    transform: translateX(345%);
+  }
+}
+
+/* Quien pide menos movimiento se queda con la escena quieta y solo la barra
+   como señal de que algo sigue ocurriendo. */
+@media (prefers-reduced-motion: reduce) {
+
+  .loader-orbe,
+  .loader-base-luz,
+  .loader-haz,
+  .loader-base-aro,
+  .loader-chispa,
+  .loader-auth-text {
+    animation: none;
+  }
+
+  .loader-chispa {
+    opacity: 0.5;
+  }
+}
+
+/* ==========================================================================
    Entrada al panel
 
    Dos mitades: a la izquierda la marca (fondo con degradado y el orbe), a la
@@ -574,14 +876,23 @@
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
   min-height: 100vh;
-  background: linear-gradient(to right, #0c0520 0%, #4d3a92 100%);
+  /* Azul noche casi negro, el mismo tono que el interior de la imagen de los
+     orbes: antes el degradado terminaba en un morado claro y la imagen se
+     recortaba contra un fondo mucho más pálido que ella. */
+  background:
+    radial-gradient(1100px 780px at 38% 48%, rgba(88, 52, 190, 0.28) 0%, transparent 68%),
+    radial-gradient(900px 700px at 88% 62%, rgba(59, 46, 140, 0.22) 0%, transparent 70%),
+    linear-gradient(135deg, #05040e 0%, #0a0820 48%, #120c2e 100%);
   color: #fff;
+  /* El fondo (rejilla, estrellas, resplandor) cuelga de aquí y cubre las dos
+     mitades, así no hay corte vertical en el centro. */
+  position: relative;
+  overflow: hidden;
 }
 
 /* Lado Izquierdo (Marca y Gráfico) */
 .login-arte {
   position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -601,21 +912,27 @@
   z-index: 0;
 }
 
+/* Estrellas. Dos rejillas de tamaños distintos para que no se note el patrón
+   repetido, con los tonos de la imagen: violeta, azul y algún punto rosa. */
 .login-bg-stars {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 15% 50%, rgba(139, 92, 246, 0.15) 2px, transparent 4px),
-    radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.15) 2px, transparent 4px),
-    radial-gradient(circle at 50% 80%, rgba(236, 72, 153, 0.1) 2px, transparent 4px);
-  background-size: 200px 200px;
+  background:
+    radial-gradient(circle at 15% 50%, rgba(196, 181, 253, 0.5) 1.1px, transparent 2.4px),
+    radial-gradient(circle at 85% 30%, rgba(147, 197, 253, 0.42) 1.3px, transparent 2.6px),
+    radial-gradient(circle at 50% 80%, rgba(244, 114, 182, 0.34) 1.2px, transparent 2.6px),
+    radial-gradient(circle at 70% 12%, rgba(255, 255, 255, 0.28) 1px, transparent 2.2px),
+    radial-gradient(circle at 32% 22%, rgba(167, 139, 250, 0.34) 1px, transparent 2.2px),
+    radial-gradient(circle at 8% 88%, rgba(255, 255, 255, 0.22) 0.9px, transparent 2px);
+  background-size: 200px 200px, 200px 200px, 200px 200px, 137px 137px, 137px 137px, 89px 89px;
   pointer-events: none;
   z-index: 0;
 }
 
 .login-arte-glow {
   position: absolute;
-  inset: -20% -30% auto -25%;
-  height: 120%;
+  inset: -20% -10% auto -10%;
+  height: 140%;
   background:
     radial-gradient(circle at 70% 50%, rgba(139, 92, 246, 0.12) 0%, transparent 60%),
     radial-gradient(circle at 30% 60%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
@@ -741,8 +1058,9 @@
 
 .login-arte-footer {
   position: absolute;
-  bottom: 0;
-  left: 0;
+  bottom: 40px;
+  left: 60px;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -753,7 +1071,10 @@
 /* Gráfico de Orbes */
 .orb-graph-container {
   position: relative;
-  z-index: 2;
+  /* Debe quedar por debajo de .login-arte-content (2). Al valer 2 empataba con
+     el texto y, por ir después en el DOM, ganaba la imagen y se comía el final
+     del párrafo. */
+  z-index: 1;
   flex: 1;
   display: flex;
   align-items: center;
@@ -762,14 +1083,21 @@
 }
 
 .orb-graph-img {
-  width: 220%;
+  width: 260%;
   max-width: 950px;
-  margin-left: 10%;
+  margin-left: 30%;
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 0 60px rgba(139, 92, 246, 0.3));
   position: relative;
-  z-index: 5;
+  /* Por debajo de .login-arte-content (z-index 2): la imagen es más ancha que
+     su columna y antes tapaba el final del párrafo. */
+  z-index: 1;
+  /* La imagen es un rectángulo opaco: sin esto se ve su borde recortado como
+     una sombra dura junto al formulario. Se difumina hacia los lados para que
+     solo quede el círculo de orbes flotando sobre el fondo. */
+  -webkit-mask-image: radial-gradient(ellipse 46% 52% at 50% 49%, #000 68%, transparent 100%);
+  mask-image: radial-gradient(ellipse 46% 52% at 50% 49%, #000 68%, transparent 100%);
 }
 
 /* Formulario Lado Derecho */
@@ -786,9 +1114,10 @@
 .login-glass-panel {
   width: 100%;
   max-width: 440px;
-  background: rgba(14, 15, 66, 0.541);
+  background: rgba(22, 20, 58, 0.55);
   backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  /* Con el fondo más oscuro el borde a 0.08 casi desaparecía. */
+  border: 1px solid rgba(255, 255, 255, 0.11);
   border-radius: 24px;
   padding: 40px;
   box-shadow: none;
@@ -916,9 +1245,13 @@
   transform: translateY(-50%);
   width: 32px;
   height: 32px;
+  /* Sin esto hereda el padding de los botones del panel (12px 20px): con
+     box-sizing: border-box, 40px de relleno en un botón de 40px dejaban la
+     caja de contenido en 0 y el icono no se dibujaba. */
+  padding: 0;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.62);
   border-radius: 8px;
   cursor: pointer;
   display: flex;
@@ -927,9 +1260,19 @@
   transition: all 0.2s;
 }
 
-.login-ojo:hover {
+/* El trazo por defecto de un SVG es 1px: a este tamaño y sobre el fondo
+   oscuro el icono quedaba tan fino que no se veía que estuviera ahí. */
+.login-ojo svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9px;
+}
+
+.login-ojo:hover,
+.login-ojo:focus-visible {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
+  outline: none;
 }
 
 .login-options {
@@ -1009,6 +1352,35 @@
   justify-content: center;
   gap: 8px;
   transition: all 0.2s;
+}
+
+.login-entrar:disabled {
+  cursor: progress;
+  filter: saturate(0.75);
+  box-shadow: none;
+}
+
+/* Rueda del botón mientras el servidor comprueba las credenciales. */
+.login-spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: login-girar 0.7s linear infinite;
+}
+
+@keyframes login-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-spinner {
+    animation-duration: 1.6s;
+  }
 }
 
 .login-entrar:hover {
@@ -1095,6 +1467,11 @@
     padding: 30px 40px;
   }
 
+  .login-arte-footer {
+    left: 40px;
+    bottom: 30px;
+  }
+
   .login-arte-txt h2 {
     font-size: 34px;
   }
@@ -1113,9 +1490,24 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Tablet y móvil
+
+   Desaparece la doble columna: el gráfico de orbes se retira (a ese tamaño
+   compite con el formulario) y queda una portada corta arriba y el formulario
+   debajo. El objetivo es que el botón de entrar caiga lo más cerca posible de
+   la primera pantalla, así que la portada se comprime en lugar de crecer.
+   -------------------------------------------------------------------------- */
+
 @media (max-width: 1024px) {
   .login-split {
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    /* dvh sigue a la barra del navegador móvil; vh se queda con la pantalla
+       completa y deja un hueco al final. */
+    min-height: 100dvh;
+    /* sitio para el aviso de copyright, que va anclado abajo */
+    padding-bottom: 46px;
   }
 
   .orb-graph-container {
@@ -1123,8 +1515,270 @@
   }
 
   .login-arte {
-    padding: 30px;
+    padding: 32px 32px 0;
     height: auto;
+    justify-content: center;
+  }
+
+  .login-arte-content {
+    height: auto;
+    max-width: 620px;
+    margin: 0 auto;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* En escritorio van anclados a las esquinas de una columna alta; apilados,
+     esa posición absoluta los montaba encima del título. */
+  .login-arte-header {
+    position: static;
+    margin-bottom: 24px;
+    justify-content: center;
+  }
+
+  .login-arte-txt h2 {
+    font-size: 30px;
+    margin-bottom: 16px;
+  }
+
+  .login-arte-txt p {
+    font-size: 15px;
+    margin-bottom: 24px;
+  }
+
+  .login-arte-features {
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .login-arte-footer {
+    left: 0;
+    right: 0;
+    bottom: 16px;
+    justify-content: center;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  .login-form-lado {
+    padding: 32px;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .login-arte {
+    padding: 26px 18px 0;
+  }
+
+  .login-arte-header {
+    margin-bottom: 18px;
+  }
+
+  .login-logo-text {
+    font-size: 19px;
+  }
+
+  .login-arte-txt h2 {
+    font-size: 25px;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .login-arte-txt p {
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  .login-form-lado {
+    padding: 22px 16px;
+  }
+
+  .login-glass-panel {
+    padding: 24px 20px;
+    border-radius: 20px;
+  }
+
+  .login-glass-header {
+    margin-bottom: 22px;
+  }
+
+  .login-caja h1 {
+    font-size: 22px;
+  }
+
+  .login-sub {
+    font-size: 13.5px;
+    margin-bottom: 22px;
+  }
+
+  /* El salto forzado deja una línea huérfana muy corta en pantallas estrechas. */
+  .login-sub br {
+    display: none;
+  }
+
+  .login-campo {
+    margin-bottom: 16px;
+  }
+
+  /* 16px es el mínimo que evita que Safari en iOS haga zoom al enfocar. */
+  .login-input-wrap input {
+    font-size: 16px;
+    padding: 13px 44px 13px 14px;
+  }
+
+  .login-options {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .login-entrar {
+    padding: 15px;
+  }
+
+  .login-arte-footer {
+    font-size: 11px;
+    bottom: 14px;
+  }
+}
+
+/* Pantallas muy estrechas (iPhone SE y similares) */
+@media (max-width: 380px) {
+  .login-arte-txt h2 {
+    font-size: 23px;
+  }
+
+  .login-glass-panel {
+    padding: 22px 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Móvil en vertical: solo el formulario
+
+   En un teléfono de pie no hay sitio para la portada y el formulario a la vez;
+   la portada obligaba a desplazarse antes de llegar a lo único que se va a
+   hacer aquí, que es entrar. La marca no se pierde: el propio panel ya lleva
+   su cabecera con el logo.
+
+   El corte es 700px para que las tablets de pie (768px y más) sigan viendo el
+   lado izquierdo.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .login-arte {
+    display: none;
+  }
+
+  .login-split {
+    grid-template-rows: 1fr;
+    padding-bottom: 46px;
+  }
+
+  .login-form-lado {
+    align-items: center;
+    padding: 24px 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Horizontal: se recupera la doble columna
+
+   Tumbado sobra ancho y falta alto, así que apilar es lo peor que se puede
+   hacer. Vuelven las dos columnas aunque la pantalla sea pequeña.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1024px) and (orientation: landscape) {
+  .login-split {
+    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-rows: 1fr;
+    padding-bottom: 0;
+  }
+
+  .login-arte {
+    padding: 26px 30px;
+  }
+
+  .login-arte-content {
+    height: 100%;
+    max-width: 100%;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .login-arte-header {
+    margin-bottom: 18px;
+    justify-content: flex-start;
+  }
+
+  .login-arte-txt h2 {
+    font-size: 26px;
+    margin-bottom: 12px;
+  }
+
+  .login-arte-txt p {
+    font-size: 13.5px;
+    margin-bottom: 20px;
+  }
+
+  .login-arte-footer {
+    left: 30px;
+    right: auto;
+    bottom: 14px;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 0;
+  }
+
+  .login-form-lado {
+    align-items: center;
+    padding: 20px;
+  }
+}
+
+/* Tumbado y con poco alto (teléfonos): la columna izquierda solo puede
+   permitirse la marca y el titular, y el formulario necesita poder
+   desplazarse dentro de su mitad. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .login-arte-features {
+    display: none;
+  }
+
+  .login-arte-txt h2 {
+    font-size: 22px;
+  }
+
+  .login-arte-txt p {
+    font-size: 13px;
+    margin-bottom: 0;
+  }
+
+  .login-form-lado {
+    align-items: flex-start;
+    overflow-y: auto;
+    max-height: 100dvh;
+  }
+
+  .login-glass-panel {
+    padding: 22px 20px;
+    border-radius: 18px;
+  }
+
+  .login-glass-header {
+    margin-bottom: 18px;
+  }
+
+  .login-caja h1 {
+    font-size: 21px;
+  }
+
+  .login-sub {
+    margin-bottom: 20px;
+  }
+
+  .login-campo {
+    margin-bottom: 14px;
   }
 }
 
@@ -5209,5 +5863,377 @@
 
   .login-features-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Vista de configuración
+
+   Pestañas de usuarios, roles, empresa, planes, gateway y notificaciones.
+   Tema claro, igual que el resto del panel.
+   ========================================================================== */
+
+.config-view-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.config-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.config-header h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.config-subtitle {
+  margin: 0;
+  max-width: 640px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.config-toast-success {
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* --- pestañas --- */
+
+/* Scroll horizontal en vez de salto de línea: con seis pestañas, en una
+   pantalla estrecha se partían en dos filas y descolocaban la vista. */
+.config-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+
+.config-tab-btn {
+  flex: none;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+
+.config-tab-btn:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.config-tab-btn.active {
+  color: var(--accent);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+/* --- tarjetas --- */
+
+.config-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.card-header-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.card-header-actions h3 {
+  margin: 0 0 3px;
+  font-size: 15.5px;
+  font-weight: 650;
+}
+
+.card-header-actions p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.btn-primary-sm,
+.btn-ghost-sm {
+  flex: none;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.12s, background 0.12s;
+}
+
+.btn-primary-sm {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary-sm:hover {
+  opacity: 0.88;
+}
+
+.btn-ghost-sm {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn-ghost-sm:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* --- tablas --- */
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.config-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.config-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.config-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.config-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.config-table tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+.table-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.config-celda-check {
+  text-align: center;
+}
+
+.config-si {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.config-no {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+/* --- roles --- */
+
+.config-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.config-rol-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.config-rol-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.config-rol-top h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.config-rol-punto {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.config-rol-id {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.config-rol-card p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.config-rol-permisos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.config-rol-permisos li {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 12px;
+  color: var(--text);
+}
+
+/* --- planes --- */
+
+.config-planes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.config-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 18px;
+}
+
+.config-plan-card.actual {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(54, 58, 82, 0.08);
+}
+
+.config-plan-badge {
+  position: absolute;
+  top: -10px;
+  left: 18px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.config-plan-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.config-plan-precio {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.config-plan-precio span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.config-plan-card p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.config-plan-limites {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.config-plan-limites li::before {
+  content: "✓";
+  margin-right: 7px;
+  color: var(--ok);
+  font-weight: 700;
+}
+
+/* El botón se pega abajo para que todas las tarjetas lo alineen aunque el
+   número de límites cambie. */
+.config-plan-card button {
+  margin-top: auto;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .config-card {
+    padding: 14px;
+  }
+
+  .config-tab-btn {
+    padding: 9px 11px;
+    font-size: 13px;
   }
 }

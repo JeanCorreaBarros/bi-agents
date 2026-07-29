@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AgentOrb } from "../../../widget/AgentChat";
 import { AppDashboard } from "./AppDashboard";
+import { ConfiguracionView } from "./ConfiguracionView";
 import { Overview } from "./Overview";
 import { AvisosHost } from "./Avisos";
 import { ProfileMenu } from "./ProfileMenu";
@@ -12,9 +13,14 @@ import "./admin.css";
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [usuario, setUsuario] = useState("");
   const [password, setPassword] = useState("");
   const [verPass, setVerPass] = useState(false);
   const [loginErr, setLoginErr] = useState("");
+  /** Mientras el servidor comprueba las credenciales. */
+  const [entrando, setEntrando] = useState(false);
+  /** Vista de configuración abierta desde el pie del menú. */
+  const [configurando, setConfigurando] = useState(false);
   const [apps, setApps] = useState<AppRow[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
@@ -73,17 +79,28 @@ export default function AdminPage() {
   async function login(e: React.FormEvent) {
     e.preventDefault();
     setLoginErr("");
-    const res = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    if (!res.ok) {
-      setLoginErr("Contraseña incorrecta");
-      return;
+    setEntrando(true);
+    try {
+      // El usuario viaja siempre: mientras no haya ninguno creado el servidor
+      // lo ignora, pero en cuanto exista el primero es obligatorio.
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: usuario, password }),
+      });
+      if (!res.ok) {
+        // El motivo lo decide el servidor: decir siempre "contraseña
+        // incorrecta" confundía cuando el que fallaba era el usuario.
+        setLoginErr((await res.text()) || "Usuario o contraseña incorrectos");
+        return;
+      }
+      setPassword("");
+      await load();
+    } catch {
+      setLoginErr("No se pudo conectar con el servidor");
+    } finally {
+      setEntrando(false);
     }
-    setPassword("");
-    await load();
   }
 
   async function logout() {
@@ -100,13 +117,14 @@ export default function AdminPage() {
   if (!authed) {
     return (
       <div className="login-split">
+        {/* Un único fondo espacial para las dos mitades: si cada lado pinta el
+            suyo se nota la costura en el centro. */}
+        <div className="login-bg-grid" aria-hidden />
+        <div className="login-bg-stars" aria-hidden />
+        <div className="login-arte-glow" aria-hidden />
+
         {/* Lado izquierdo: la marca y el gráfico de orbes. */}
         <div className="login-arte">
-          {/* Fondo espacial */}
-          <div className="login-bg-grid" aria-hidden />
-          <div className="login-bg-stars" aria-hidden />
-          <div className="login-arte-glow" aria-hidden />
-
           {/* Contenido izquierdo */}
           <div className="login-arte-content">
             <div className="login-arte-header">
@@ -148,14 +166,11 @@ export default function AdminPage() {
                   <div className="feature-icon" style={{ color: '#3b82f6' }}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
                   </div>
-                  <span>+50<br />Integraciones</span>
+                  {/* El salto se oculta en móvil, donde la insignia es una
+                      píldora de una sola línea; de ahí el espacio antes. */}
+                  <span>+50 <br />Integraciones</span>
                 </div>
               </div>
-            </div>
-
-            <div className="login-arte-footer">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="M9 12l2 2 4-4" /></svg>
-              © 2025 Bi-voo Agents Enterprise. Todos los derechos reservados.
             </div>
           </div>
 
@@ -166,7 +181,7 @@ export default function AdminPage() {
         </div>
 
         {/* Lado derecho: el formulario. */}
-        <div className="login-form-lado login-bg-grid  login-bg-stars ">
+        <div className="login-form-lado">
           <div className="login-glass-panel">
             <div className="login-glass-header">
               <div className="login-glass-logo">
@@ -181,8 +196,10 @@ export default function AdminPage() {
 
             <div className="login-caja">
               <h1>Bienvenido de nuevo</h1>
+              {/* El espacio antes del salto es necesario: en móvil el <br> se
+                  oculta y sin él quedaba "acceder alpanel". */}
               <p className="login-sub">
-                Ingresa tus credenciales para acceder al<br />panel de control.
+                Ingresa tus credenciales para acceder al <br />panel de control.
               </p>
 
               <form onSubmit={login}>
@@ -195,6 +212,9 @@ export default function AdminPage() {
                     <input
                       type="text"
                       placeholder="Ingresa tu usuario"
+                      value={usuario}
+                      onChange={(e) => setUsuario(e.target.value)}
+                      autoComplete="username"
                       autoFocus
                     />
                   </span>
@@ -242,9 +262,25 @@ export default function AdminPage() {
 
                 {loginErr && <p className="err login-err">{loginErr}</p>}
 
-                <button type="submit" className="login-entrar">
-                  Iniciar Sesión
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                {/* Validar puede tardar: sin señal en el botón se vuelve a
+                    pulsar creyendo que no se registró el clic. */}
+                <button
+                  type="submit"
+                  className="login-entrar"
+                  disabled={entrando}
+                  aria-busy={entrando}
+                >
+                  {entrando ? (
+                    <>
+                      <span className="login-spinner" aria-hidden />
+                      Validando…
+                    </>
+                  ) : (
+                    <>
+                      Iniciar Sesión
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                    </>
+                  )}
                 </button>
               </form>
 
@@ -276,13 +312,20 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
+
+        {/* Cuelga del contenedor general y no de la columna izquierda: apilado
+            en móvil tiene que quedarse abajo del todo, no en mitad del texto. */}
+        <div className="login-arte-footer">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="M9 12l2 2 4-4" /></svg>
+          © 2025 Bi-voo Agents Enterprise. Todos los derechos reservados.
+        </div>
       </div>
     );
   }
 
   const app = apps.find((a) => a.id === selected) ?? null;
   /** En la portada, el menú lateral no repite lo que ya se ve en tarjetas. */
-  const enResumen = !app && !creando;
+  const enResumen = !app && !creando && !configurando;
 
   return (
     <div className="shell">
@@ -298,7 +341,7 @@ export default function AdminPage() {
       {/* ---------- Sidebar ---------- */}
       <aside className={`sidebar ${menu ? "abierto" : ""}`}>
         <div className="brand">
-          <AgentOrb size={34} accent="#363a52" mood="idle" />
+          <AgentOrb size={34} accent="#a855f7" mood="idle" />
           <div>
             <div className="brand-name">Bi-voo Agents</div>
           </div>
@@ -307,10 +350,11 @@ export default function AdminPage() {
         {/* Volver a la vista de conjunto: con varios agentes, es el sitio
             desde el que se decide a cuál entrar. */}
         <button
-          className={`side-item side-inicio ${!selected && !creando ? "active" : ""}`}
+          className={`side-item side-inicio ${enResumen ? "active" : ""}`}
           onClick={() => {
             setSelected(null);
             setCreando(false);
+            setConfigurando(false);
             setMenu(false);
           }}
         >
@@ -337,6 +381,7 @@ export default function AdminPage() {
                 onClick={() => {
                   setSelected(a.id);
                   setCreando(false);
+                  setConfigurando(false);
                   setMenu(false);
                 }}
               >
@@ -361,15 +406,40 @@ export default function AdminPage() {
           className={`side-new ${creando ? "active" : ""}`}
           onClick={() => {
             setCreando(true);
+            setConfigurando(false);
             setMenu(false);
           }}
         >
           + Nuevo agente
         </button>
 
-        <a className="side-docs" href="/admin/docs/README">
-          📖 Documentación
-        </a>
+        {/* Pie del menú: lo que no es un agente se agrupa abajo, separado de la
+            lista, para que el cuerpo del menú hable solo de agentes. */}
+        <div className="side-footer">
+          <button
+            className={`side-footer-item ${configurando ? "active" : ""}`}
+            onClick={() => {
+              setConfigurando(true);
+              setSelected(null);
+              setCreando(false);
+              setMenu(false);
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            Configuración
+          </button>
+
+          <a className="side-footer-item" href="/admin/docs/README">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            </svg>
+            Documentación
+          </a>
+        </div>
       </aside>
 
       {/* ---------- Contenido ---------- */}
@@ -393,14 +463,20 @@ export default function AdminPage() {
 
           <div className="topbar-txt">
             <h1 className="topbar-title">
-              {creando ? "Nuevo agente" : (app?.name ?? "Resumen")}
+              {configurando
+                ? "Configuración"
+                : creando
+                  ? "Nuevo agente"
+                  : (app?.name ?? "Resumen")}
             </h1>
             <div className="topbar-sub">
-              {creando
-                ? "Configúralo en un minuto"
-                : app
-                  ? `${app.provider} · ${app.model}`
-                  : `${apps.length} ${apps.length === 1 ? "agente" : "agentes"} configurados`}
+              {configurando
+                ? "Usuarios, roles, empresa y planes"
+                : creando
+                  ? "Configúralo en un minuto"
+                  : app
+                    ? `${app.provider} · ${app.model}`
+                    : `${apps.length} ${apps.length === 1 ? "agente" : "agentes"} configurados`}
             </div>
           </div>
           <ProfileMenu onLogout={logout} />
@@ -431,7 +507,9 @@ export default function AdminPage() {
               </div>
             ))}
 
-          {creando ? (
+          {configurando ? (
+            <ConfiguracionView />
+          ) : creando ? (
             <NewApp
               onCancel={() => setCreando(false)}
               onCreated={async (id) => {

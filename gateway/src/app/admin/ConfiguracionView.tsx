@@ -2,7 +2,69 @@
 
 import React, { useState } from "react";
 
-type TabType = "usuarios" | "empresa" | "gateway" | "notificaciones";
+type TabType =
+  | "usuarios"
+  | "roles"
+  | "empresa"
+  | "planes"
+  | "gateway"
+  | "notificaciones";
+
+/** Qué puede hacer cada rol. Es la referencia que aplica `verificarAcceso`. */
+const ROLES = [
+  {
+    id: "owner",
+    nombre: "Propietario",
+    descripcion: "Control total. Único que puede crear usuarios y borrar agentes.",
+    color: "#a855f7",
+    permisos: ["Agentes", "Usuarios", "Facturación", "Claves y secretos", "Auditoría"],
+  },
+  {
+    id: "admin",
+    nombre: "Administrador",
+    descripcion: "Gestiona agentes y su configuración, pero no toca usuarios ni el plan.",
+    color: "#3b82f6",
+    permisos: ["Agentes", "Claves y secretos", "Auditoría"],
+  },
+  {
+    id: "viewer",
+    nombre: "Auditor / Operador",
+    descripcion: "Solo lectura: consulta agentes, conversaciones y registros.",
+    color: "#64748b",
+    permisos: ["Auditoría"],
+  },
+];
+
+/** Todos los permisos que se cruzan con los roles en la tabla. */
+const PERMISOS = ["Agentes", "Usuarios", "Facturación", "Claves y secretos", "Auditoría"];
+
+const PLANES = [
+  {
+    id: "starter",
+    nombre: "Starter",
+    precio: "$0",
+    periodo: "/ mes",
+    resumen: "Para probar la plataforma.",
+    limites: ["3 agentes", "1.000 mensajes / mes", "1 usuario", "Soporte por correo"],
+  },
+  {
+    id: "business",
+    nombre: "Business",
+    precio: "$149",
+    periodo: "/ mes",
+    resumen: "Para equipos que ya operan con agentes.",
+    limites: ["25 agentes", "100.000 mensajes / mes", "10 usuarios", "Soporte prioritario"],
+    actual: true,
+  },
+  {
+    id: "enterprise",
+    nombre: "Enterprise",
+    precio: "A medida",
+    periodo: "",
+    resumen: "Volumen alto y requisitos propios.",
+    limites: ["Agentes ilimitados", "Mensajes a convenir", "Usuarios ilimitados", "SLA y soporte dedicado"],
+  },
+];
 
 export function ConfiguracionView() {
   const [activeTab, setActiveTab] = useState<TabType>("usuarios");
@@ -86,13 +148,25 @@ export function ConfiguracionView() {
           className={`config-tab-btn ${activeTab === "usuarios" ? "active" : ""}`}
           onClick={() => setActiveTab("usuarios")}
         >
-          👥 Usuarios y Roles
+          👥 Usuarios
+        </button>
+        <button
+          className={`config-tab-btn ${activeTab === "roles" ? "active" : ""}`}
+          onClick={() => setActiveTab("roles")}
+        >
+          🛡️ Roles y Permisos
         </button>
         <button
           className={`config-tab-btn ${activeTab === "empresa" ? "active" : ""}`}
           onClick={() => setActiveTab("empresa")}
         >
-          🏢 Datos de la Empresa
+          🏢 Empresa
+        </button>
+        <button
+          className={`config-tab-btn ${activeTab === "planes" ? "active" : ""}`}
+          onClick={() => setActiveTab("planes")}
+        >
+          💳 Planes
         </button>
         <button
           className={`config-tab-btn ${activeTab === "gateway" ? "active" : ""}`}
@@ -107,6 +181,101 @@ export function ConfiguracionView() {
           🔔 Notificaciones & Webhooks
         </button>
       </div>
+
+      {/* Pestaña: Roles y Permisos */}
+      {activeTab === "roles" && (
+        <>
+          <div className="config-roles-grid">
+            {ROLES.map((r) => (
+              <div key={r.id} className="config-rol-card">
+                <div className="config-rol-top">
+                  <span
+                    className="config-rol-punto"
+                    style={{ background: r.color }}
+                    aria-hidden
+                  />
+                  <h3>{r.nombre}</h3>
+                  <code className="config-rol-id">{r.id}</code>
+                </div>
+                <p>{r.descripcion}</p>
+                <ul className="config-rol-permisos">
+                  {r.permisos.map((p) => (
+                    <li key={p}>✓ {p}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className="config-card">
+            <div className="card-header-actions">
+              <div>
+                <h3>Matriz de permisos</h3>
+                <p>Qué zona del panel abre cada rol.</p>
+              </div>
+            </div>
+            <div className="table-wrapper">
+              <table className="config-table">
+                <thead>
+                  <tr>
+                    <th>Permiso</th>
+                    {ROLES.map((r) => (
+                      <th key={r.id}>{r.nombre}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {PERMISOS.map((p) => (
+                    <tr key={p}>
+                      <td>{p}</td>
+                      {ROLES.map((r) => (
+                        <td key={r.id} className="config-celda-check">
+                          {r.permisos.includes(p) ? (
+                            <span className="config-si">✓</span>
+                          ) : (
+                            <span className="config-no">—</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Pestaña: Planes */}
+      {activeTab === "planes" && (
+        <div className="config-planes-grid">
+          {PLANES.map((p) => (
+            <div
+              key={p.id}
+              className={`config-plan-card ${p.actual ? "actual" : ""}`}
+            >
+              {p.actual && <span className="config-plan-badge">Plan actual</span>}
+              <h3>{p.nombre}</h3>
+              <div className="config-plan-precio">
+                {p.precio}
+                <span>{p.periodo}</span>
+              </div>
+              <p>{p.resumen}</p>
+              <ul className="config-plan-limites">
+                {p.limites.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+              <button
+                className={p.actual ? "btn-ghost-sm" : "btn-primary-sm"}
+                disabled={p.actual}
+              >
+                {p.actual ? "En uso" : "Cambiar a este plan"}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Pestaña 1: Usuarios y Roles */}
       {activeTab === "usuarios" && (
