@@ -12,6 +12,7 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "set-key": "tsx scripts/set-key.ts",
+    "hacer-propietario": "tsx scripts/hacer-propietario.ts",
     "test:mcp": "tsx scripts/test-mcp.ts",
     "test": "tsx scripts/test.ts",
     "test:f6": "tsx scripts/test-f6.ts",

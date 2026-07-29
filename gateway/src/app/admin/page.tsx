@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AgentOrb } from "../../../widget/AgentChat";
 import { AppDashboard } from "./AppDashboard";
 import { ConfiguracionView } from "./ConfiguracionView";
+import { SECCIONES, SECCION_POR_DEFECTO } from "./secciones";
 import { Overview } from "./Overview";
 import { AvisosHost } from "./Avisos";
 import { ProfileMenu } from "./ProfileMenu";
@@ -21,6 +22,8 @@ export default function AdminPage() {
   const [entrando, setEntrando] = useState(false);
   /** Vista de configuración abierta desde el pie del menú. */
   const [configurando, setConfigurando] = useState(false);
+  /** Bloque abierto de la ficha del agente. Lo manda el menú lateral. */
+  const [seccion, setSeccion] = useState(SECCION_POR_DEFECTO);
   const [apps, setApps] = useState<AppRow[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
@@ -367,51 +370,64 @@ export default function AdminPage() {
           </span>
         </button>
 
-        {/* En el resumen los agentes ya se ven en tarjetas: repetirlos aquí
-            solo duplicaba la misma lista. Aparecen al entrar en uno, que es
-            cuando sirven para saltar entre ellos. */}
-        {!enResumen && <div className="side-label">Tus agentes</div>}
-        <nav className={`side-nav ${enResumen ? "oculta" : ""}`}>
-          {apps.map((a) => {
-            const hasKey = a.keys.includes(a.provider);
-            return (
-              <button
-                key={a.id}
-                className={`side-item ${selected === a.id ? "active" : ""}`}
-                onClick={() => {
-                  setSelected(a.id);
-                  setCreando(false);
-                  setConfigurando(false);
-                  setMenu(false);
-                }}
-              >
-                {/* cada agente con su propio orbe, en su color */}
-                <span className="side-orb">
-                  <AgentOrb size={30} accent={a.accentColor} mood="idle" />
-                </span>
-                <span className="side-item-text">
-                  <span className="side-item-name">{a.name}</span>
-                  <span className="side-item-sub">
-                    {a.provider}
-                    {a.active ? "" : " · desactivado"}
-                    {hasKey ? "" : " · sin clave"}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <button
-          className={`side-new ${creando ? "active" : ""}`}
-          onClick={() => {
-            setCreando(true);
-            setConfigurando(false);
-            setMenu(false);
-          }}
-        >
-          + Nuevo agente
-        </button>
+        {/* Dentro de un agente el menú deja de listar agentes y pasa a ser el
+            índice de su ficha: con 17 tarjetas a la vez no había forma de
+            encontrar nada. Para cambiar de agente se sale por «Resumen». */}
+        {app ? (
+          <>
+            <div className="side-label">{app.name}</div>
+            <nav className="side-nav">
+              {SECCIONES.map((s) => (
+                <button
+                  key={s.id}
+                  className={`side-seccion ${seccion === s.id ? "active" : ""}`}
+                  onClick={() => {
+                    setSeccion(s.id);
+                    setMenu(false);
+                  }}
+                >
+                  <span className="side-seccion-name">{s.titulo}</span>
+                  <span className="side-seccion-sub">{s.descripcion}</span>
+                </button>
+              ))}
+            </nav>
+          </>
+        ) : (
+          /* En el resumen los agentes ya se ven en tarjetas y el botón de
+             crear está en su cabecera: repetirlos aquí solo duplicaba. */
+          !enResumen && (
+            <nav className="side-nav">
+              {apps.map((a) => {
+                const hasKey = a.keys.includes(a.provider);
+                return (
+                  <button
+                    key={a.id}
+                    className="side-item"
+                    onClick={() => {
+                      setSelected(a.id);
+                      setSeccion(SECCION_POR_DEFECTO);
+                      setCreando(false);
+                      setConfigurando(false);
+                      setMenu(false);
+                    }}
+                  >
+                    <span className="side-orb">
+                      <AgentOrb size={30} accent={a.accentColor} mood="idle" />
+                    </span>
+                    <span className="side-item-text">
+                      <span className="side-item-name">{a.name}</span>
+                      <span className="side-item-sub">
+                        {a.provider}
+                        {a.active ? "" : " · desactivado"}
+                        {hasKey ? "" : " · sin clave"}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          )
+        )}
 
         {/* Pie del menú: lo que no es un agente se agrupa abajo, separado de la
             lista, para que el cuerpo del menú hable solo de agentes. */}
@@ -519,11 +535,17 @@ export default function AdminPage() {
               }}
             />
           ) : app ? (
-            <AppDashboard app={app} onChange={load} />
+            <AppDashboard app={app} onChange={load} seccion={seccion} />
           ) : (
             /* Sin agente elegido se ve el conjunto, no un hueco. También es
                lo primero que aparece al entrar. */
-            <Overview onAbrir={setSelected} onCrear={() => setCreando(true)} />
+            <Overview
+              onAbrir={(id) => {
+                setSelected(id);
+                setSeccion(SECCION_POR_DEFECTO);
+              }}
+              onCrear={() => setCreando(true)}
+            />
           )}
         </div>
       </div>

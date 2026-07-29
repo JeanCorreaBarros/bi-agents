@@ -447,7 +447,16 @@ export function ConfiguracionView() {
             </div>
             <button
               className="btn-primary-sm"
-              onClick={() => setCreandoUsuario((v) => !v)}
+              onClick={() => {
+                const abrir = !creandoUsuario;
+                // El primero tiene que nacer propietario: al crearlo se cierra
+                // la puerta de ADMIN_PASSWORD, y si no manda nadie el panel
+                // queda sin quien pueda crear usuarios ni cambiar roles.
+                if (abrir && usuarios.length === 0) {
+                  setNuevo({ ...nuevo, role: "owner" });
+                }
+                setCreandoUsuario(abrir);
+              }}
             >
               {creandoUsuario ? "Cancelar" : "+ Nuevo Usuario"}
             </button>
@@ -519,6 +528,12 @@ export function ConfiguracionView() {
                     <option value="admin">Administrador</option>
                     <option value="viewer">Auditor / Operador</option>
                   </select>
+                  {usuarios.length === 0 && (
+                    <span className="field-hint">
+                      Déjalo en Propietario: si el primer usuario no lo es,
+                      nadie podrá crear más ni cambiar roles desde el panel.
+                    </span>
+                  )}
                 </label>
               </div>
               <div className="form-actions">

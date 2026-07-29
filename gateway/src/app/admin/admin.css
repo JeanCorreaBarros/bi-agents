@@ -128,12 +128,6 @@
   opacity: 0.72;
 }
 
-.side-new {
-  margin-top: 10px;
-  width: 100%;
-  border-radius: 11px !important;
-  padding: 11px !important;
-}
 
 /* Pie del menú: Configuración y Documentación se separan de la lista y se
    pegan abajo, para que el cuerpo del menú hable solo de agentes. */
@@ -2530,28 +2524,7 @@
   }
 }
 
-/* ==========================================================================
-   Tablero: arrastrar y soltar las tarjetas
-   ========================================================================== */
 
-.board-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-  max-width: 1640px;
-  margin-left: auto;
-  margin-right: auto;
-  width: 100%;
-}
-
-.board-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 
 /* La cabecera es el asa de arrastre */
 .panel-title {
@@ -2566,23 +2539,6 @@
   cursor: grabbing;
 }
 
-.drag-handle {
-  color: #c3c5d2;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  transition: color 0.12s;
-}
-
-.panel:hover .drag-handle {
-  color: var(--accent);
-}
-
-/* Tarjeta que se está moviendo */
-.panel-dragging {
-  opacity: 0.4;
-  transform: scale(0.985);
-}
 
 /* Tarjeta sobre la que se soltaría */
 .panel-over {
@@ -2809,99 +2765,23 @@
    Canvas de tarjetas: columnas que apilan sin dejar huecos
    ========================================================================== */
 
-/* Una cuadrícula alinea cada fila a la tarjeta más alta y deja huecos
-   blancos debajo de las cortas. Con columnas independientes, cada una
-   apila sus tarjetas pegadas y el espacio en blanco desaparece. */
-.board {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  max-width: 1640px;
-  margin: 0 auto;
-  width: 100%;
-}
 
-.board-col {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
 
-.board-slot {
-  display: flex;
-  flex-direction: column;
-}
 
-/* Marca de inserción entre tarjetas */
-.drop-line {
-  height: 16px;
-  border-radius: 999px;
-  transition: background 0.12s, height 0.12s;
-}
 
-.drop-line.on {
-  background: var(--accent);
-  height: 6px;
-  margin: 5px 0;
-  box-shadow: 0 0 0 4px var(--accent-soft);
-}
 
-/* Zona para soltar al final de una columna */
-.drop-end {
-  min-height: 24px;
-  flex: 1;
-  border-radius: 12px;
-  transition: background 0.12s, border-color 0.12s;
-  border: 2px dashed transparent;
-  margin-top: 4px;
-}
 
-.drop-end.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  min-height: 70px;
-}
 
-/* Mientras se arrastra, las columnas se insinúan para ver dónde soltar */
-.board-moving .board-col {
-  background: rgba(0, 0, 0, 0.015);
-  border-radius: 14px;
-  outline: 1px dashed var(--border);
-  outline-offset: 4px;
-}
 
-.board-moving .drop-end {
-  min-height: 56px;
-}
 
-/* Las tarjetas del canvas ocupan todo el ancho de su columna */
-.board .panel {
-  width: 100%;
-  margin: 0;
-}
 
 /* Menos columnas según el ancho disponible */
 @media (max-width: 1280px) {
-  .board {
-    flex-wrap: wrap;
-  }
 
-  .board-col {
-    flex: 1 1 calc(50% - 8px);
-    min-width: 320px;
-  }
 }
 
 @media (max-width: 760px) {
-  .board {
-    flex-direction: column;
-  }
 
-  .board-col {
-    flex: 1 1 auto;
-    width: 100%;
-  }
 }
 
 /* ==========================================================================
@@ -5159,11 +5039,6 @@
   color: #fff;
 }
 
-/* La lista lateral se oculta en la portada, pero el nodo sigue ahí para no
-   rehacer el árbol al entrar y salir de un agente. */
-.side-nav.oculta {
-  display: none;
-}
 
 /* ==========================================================================
    Confirmaciones y avisos propios
@@ -6452,4 +6327,93 @@
   flex: none;
   accent-color: var(--accent);
   cursor: pointer;
+}
+
+/* ==========================================================================
+   Ficha del agente por secciones
+
+   Sustituye al tablero de tarjetas arrastrables: 17 tarjetas a la vez no se
+   podían leer, así que el menú lateral abre una sección cada vez.
+   ========================================================================== */
+
+.seccion-head {
+  margin-bottom: 18px;
+}
+
+.seccion-head h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.seccion-head p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* Dos columnas: con 2-4 tarjetas por sección, tres dejaban huecos raros. */
+.seccion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Las tarjetas anchas (identidad) ocupan la fila entera si hay sitio. */
+.seccion-grid .panel-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+  .seccion-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- entradas de sección en el menú lateral --- */
+
+.side-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 11px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.side-seccion-name {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text);
+}
+
+.side-seccion-sub {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.side-seccion:hover {
+  background: var(--accent-soft);
+}
+
+.side-seccion.active {
+  background: var(--accent);
+}
+
+.side-seccion.active .side-seccion-name {
+  color: #fff;
+  font-weight: 600;
+}
+
+.side-seccion.active .side-seccion-sub {
+  color: rgba(255, 255, 255, 0.72);
 }

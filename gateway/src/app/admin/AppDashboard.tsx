@@ -13,6 +13,7 @@ import {
   IDLE_ANIMATIONS,
   COLOR_PRESETS,
 } from "./types";
+import { SECCIONES } from "./secciones";
 
 /**
  * Vista de una app: el orbe en el centro, sus indicadores alrededor y debajo
@@ -21,9 +22,12 @@ import {
 export function AppDashboard({
   app,
   onChange,
+  seccion,
 }: {
   app: AppRow;
   onChange: () => void;
+  /** Bloque abierto. Lo elige el menú lateral, que vive en la página. */
+  seccion: string;
 }) {
   const [liveUsage, setLiveUsage] = useState(app.usageTotal);
   const [demoMood, setDemoMood] = useState<OrbMood>("idle");
@@ -219,8 +223,9 @@ export function AppDashboard({
         />
       )}
 
-      {/* ---------- Ajustes (tarjetas reordenables) ---------- */}
+      {/* ---------- Ajustes, por secciones ---------- */}
       <PanelBoard
+        seccion={seccion}
         panels={[
           {
             id: "identidad",
@@ -413,215 +418,45 @@ type PanelDef = {
  */
 const COLUMNAS = 3;
 
-function PanelBoard({ panels }: { panels: PanelDef[] }) {
-  /** Reparto guardado: para cada tarjeta, en qué columna está y en qué orden. */
-  const [cols, setCols] = useState<string[][] | null>(null);
-  const [arrastrando, setArrastrando] = useState<string | null>(null);
-  /** Dónde se insertaría: `${columna}:${índice}`. */
-  const [marca, setMarca] = useState<string | null>(null);
-  const [guardado, setGuardado] = useState(false);
-
-  // Reparto por defecto: se van llenando las columnas por turnos.
-  function porDefecto(): string[][] {
-    const c: string[][] = Array.from({ length: COLUMNAS }, () => []);
-    panels.forEach((p, i) => c[i % COLUMNAS].push(p.id));
-    return c;
-  }
-
-  useEffect(() => {
-    fetch("/api/admin/profile")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const crudo: string[] = d?.panelOrder ?? [];
-        if (crudo.length === 0) {
-          setCols(porDefecto());
-          return;
-        }
-        const c: string[][] = Array.from({ length: COLUMNAS }, () => []);
-        const vistos = new Set<string>();
-        for (const entrada of crudo) {
-          const [id, col] = entrada.split(":");
-          if (!panels.some((p) => p.id === id)) continue; // tarjeta que ya no existe
-          const idx = Math.min(COLUMNAS - 1, Math.max(0, Number(col) || 0));
-          c[idx].push(id);
-          vistos.add(id);
-        }
-        // Las tarjetas nuevas (aún sin sitio) van a la columna más corta.
-        panels
-          .filter((p) => !vistos.has(p.id))
-          .forEach((p) => {
-            const corta = c.reduce(
-              (min, col, i) => (col.length < c[min].length ? i : min),
-              0,
-            );
-            c[corta].push(p.id);
-          });
-        setCols(c);
-      })
-      .catch(() => setCols(porDefecto()));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function guardar(nuevo: string[][]) {
-    setCols(nuevo);
-    const plano = nuevo.flatMap((col, i) => col.map((id) => `${id}:${i}`));
-    await fetch("/api/admin/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ panelOrder: plano }),
-    }).catch(() => {});
-    setGuardado(true);
-    setTimeout(() => setGuardado(false), 1800);
-  }
-
-  /** Mueve la tarjeta a la columna y posición indicadas. */
-  function mover(id: string, colDestino: number, indice: number) {
-    if (!cols) return;
-    const copia = cols.map((c) => [...c]);
-
-    // Quitarla de donde estaba
-    let ajuste = 0;
-    for (let c = 0; c < copia.length; c++) {
-      const i = copia[c].indexOf(id);
-      if (i >= 0) {
-        copia[c].splice(i, 1);
-        // Si sale de la misma columna y por encima del destino, el índice baja
-        if (c === colDestino && i < indice) ajuste = 1;
-        break;
-      }
-    }
-
-    copia[colDestino].splice(indice - ajuste, 0, id);
-    guardar(copia);
-  }
-
+/**
+ * Pinta solo las tarjetas de la seccion abierta.
+ *
+ * Antes esto era un tablero de tres columnas con arrastrar y soltar, y el
+ * reparto se guardaba en `panelOrder` del perfil. Con 17 tarjetas a la vez la
+ * ficha era ilegible, asi que se cambio por secciones: el menu lateral elige
+ * cual se ve. Al ir de una en una ya no hay nada que reordenar, y por eso el
+ * arrastre se quito entero.
+ */
+function PanelBoard({
+  panels,
+  seccion,
+}: {
+  panels: PanelDef[];
+  seccion: string;
+}) {
+  const def = SECCIONES.find((s) => s.id === seccion) ?? SECCIONES[0];
   const porId = new Map(panels.map((p) => [p.id, p]));
 
-  if (!cols) return null;
+  // El orden lo manda la seccion; las tarjetas que ya no existan se ignoran.
+  const visibles = def.paneles
+    .map((id) => porId.get(id))
+    .filter((p): p is PanelDef => Boolean(p));
 
   return (
     <>
-      <div className="board-bar">
-        <span className="hint" style={{ margin: 0 }}>
-          Arrastra las tarjetas por su cabecera y suéltalas donde quieras. Cada
-          columna las apila sin dejar huecos.
-        </span>
-        <span className="board-actions">
-          {guardado && <span className="msg">Guardado ✓</span>}
-          <button className="ghost" onClick={() => guardar(porDefecto())}>
-            Restablecer diseño
-          </button>
-        </span>
+      <div className="seccion-head">
+        <h2>{def.titulo}</h2>
+        <p>{def.descripcion}</p>
       </div>
 
-      <div className={`board ${arrastrando ? "board-moving" : ""}`}>
-        {cols.map((col, ci) => (
-          <div
-            key={ci}
-            className="board-col"
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "move";
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              const id = e.dataTransfer.getData("text/plain") || arrastrando;
-              // Soltar en el hueco final de la columna
-              if (id) mover(id, ci, col.length);
-              setArrastrando(null);
-              setMarca(null);
-            }}
-          >
-            {col.map((id, i) => {
-              const p = porId.get(id);
-              if (!p) return null;
-              const claveMarca = `${ci}:${i}`;
-              return (
-                <div key={id} className="board-slot">
-                  {/* Zona de inserción encima de cada tarjeta */}
-                  <div
-                    className={`drop-line ${marca === claveMarca ? "on" : ""}`}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      e.dataTransfer.dropEffect = "move";
-                      if (arrastrando) setMarca(claveMarca);
-                    }}
-                    onDragLeave={() =>
-                      setMarca((m) => (m === claveMarca ? null : m))
-                    }
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const dragged =
-                        e.dataTransfer.getData("text/plain") || arrastrando;
-                      if (dragged) mover(dragged, ci, i);
-                      setArrastrando(null);
-                      setMarca(null);
-                    }}
-                  />
-
-                  <section
-                    className={`panel ${arrastrando === p.id ? "panel-dragging" : ""}`}
-                  >
-                    <div className="panel-head">
-                      <h3
-                        className="panel-title"
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData("text/plain", p.id);
-                          e.dataTransfer.effectAllowed = "move";
-                          setArrastrando(p.id);
-                        }}
-                        onDragEnd={() => {
-                          setArrastrando(null);
-                          setMarca(null);
-                        }}
-                        title="Arrastra para mover esta tarjeta"
-                      >
-                        <span className="drag-handle" aria-hidden="true">
-                          <svg width="12" height="16" viewBox="0 0 12 16" fill="none">
-                            {[3, 8, 13].map((y) =>
-                              [3, 9].map((x) => (
-                                <circle
-                                  key={`${x}-${y}`}
-                                  cx={x}
-                                  cy={y}
-                                  r="1.4"
-                                  fill="currentColor"
-                                />
-                              )),
-                            )}
-                          </svg>
-                        </span>
-                        {p.title}
-                      </h3>
-                    </div>
-                    {p.body}
-                  </section>
-                </div>
-              );
-            })}
-
-            {/* Zona final: soltar al pie de la columna */}
-            <div
-              className={`drop-end ${marca === `${ci}:end` ? "on" : ""}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                if (arrastrando) setMarca(`${ci}:end`);
-              }}
-              onDragLeave={() =>
-                setMarca((m) => (m === `${ci}:end` ? null : m))
-              }
-              onDrop={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const id = e.dataTransfer.getData("text/plain") || arrastrando;
-                if (id) mover(id, ci, col.length);
-                setArrastrando(null);
-                setMarca(null);
-              }}
-            />
-          </div>
+      <div className="seccion-grid">
+        {visibles.map((p) => (
+          <section key={p.id} className={`panel ${p.wide ? "panel-wide" : ""}`}>
+            <div className="panel-head">
+              <h3 className="panel-title">{p.title}</h3>
+            </div>
+            {p.body}
+          </section>
         ))}
       </div>
     </>
