@@ -140,7 +140,7 @@
   gap: 4px;
 }
 
-.side-footer-item {
+.sidebar .side-footer-item {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -159,23 +159,23 @@
   transition: background 0.12s, color 0.12s;
 }
 
-.side-footer-item svg {
+.sidebar .side-footer-item svg {
   flex: none;
   opacity: 0.75;
 }
 
-.side-footer-item:hover {
+.sidebar .side-footer-item:hover {
   background: rgba(127, 127, 160, 0.12);
   color: var(--text);
 }
 
-.side-footer-item.active {
+.sidebar .side-footer-item.active {
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
 }
 
-.side-footer-item.active svg {
+.sidebar .side-footer-item.active svg {
   opacity: 1;
 }
 
@@ -2041,7 +2041,11 @@
   color: var(--muted);
   font-size: 11px;
   margin-top: 2px;
-  word-break: break-all;
+  /* anywhere en vez de break-all: solo parte la palabra si de verdad no cabe,
+     así una URL corta no se trocea a mitad sin motivo. Los cortes se buscan
+     antes en / y en - */
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .tool-form {
@@ -2349,6 +2353,24 @@
 /* Ancho de lectura cómodo, igual para todos los bloques de la tarjeta. */
 .panel>*:not(.panel-title) {
   max-width: 780px;
+}
+
+/* Las tarjetas que ocupan la fila entera son la excepción: el tope de 780px
+   venía de cuando vivían en columnas estrechas, y al ensancharlas dejaba media
+   tarjeta en blanco a la derecha. */
+.panel-wide {
+  align-items: stretch;
+}
+
+.panel-wide>*:not(.panel-title) {
+  max-width: none;
+  width: 100%;
+}
+
+/* Con la tarjeta ancha, dos columnas dejan campos larguísimos; se reparten
+   según el sitio que haya. */
+.panel-wide .grid2 {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
 .panel>.panel-title,
@@ -2792,6 +2814,13 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
+}
+
+/* En la tarjeta ancha, cuatro modelos en fila única quedaban tan estirados que
+   el precio se iba al otro extremo de la pantalla. */
+.panel-wide .model-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
 }
 
 .model-row {
@@ -4158,6 +4187,13 @@
 
 .mcp-item {
   align-items: flex-start;
+}
+
+/* Los tres botones no se llevaban casi todo el ancho dejando la URL en una
+   columna de dos dedos: el texto manda y los botones se apañan con lo suyo. */
+.mcp-item>div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .mcp-acciones {
@@ -6353,28 +6389,43 @@
   color: var(--muted);
 }
 
-/* Dos columnas: con 2-4 tarjetas por sección, tres dejaban huecos raros. */
+/* Filas flexibles en vez de rejilla.
+   Con rejilla había que fijar el número de columnas, y como cada sección tiene
+   entre 2 y 4 tarjetas siempre sobraba alguna celda vacía: la tarjeta ancha
+   obliga a que existan todas las columnas, así que `auto-fit` ya no podía
+   colapsar la que quedaba libre. Repartiendo por filas, las tarjetas se
+   estiran hasta llenar el ancho sean las que sean. */
 .seccion-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
-/* Las tarjetas anchas (identidad) ocupan la fila entera si hay sitio. */
-.seccion-grid .panel-wide {
-  grid-column: 1 / -1;
+.seccion-grid>.panel {
+  /* 340px es el mínimo con el que una tarjeta sigue siendo legible: por debajo
+     de eso prefiere bajar a la fila siguiente. */
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+/* Las tarjetas anchas (identidad) se quedan con la fila entera. */
+.seccion-grid>.panel-wide {
+  flex-basis: 100%;
 }
 
 @media (max-width: 760px) {
-  .seccion-grid {
-    grid-template-columns: 1fr;
+  .seccion-grid>.panel {
+    flex-basis: 100%;
   }
 }
 
 /* --- entradas de sección en el menú lateral --- */
 
-.side-seccion {
+/* Va con `.sidebar` delante a propósito: `.shell button` pinta todos los
+   botones del panel con el degradado oscuro, y sin esa clase de más las
+   secciones salían como bloques rellenos, todas con pinta de estar activas. */
+.sidebar .side-seccion {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -6383,7 +6434,9 @@
   border: none;
   border-radius: 10px;
   background: transparent;
+  box-shadow: none;
   font-family: inherit;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
   transition: background 0.12s, color 0.12s;
@@ -6401,19 +6454,19 @@
   color: var(--muted);
 }
 
-.side-seccion:hover {
+.sidebar .side-seccion:hover {
   background: var(--accent-soft);
 }
 
-.side-seccion.active {
+.sidebar .side-seccion.active {
   background: var(--accent);
 }
 
-.side-seccion.active .side-seccion-name {
+.sidebar .side-seccion.active .side-seccion-name {
   color: #fff;
   font-weight: 600;
 }
 
-.side-seccion.active .side-seccion-sub {
+.sidebar .side-seccion.active .side-seccion-sub {
   color: rgba(255, 255, 255, 0.72);
 }

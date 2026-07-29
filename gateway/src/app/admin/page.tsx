@@ -365,14 +365,14 @@ export default function AdminPage() {
             ◧
           </span>
           <span className="side-item-text">
-            <span className="side-item-name">Resumen</span>
+            <span className="side-item-name">Dashboard</span>
             <span className="side-item-sub">todos los agentes</span>
           </span>
         </button>
 
         {/* Dentro de un agente el menú deja de listar agentes y pasa a ser el
             índice de su ficha: con 17 tarjetas a la vez no había forma de
-            encontrar nada. Para cambiar de agente se sale por «Resumen». */}
+            encontrar nada. Para cambiar de agente se sale por «Dashboard». */}
         {app ? (
           <>
             <div className="side-label">{app.name}</div>
@@ -483,7 +483,7 @@ export default function AdminPage() {
                 ? "Configuración"
                 : creando
                   ? "Nuevo agente"
-                  : (app?.name ?? "Resumen")}
+                  : (app?.name ?? "Dashboard")}
             </h1>
             <div className="topbar-sub">
               {configurando
