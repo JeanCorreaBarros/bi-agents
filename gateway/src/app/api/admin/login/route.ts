@@ -1,26 +1,53 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE, sessionToken, verifyPassword } from "@/lib/admin-auth";
+import {
+  ADMIN_COOKIE,
+  cookieDeSesion,
+  verificarAcceso,
+  hayUsuarios,
+} from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
+/**
+ * Entrar al panel con usuario y contraseña.
+ *
+ * Mientras no exista ningún usuario creado, el nombre se ignora y basta la
+ * contraseña de siempre — así una actualización no deja a nadie fuera.
+ */
 export async function POST(req: NextRequest) {
+  let username = "";
   let password = "";
   try {
-    ({ password } = await req.json());
+    const b = await req.json();
+    username = String(b?.username ?? "");
+    password = String(b?.password ?? "");
   } catch {
     return new NextResponse("Body inválido", { status: 400 });
   }
 
-  if (!(await verifyPassword(password))) {
-    return new NextResponse("Contraseña incorrecta", { status: 401 });
+  const sesion = await verificarAcceso(username, password);
+  if (!sesion) {
+    // Un solo mensaje para usuario inexistente y contraseña mala: probar
+    // nombres no debe servir para averiguar quién tiene cuenta.
+    return new NextResponse("Usuario o contraseña incorrectos", { status: 401 });
   }
 
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(ADMIN_COOKIE, await sessionToken(), {
+  const res = NextResponse.json({
+    ok: true,
+    name: sesion.name,
+    role: sesion.role,
+    modoLegado: sesion.legado,
+  });
+  res.cookies.set(ADMIN_COOKIE, await cookieDeSesion(sesion), {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 8, // 8 horas
   });
   return res;
+}
+
+/** GET: el login pregunta si ya hay usuarios, para explicar qué escribir. */
+export async function GET() {
+  return NextResponse.json({ hayUsuarios: await hayUsuarios() });
 }

@@ -16,3 +16,6 @@ npm-debug.log*
 # sistema
 .DS_Store
 next-env.d.ts
+
+# Archivos generados por los MCPs integrados (F8)
+archivos-agente/

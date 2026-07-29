@@ -11,12 +11,18 @@ type UsageLike = {
 };
 
 /** Guarda el consumo de una petición. */
-export async function logUsage(appId: string, usage: UsageLike) {
+export async function logUsage(appId: string, usage: UsageLike, userKey?: string) {
   const inp = usage.inputTokens ?? 0;
   const out = usage.outputTokens ?? 0;
   const tot = usage.totalTokens ?? inp + out;
   await prisma.usageLog.create({
-    data: { appId, inputTokens: inp, outputTokens: out, totalTokens: tot },
+    data: {
+      appId,
+      inputTokens: inp,
+      outputTokens: out,
+      totalTokens: tot,
+      userKey: userKey || null,
+    },
   });
 }
 

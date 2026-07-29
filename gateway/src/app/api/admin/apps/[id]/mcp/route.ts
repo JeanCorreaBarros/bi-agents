@@ -37,6 +37,8 @@ export async function POST(
   const url = String(b.url ?? "").trim();
   const transport = String(b.transport ?? "http").trim();
   const auth = String(b.auth ?? "").trim();
+  // Permiso que exige todo el servidor ("products:edit"…). Vacío = para todos.
+  const requiredScope = String(b.requiredScope ?? "").trim() || null;
 
   if (!url) return new NextResponse("Falta 'url'", { status: 400 });
   if (!/^https?:\/\//i.test(url)) {
@@ -68,6 +70,7 @@ export async function POST(
     update: {
       url,
       transport,
+      requiredScope,
       ...(authCipher !== undefined ? { authCipher } : {}),
     },
     create: {
@@ -75,6 +78,7 @@ export async function POST(
       name,
       url,
       transport,
+      requiredScope,
       authCipher: authCipher ?? null,
     },
   });

@@ -50,6 +50,8 @@ export async function GET(req: NextRequest) {
       proactiveCooldownSec: a.proactiveCooldownSec,
       allowedOrigins: a.allowedOrigins ?? "",
       rateLimitPerMin: a.rateLimitPerMin,
+      rateLimitPerUserMin: a.rateLimitPerUserMin,
+      filesDir: a.filesDir ?? "",
       responseStyle: a.responseStyle,
       maxOutputTokens: a.maxOutputTokens,
       historyDays: a.historyDays,
@@ -74,6 +76,7 @@ export async function GET(req: NextRequest) {
         endpoint: t.endpoint,
         schema: t.schema,
         enabled: t.enabled,
+        requiredScope: t.requiredScope,
       })),
       mcpServers: a.mcpServers.map((s) => ({
         name: s.name,
@@ -82,6 +85,7 @@ export async function GET(req: NextRequest) {
         enabled: s.enabled,
         // solo si tiene auth, nunca el valor
         hasAuth: Boolean(s.authCipher),
+        requiredScope: s.requiredScope,
       })),
     })),
   });

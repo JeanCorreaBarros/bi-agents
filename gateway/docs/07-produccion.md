@@ -219,11 +219,24 @@ Antes de abrir a usuarios reales:
 - [ ] Alertas de gasto en el proveedor de IA
 - [ ] Prompt de sistema revisado (que no prometa lo que no puede cumplir)
 
+### Si usas roles y herramientas
+
+- [ ] Herramientas registradas **en el panel del gateway desplegado** (su base
+      de datos es otra: lo de local no viaja)
+- [ ] Los `endpoint` apuntan a la URL pública de tu app, no a `localhost`
+- [ ] **Permiso requerido** puesto en cada herramienta que no sea para todos
+- [ ] Probado con un usuario de rol limitado: no ve lo que no debe
+- [ ] Ver [roles y permisos](12-roles-y-permisos.md)
+
+### Si usas los MCP integrados
+
+- [ ] `GATEWAY_PUBLIC_URL` configurada (si no, los links de descarga salen rotos)
+- [ ] `AGENT_FILES_DIR` en un **volumen persistente**, o asume que los archivos
+      se pierden en cada despliegue
+- [ ] Ver [archivos, Excel, Word y Google](13-mcps-integrados.md)
+
 ### Sigue pendiente
 
-- **Historial de conversaciones**: no se guarda. Al recargar, el chat empieza
-  de cero.
-- **Moderación de contenido**: no hay filtros de entrada/salida.
 - **Escalado horizontal**: el bus de sugerencias y el límite de peticiones son
   en memoria; una instancia por cliente funciona, varias en paralelo no.
 

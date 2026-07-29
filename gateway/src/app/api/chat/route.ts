@@ -185,6 +185,16 @@ export async function POST(req: Request) {
   }
   const userKey = userKeyDe(req);
 
+  // Límite POR USUARIO (F5): un usuario desbocado no puede comerse el cupo
+  // de la app entera. Solo aplica si la app manda identidad.
+  if (userKey && app.rateLimitPerUserMin > 0) {
+    const rlu = checkRateLimit(
+      `chat:${app.id}:${userKey}`,
+      app.rateLimitPerUserMin,
+    );
+    if (!rlu.allowed) return tooManyRequests(rlu.retryAfter);
+  }
+
   const cors = corsHeaders(req, app.allowedOrigins);
   const textoPlano = {
     "Content-Type": "text/plain; charset=utf-8",

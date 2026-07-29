@@ -141,8 +141,19 @@ export async function ejecutarChat(e: EntradaChat): Promise<SalidaChat> {
   // Herramientas declaradas a mano (F2) + las que descubren los servidores
   // MCP en este mismo momento (F5). Si un servidor MCP está caído, devuelve
   // el fallo pero no impide responder.
-  const restTools = buildTools(app.tools, app.toolSecret);
-  const mcp = await loadMcpTools(app.mcpServers, Object.keys(restTools));
+  //
+  // La identidad del usuario decide QUÉ herramientas se ofrecen (las que
+  // exigen un permiso que no trae, se filtran) y viaja al ejecutarlas para
+  // que la app re-valide.
+  const identidad = e.usuario
+    ? { userKey: e.userKey ?? "", scopes: e.usuario.scopes }
+    : undefined;
+  const restTools = buildTools(app.tools, app.toolSecret, identidad);
+  const mcp = await loadMcpTools(
+    app.mcpServers,
+    Object.keys(restTools),
+    identidad,
+  );
   for (const f of mcp.fallos) {
     log.warn("mcp_sin_respuesta", { traza, app: app.slug, servidor: f.name });
   }
@@ -177,7 +188,7 @@ export async function ejecutarChat(e: EntradaChat): Promise<SalidaChat> {
           });
           if (!app.showUsage) return; // contador solo si está activo (dev)
           try {
-            await logUsage(app.id, totalUsage);
+            await logUsage(app.id, totalUsage, e.userKey);
           } catch {
             /* no romper la respuesta por un fallo de logging */
           }

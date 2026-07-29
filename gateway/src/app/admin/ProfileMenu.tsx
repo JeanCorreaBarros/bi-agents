@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
 
-type Profile = { name: string; email: string; passwordSet: boolean };
+type Profile = {
+  name: string;
+  email: string;
+  passwordSet: boolean;
+  /** Dirección pública guardada en el panel (vacío = se deduce sola). */
+  publicUrl?: string;
+  /** La del entorno, solo para enseñarla como referencia. */
+  publicUrlEntorno?: string;
+};
 
 export function ProfileMenu({ onLogout }: { onLogout: () => void }) {
   const [open, setOpen] = useState(false);
@@ -168,6 +176,7 @@ function ProfileModal({
 }) {
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
+  const [publicUrl, setPublicUrl] = useState(profile.publicUrl ?? "");
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [repetir, setRepetir] = useState("");
@@ -191,6 +200,7 @@ function ProfileModal({
       body: JSON.stringify({
         name,
         email,
+        publicUrl,
         ...(cambiaPassword
           ? { currentPassword: actual, newPassword: nueva }
           : {}),
@@ -228,6 +238,28 @@ function ProfileModal({
             placeholder="tu@correo.com"
           />
         </label>
+
+        <div className="modal-sep">
+          <span>Dirección del gateway</span>
+        </div>
+
+        <label>
+          Dirección pública (opcional)
+          <input
+            value={publicUrl}
+            onChange={(e) => setPublicUrl(e.target.value)}
+            placeholder={
+              profile.publicUrlEntorno || "https://agente.tu-dominio.com"
+            }
+          />
+        </label>
+        <p className="hint" style={{ marginTop: 0 }}>
+          Con esto se arman los enlaces de descarga de los archivos que genera
+          el agente.{" "}
+          {profile.publicUrlEntorno
+            ? `Si lo dejas vacío se usa la del servidor (${profile.publicUrlEntorno}).`
+            : "Si lo dejas vacío se deduce sola de la dirección por la que entras, así que normalmente no hace falta tocarlo."}
+        </p>
 
         <div className="modal-sep">
           <span>Cambiar contraseña</span>

@@ -144,3 +144,12 @@ Lo mismo que con las herramientas normales:
   una herramienta `borrar_cliente`, la va a poder llamar.
 - **Valida los argumentos en tu servidor**, no confíes en que el modelo mande
   lo que dice el schema.
+
+### Permiso requerido (por rol)
+
+Un servidor MCP puede exigir un permiso (campo *Permiso requerido*, ej.
+`products:edit`). Si el usuario no trae ese permiso en `x-user-scopes`, el
+gateway **ni se conecta** a ese servidor: sus herramientas no existen para ese
+chat. Además, en cada petición MCP viajan `x-user-key` y `x-user-scopes` para
+que tu servidor pueda re-validar por su cuenta. Ver la sección "Permisos por
+rol" de la [guía de herramientas](04-herramientas.md).

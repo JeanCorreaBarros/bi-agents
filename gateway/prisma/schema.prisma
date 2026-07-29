@@ -47,6 +47,13 @@ model App {
   toolSecret      String?
   /// Máximo de mensajes por minuto y por app. 0 = sin límite.
   rateLimitPerMin Int     @default(30)
+  /// Límite por USUARIO (x-user-key) por minuto. 0 = sin límite individual.
+  rateLimitPerUserMin Int @default(10)
+  /// Carpeta donde ESTE agente crea archivos (MCP integrados de archivos,
+  /// Excel y Word). Ruta absoluta en la máquina del gateway. Vacío = una
+  /// subcarpeta propia dentro de la raíz común, así dos agentes nunca se
+  /// pisan los archivos.
+  filesDir        String?
 
   // --- Moderación (F6) ---
   /// Usa la API de moderación de OpenAI (gratuita) sobre entrada y salida.
@@ -100,7 +107,44 @@ model AdminSettings {
   /// Orden de las tarjetas del panel, separado por coma. Lo define el
   /// administrador arrastrándolas; vacío = orden por defecto.
   panelOrder   String?
+  /// Dirección pública del gateway, para armar los links de descarga de los
+  /// archivos que genera el agente. Se configura desde el panel para no tener
+  /// que tocar variables de entorno. Vacío = se usa GATEWAY_PUBLIC_URL y, si
+  /// tampoco está, se deduce de la propia petición.
+  publicUrl    String?
+
+  // --- Datos de la empresa (Configuración → Empresa) ---
+  empresaNombre    String?
+  empresaNit       String?
+  empresaEmail     String?
+  empresaTelefono  String?
+  empresaDireccion String?
+  empresaWeb       String?
+
   updatedAt    DateTime @updatedAt
+}
+
+/// Persona que entra al panel. Antes había UNA contraseña para todos; con
+/// esto cada quien tiene su usuario, y se sabe quién hizo qué.
+///
+/// Mientras no exista ningún usuario se sigue aceptando `ADMIN_PASSWORD` del
+/// entorno, para no quedarse fuera del panel recién actualizado.
+model AdminUser {
+  id           String    @id @default(cuid())
+  /// Con el que entra. Se guarda en minúsculas.
+  username     String    @unique
+  name         String
+  email        String?
+  /// Hash scrypt. Nunca se guarda en claro ni se devuelve.
+  passwordHash String
+  /// "owner"  → puede todo, incluido gestionar usuarios
+  /// "admin"  → configura agentes, no toca usuarios
+  /// "viewer" → solo mira
+  role         String    @default("admin")
+  /// Desactivado no puede entrar, pero se conserva su rastro.
+  active       Boolean   @default(true)
+  lastLogin    DateTime?
+  createdAt    DateTime  @default(now())
 }
 
 /// Regla de proactividad: "cuando pase este evento, considera recomendar esto".
@@ -151,9 +195,29 @@ model UsageLog {
   inputTokens  Int
   outputTokens Int
   totalTokens  Int
+  /// Quién consumió (x-user-key). null = petición sin identidad.
+  userKey      String?
   createdAt    DateTime @default(now())
 
   @@index([appId])
+  @@index([appId, userKey])
+}
+
+/// Auditoría de herramientas ejecutadas (F5 del plan de roles): quién llamó
+/// qué, con qué argumentos y si salió bien. El CONTENIDO de la conversación
+/// no se guarda aquí — solo la llamada.
+model ToolCallLog {
+  id        String   @id @default(cuid())
+  appId     String
+  userKey   String?
+  tool      String
+  /// Argumentos, recortados: es auditoría, no un volcado de datos.
+  args      String?  @db.Text
+  ok        Boolean
+  ms        Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([appId, createdAt])
 }
 
 model AppTool {
@@ -165,6 +229,9 @@ model AppTool {
   endpoint    String // URL de la app que el gateway llama al invocar la tool
   schema      String // JSON Schema (texto) de los parámetros
   enabled     Boolean  @default(true) // desconectable sin borrarla
+  /// Permiso que exige esta herramienta (ej: "orders:view"). El usuario debe
+  /// traerlo en x-user-scopes (o tener "*"). Vacío = disponible para todos.
+  requiredScope String?
   createdAt   DateTime @default(now())
 
   @@unique([appId, name])
@@ -250,6 +317,9 @@ model AppMcpServer {
   /// Normalmente "Authorization: Bearer xxx". Vacío = servidor sin auth.
   authCipher String?
   enabled   Boolean  @default(true)
+  /// Permiso que exige TODO este servidor MCP (ej: "products:edit"). Si el
+  /// usuario no lo trae, ni siquiera se conecta. Vacío = para todos.
+  requiredScope String?
   createdAt DateTime @default(now())
 
   @@unique([appId, name])

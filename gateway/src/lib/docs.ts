@@ -32,6 +32,8 @@ export const DOC_PAGES: DocPage[] = [
   { slug: "09-endurecimiento", title: "9 · Moderación y logs" },
   { slug: "10-historial", title: "10 · Historial de conversaciones" },
   { slug: "11-easypanel", title: "11 · Desplegar en Easypanel" },
+  { slug: "12-roles-y-permisos", title: "12 · Roles, permisos y auditoría" },
+  { slug: "13-mcps-integrados", title: "13 · Archivos, Excel, Word y Google" },
 ];
 
 const DOCS_DIR = path.join(process.cwd(), "docs");

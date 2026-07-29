@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AgentOrb, type OrbMood } from "../../../widget/AgentChat";
+import { AgentOrb, tiempoRelativo, type OrbMood } from "../../../widget/AgentChat";
 import { MODEL_CATALOG, findModel, estimateCost } from "@/lib/models";
+import { CATALOGO_MCP } from "@/lib/mcp-catalog";
+import { confirmar, avisar } from "./Avisos";
 import { Modal } from "./Modal";
 import { WorkflowCanvas } from "./WorkflowCanvas";
 import {
@@ -277,6 +279,11 @@ export function AppDashboard({
             body: <McpPanel app={app} onChange={onChange} />,
           },
           {
+            id: "auditoria",
+            title: "Auditoría de herramientas",
+            body: <AuditPanel app={app} />,
+          },
+          {
             id: "escritorio",
             title: "App de escritorio",
             body: <EscritorioPanel app={app} />,
@@ -336,7 +343,14 @@ export function AppDashboard({
                 <button
                   className="danger"
                   onClick={async () => {
-                    if (!confirm(`¿Eliminar la app "${app.slug}"?`)) return;
+                    const ok = await confirmar({
+                      titulo: `¿Eliminar el agente "${app.name}"?`,
+                      detalle:
+                        "Se borra su configuración, sus claves, sus herramientas y su historial. No se puede deshacer.",
+                      aceptar: "Eliminar agente",
+                      peligro: true,
+                    });
+                    if (!ok) return;
                     await fetch(`/api/admin/apps/${app.id}`, {
                       method: "DELETE",
                     });
@@ -1103,6 +1117,7 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
   const [description, setDescription] = useState("");
   const [endpoint, setEndpoint] = useState("");
   const [schema, setSchema] = useState(SCHEMA_PLACEHOLDER);
+  const [requiredScope, setRequiredScope] = useState("");
   const [msg, setMsg] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -1126,7 +1141,10 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
               <div>
                 <code>{t.name}</code>
                 <span className="tool-desc">{t.description}</span>
-                <span className="tool-ep">{t.endpoint}</span>
+                <span className="tool-ep">
+                  {t.endpoint}
+                  {t.requiredScope ? ` · 🔒 ${t.requiredScope}` : ""}
+                </span>
               </div>
               <button
                 className="ghost"
@@ -1167,7 +1185,7 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
             const res = await fetch(`/api/admin/apps/${app.id}/tools`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, description, endpoint, schema }),
+              body: JSON.stringify({ name, description, endpoint, schema, requiredScope }),
             });
             setGuardando(false);
             if (res.ok) {
@@ -1175,6 +1193,7 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
               setDescription("");
               setEndpoint("");
               setSchema(SCHEMA_PLACEHOLDER);
+              setRequiredScope("");
               setOpen(false);
               onChange();
             } else setMsg("Error: " + (await res.text()));
@@ -1217,6 +1236,20 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
           </p>
 
           <label style={{ marginTop: 14 }}>
+            Permiso requerido (opcional)
+            <input
+              value={requiredScope}
+              onChange={(e) => setRequiredScope(e.target.value)}
+              placeholder="orders:view"
+            />
+          </label>
+          <p className="hint" style={{ marginTop: 0 }}>
+            Si lo pones, solo la verán los usuarios cuyo servidor mande ese
+            permiso en <code>x-user-scopes</code> (o <code>*</code>). Vacío =
+            disponible para todos.
+          </p>
+
+          <label style={{ marginTop: 14 }}>
             Parámetros (JSON Schema)
             <textarea
               rows={9}
@@ -1234,6 +1267,73 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
           {msg && <p className="err">{msg}</p>}
         </Modal>
       )}
+    </>
+  );
+}
+
+/**
+ * Auditoría de herramientas (F5): quién ejecutó qué, cuándo y si salió bien.
+ * Solo lectura — el contenido de las conversaciones no aparece aquí.
+ */
+function AuditPanel({ app }: { app: AppRow }) {
+  const [llamadas, setLlamadas] = useState<
+    | {
+        userKey: string | null;
+        tool: string;
+        args: string | null;
+        ok: boolean;
+        ms: number;
+        createdAt: string;
+      }[]
+    | null
+  >(null);
+
+  const cargar = useCallback(() => {
+    fetch(`/api/admin/apps/${app.id}/toolcalls`)
+      .then((r) => (r.ok ? r.json() : { llamadas: [] }))
+      .then((d) => setLlamadas(d.llamadas ?? []))
+      .catch(() => setLlamadas([]));
+  }, [app.id]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  if (llamadas === null) return <p className="hint">Cargando auditoría…</p>;
+
+  return (
+    <>
+      {llamadas.length === 0 ? (
+        <div className="panel-empty">
+          <strong>Sin ejecuciones registradas</strong>
+          <span>
+            Cuando el agente use una herramienta (REST o MCP), aquí quedará
+            quién la llamó, con qué argumentos y si respondió bien.
+          </span>
+        </div>
+      ) : (
+        <ul className="tool-list">
+          {llamadas.map((c, i) => (
+            <li key={i}>
+              <div>
+                <code>
+                  {c.ok ? "✓" : "✗"} {c.tool}
+                </code>
+                <span className="tool-desc">
+                  {c.userKey ?? "sin identidad"} · {tiempoRelativo(c.createdAt)} ·{" "}
+                  {c.ms} ms
+                </span>
+                {c.args && c.args !== "{}" && (
+                  <span className="tool-ep">{c.args.slice(0, 120)}</span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button className="ghost" onClick={cargar}>
+        Actualizar
+      </button>
     </>
   );
 }
@@ -1472,8 +1572,14 @@ function ApiPanel({ app }: { app: AppRow }) {
                 <button
                   className="ghost"
                   onClick={async () => {
-                    if (!confirm(`¿Revocar "${c.name}"? Dejará de funcionar.`))
-                      return;
+                    const ok = await confirmar({
+                      titulo: `¿Revocar la clave "${c.name}"?`,
+                      detalle:
+                        "Quien la esté usando dejará de poder hablar con este agente. Las demás claves siguen funcionando.",
+                      aceptar: "Revocar clave",
+                      peligro: true,
+                    });
+                    if (!ok) return;
                     await fetch(
                       `/api/admin/apps/${app.id}/consumers?consumerId=${c.id}`,
                       { method: "DELETE" },
@@ -1705,12 +1811,14 @@ function HistorialPanel({
         <button
           className="danger"
           onClick={async () => {
-            if (
-              !confirm(
-                `¿Borrar las ${datos.conversaciones} conversaciones guardadas? No se puede deshacer.`,
-              )
-            )
-              return;
+            const ok = await confirmar({
+              titulo: `¿Borrar ${datos.conversaciones} conversaciones?`,
+              detalle:
+                "Se borra el historial de todos los usuarios de este agente. No se puede deshacer.",
+              aceptar: "Borrar historial",
+              peligro: true,
+            });
+            if (!ok) return;
             const r = await fetch(`/api/admin/apps/${app.id}/history`, {
               method: "DELETE",
             });
@@ -1889,6 +1997,7 @@ function McpPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
   const [url, setUrl] = useState("");
   const [transport, setTransport] = useState("http");
   const [auth, setAuth] = useState("");
+  const [requiredScope, setRequiredScope] = useState("");
   const [msg, setMsg] = useState("");
   const [guardando, setGuardando] = useState(false);
   /** Resultado de la prueba, por servidor. */
@@ -1934,6 +2043,7 @@ function McpPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
                   <span className="tool-desc">
                     {s.transport.toUpperCase()}
                     {s.hasAuth ? " · con autenticación" : " · sin autenticación"}
+                    {s.requiredScope ? ` · 🔒 ${s.requiredScope}` : ""}
                     {s.enabled ? "" : " · desconectado"}
                   </span>
 
@@ -1976,7 +2086,14 @@ function McpPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
                   <button
                     className="ghost"
                     onClick={async () => {
-                      if (!confirm(`¿Quitar el servidor "${s.name}"?`)) return;
+                      const ok = await confirmar({
+                        titulo: `¿Quitar el servidor "${s.name}"?`,
+                        detalle:
+                          "El agente dejará de tener las herramientas que este servidor le daba.",
+                        aceptar: "Quitar servidor",
+                        peligro: true,
+                      });
+                      if (!ok) return;
                       await fetch(
                         `/api/admin/apps/${app.id}/mcp?name=${encodeURIComponent(s.name)}`,
                         { method: "DELETE" },
@@ -2001,7 +2118,7 @@ function McpPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
         <Modal
           wide
           title="Nuevo servidor MCP"
-          subtitle="El agente descubrirá solo las herramientas que exponga."
+          subtitle="Elige uno del catálogo o registra el tuyo. El agente descubrirá solo las herramientas que exponga."
           submitLabel="Guardar servidor"
           submitting={guardando}
           onClose={() => {
@@ -2015,18 +2132,50 @@ function McpPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
             const res = await fetch(`/api/admin/apps/${app.id}/mcp`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, url, transport, auth }),
+              body: JSON.stringify({ name, url, transport, auth, requiredScope }),
             });
             setGuardando(false);
             if (res.ok) {
               setName("");
               setUrl("");
               setAuth("");
+              setRequiredScope("");
               setOpen(false);
               onChange();
             } else setMsg("Error: " + (await res.text()));
           }}
         >
+          <label>
+            Catálogo (opcional)
+            <select
+              defaultValue=""
+              onChange={(e) => {
+                const item = CATALOGO_MCP.find((c) => c.id === e.target.value);
+                if (!item) return;
+                setName(item.id);
+                setUrl(
+                  item.integradoPath
+                    ? `${window.location.origin}${item.integradoPath}`
+                    : (item.url ?? ""),
+                );
+                setTransport("http");
+                setAuth(item.ejemploAuth ?? "");
+                setRequiredScope(item.scopeSugerido ?? "");
+              }}
+            >
+              <option value="">— Configurar a mano —</option>
+              {CATALOGO_MCP.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre} — {c.descripcion.slice(0, 60)}…
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="hint" style={{ marginTop: 0 }}>
+            Los integrados (Archivos, Excel, Word) viven en este mismo gateway
+            y no piden key: solo guarda. Puedes cambiar el permiso sugerido.
+          </p>
+
           <div className="grid2">
             <label>
               Nombre corto
@@ -2077,6 +2226,20 @@ function McpPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
             a mostrar. Déjalo vacío si el servidor no pide autenticación.
           </p>
 
+          <label style={{ marginTop: 14 }}>
+            Permiso requerido (opcional)
+            <input
+              value={requiredScope}
+              onChange={(e) => setRequiredScope(e.target.value)}
+              placeholder="products:edit"
+            />
+          </label>
+          <p className="hint" style={{ marginTop: 0 }}>
+            Si lo pones, este servidor (y todas sus herramientas) solo existirá
+            para los usuarios cuyo servidor mande ese permiso en{" "}
+            <code>x-user-scopes</code>. Vacío = para todos.
+          </p>
+
           {msg && <p className="err">{msg}</p>}
         </Modal>
       )}
@@ -2093,15 +2256,21 @@ function SecurityPanel({
 }) {
   const [origins, setOrigins] = useState(app.allowedOrigins);
   const [rateLimit, setRateLimit] = useState(app.rateLimitPerMin);
+  const [rateUser, setRateUser] = useState(app.rateLimitPerUserMin);
+  const [carpeta, setCarpeta] = useState(app.filesDir);
   const [secret, setSecret] = useState("");
   const [msg, setMsg] = useState("");
 
   async function patch(data: Record<string, unknown>, texto?: string) {
+    // El aviso flotante confirma que se guardó aunque el usuario ya haya
+    // desplazado la página lejos del campo que tocó.
     const res = await fetch(`/api/admin/apps/${app.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
+    if (res.ok) avisar(texto ?? "Guardado");
+    else avisar("No se pudo guardar", "error");
     setMsg(res.ok ? (texto ?? "Guardado ✓") : "Error");
     onChange();
   }
@@ -2132,6 +2301,41 @@ function SecurityPanel({
           />
         </label>
       </div>
+
+      <label>
+        Mensajes por minuto y usuario:{" "}
+        {rateUser === 0 ? "sin límite individual" : rateUser}
+        <input
+          type="range"
+          min={0}
+          max={60}
+          step={1}
+          value={rateUser}
+          onChange={(e) => setRateUser(parseInt(e.target.value, 10))}
+          onMouseUp={() => patch({ rateLimitPerUserMin: rateUser })}
+          onTouchEnd={() => patch({ rateLimitPerUserMin: rateUser })}
+        />
+      </label>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Evita que una sola persona se coma el cupo de todas. Solo aplica si tu
+        app manda <code>x-user-key</code>.
+      </p>
+
+      <label style={{ marginTop: 8 }}>
+        Carpeta de archivos de este agente
+        <input
+          value={carpeta}
+          onChange={(e) => setCarpeta(e.target.value)}
+          onBlur={() => patch({ filesDir: carpeta }, "Carpeta guardada ✓")}
+          placeholder="C:\Users\tu-usuario\Desktop\archivos-agente"
+        />
+      </label>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Dónde crea carpetas y archivos este agente (MCP de archivos, Excel y
+        Word). Ruta absoluta <strong>en la máquina donde corre el gateway</strong>.
+        Si lo dejas vacío usa una carpeta propia, separada de la de los demás
+        agentes.
+      </p>
 
       <div className="key-head" style={{ marginTop: 8 }}>
         <strong>Secreto para herramientas</strong>

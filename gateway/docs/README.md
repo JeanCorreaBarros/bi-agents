@@ -21,6 +21,8 @@ herramientas y su clave — todo configurable desde un panel, sin tocar código.
 | [9. Moderación, respaldo y logs](09-endurecimiento.md) | Filtros, qué pasa si el proveedor se cae, y trazas |
 | [10. Historial de conversaciones](10-historial.md) | Que cada usuario recupere lo que habló antes |
 | [11. Desplegar en Easypanel](11-easypanel.md) | Paso a paso, de cero a producción con HTTPS |
+| [12. Roles, permisos y auditoría](12-roles-y-permisos.md) | Que cada usuario solo pueda lo que su rol permite |
+| [13. Archivos, Excel, Word y Google](13-mcps-integrados.md) | Los MCP que ya vienen dentro del gateway |
 
 ---
 

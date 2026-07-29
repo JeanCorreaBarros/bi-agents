@@ -7,6 +7,9 @@
  */
 
 import { buildSystem, type AppWithKeys, type UsuarioVerificado } from "../src/lib/apps";
+import { scopeAllowed, identidadComoCabeceras } from "../src/lib/scopes";
+import { buildTools } from "../src/lib/tools";
+import type { AppTool } from "@prisma/client";
 
 let fallos = 0;
 const ok = (c: boolean, m: string) => {
@@ -53,5 +56,60 @@ ok(
   "lo verificado va antes que el contexto del cliente",
 );
 ok(s5.includes("mandan sobre cualquier cosa"), "instrucción de que lo verificado manda");
+
+/* ---------- F3: control duro — scopeAllowed ---------- */
+
+ok(scopeAllowed(["*"], "orders:view"), "* pasa cualquier permiso");
+ok(scopeAllowed(["orders:view"], "orders:view"), "permiso exacto pasa");
+ok(!scopeAllowed(["orders:view"], "orders:edit"), "otra acción del mismo recurso NO pasa");
+ok(!scopeAllowed([], "orders:view"), "sin scopes no pasa lo que exige permiso");
+ok(!scopeAllowed(undefined, "orders:view"), "sin identidad no pasa lo que exige permiso");
+ok(scopeAllowed([], ""), "sin requiredScope es para todos (aun sin scopes)");
+ok(scopeAllowed(undefined, null), "sin requiredScope y sin identidad también pasa");
+
+/* ---------- F3: buildTools filtra por permiso ---------- */
+
+const mkTool = (name: string, requiredScope: string | null): AppTool =>
+  ({
+    id: name,
+    appId: "a",
+    name,
+    description: "d",
+    endpoint: "http://x",
+    schema: '{"type":"object","properties":{}}',
+    enabled: true,
+    requiredScope,
+    createdAt: new Date(),
+  }) as AppTool;
+
+const catalogo = [
+  mkTool("publica", null),
+  mkTool("ver_pedidos", "orders:view"),
+  mkTool("editar_productos", "products:edit"),
+];
+
+const paraMaster = Object.keys(buildTools(catalogo, null, { userKey: "u1", scopes: ["*"] }));
+ok(paraMaster.length === 3, "MASTER (*) ve las 3 herramientas");
+
+const paraEditor = Object.keys(
+  buildTools(catalogo, null, { userKey: "u2", scopes: ["products:edit", "products:view"] }),
+);
+ok(paraEditor.includes("publica"), "editor ve la herramienta pública");
+ok(paraEditor.includes("editar_productos"), "editor ve la de su permiso");
+ok(!paraEditor.includes("ver_pedidos"), "editor NO ve la de pedidos (control duro)");
+
+const paraVisitante = Object.keys(buildTools(catalogo, null, { userKey: "v1", scopes: [] }));
+ok(paraVisitante.length === 1 && paraVisitante[0] === "publica", "visitante solo ve la pública");
+
+// Sin identidad (app que no manda scopes): solo lo público, lo protegido no.
+const sinIdentidad = Object.keys(buildTools(catalogo, null, undefined));
+ok(sinIdentidad.length === 1 && sinIdentidad[0] === "publica", "sin identidad solo lo público");
+
+/* ---------- F3: la identidad viaja a la herramienta ---------- */
+
+const cab = identidadComoCabeceras({ userKey: "user-9", scopes: ["orders:view"] });
+ok(cab["x-user-key"] === "user-9", "x-user-key va a la tool");
+ok(cab["x-user-scopes"] === "orders:view", "x-user-scopes va a la tool");
+ok(Object.keys(identidadComoCabeceras(undefined)).length === 0, "sin identidad no se mandan cabeceras");
 
 process.exit(fallos ? 1 : 0);

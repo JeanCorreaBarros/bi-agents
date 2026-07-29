@@ -239,6 +239,27 @@ usuario espera 5 segundos de más.
 
 ---
 
+## Permisos por rol (quién puede usarla)
+
+Cada herramienta puede exigir un **permiso** (campo *Permiso requerido* al
+crearla, ej. `orders:view`). Funciona así:
+
+- El servidor de tu app manda los permisos del usuario en la cabecera
+  `x-user-scopes` (junto al `x-app-token`), en formato plano separado por
+  comas: `orders:view,products:edit`. El valor `*` significa acceso total.
+- Una herramienta cuyo permiso el usuario **no** trae, **ni se le ofrece al
+  modelo**: para ese usuario no existe, la pida como la pida.
+- Sin *Permiso requerido*, la herramienta está disponible para todos.
+
+Al ejecutar una herramienta, el gateway reenvía `x-user-key` y
+`x-user-scopes` a tu endpoint: tu API puede **re-validar** el permiso contra
+su propia base de datos (defensa en profundidad).
+
+> Los scopes los pone **el servidor** de tu app, nunca el navegador — igual
+> que el appToken. Si vinieran del navegador, cualquiera podría inventárselos.
+
+---
+
 ## Autenticar las llamadas
 
 Para que tu API sepa que la llamada viene del gateway y no de cualquiera que

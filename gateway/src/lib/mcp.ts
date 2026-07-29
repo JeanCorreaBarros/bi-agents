@@ -21,6 +21,12 @@ import { dynamicTool, jsonSchema, type ToolSet } from "ai";
 import type { AppMcpServer } from "@prisma/client";
 import { ClienteMcp } from "./mcp-client";
 import { decrypt } from "./crypto";
+import {
+  scopeAllowed,
+  identidadComoCabeceras,
+  type IdentidadUsuario,
+} from "./scopes";
+import { registrarToolCall } from "./audit";
 
 export type ResultadoMcp = {
   tools: ToolSet;
@@ -46,8 +52,11 @@ function cabeceras(srv: AppMcpServer): Record<string, string> {
 }
 
 /** Conecta con un servidor y devuelve el cliente ya inicializado. */
-export async function conectar(srv: AppMcpServer): Promise<ClienteMcp> {
-  const c = new ClienteMcp(srv.url, cabeceras(srv));
+export async function conectar(
+  srv: AppMcpServer,
+  extraHeaders: Record<string, string> = {},
+): Promise<ClienteMcp> {
+  const c = new ClienteMcp(srv.url, { ...cabeceras(srv), ...extraHeaders });
   await c.iniciar();
   return c;
 }
@@ -61,6 +70,7 @@ export async function conectar(srv: AppMcpServer): Promise<ClienteMcp> {
 function comoToolDelSdk(
   cliente: ClienteMcp,
   def: { name: string; description?: string; inputSchema?: unknown },
+  auditoria?: { appId: string; userKey?: string },
 ) {
   const esquema = def.inputSchema ?? { type: "object", properties: {} };
   return dynamicTool({
@@ -68,9 +78,24 @@ function comoToolDelSdk(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     inputSchema: jsonSchema(esquema as any),
     execute: async (input) => {
+      const inicio = Date.now();
+      const auditar = (ok: boolean) => {
+        if (!auditoria) return;
+        registrarToolCall({
+          appId: auditoria.appId,
+          userKey: auditoria.userKey,
+          tool: def.name,
+          args: input,
+          ok,
+          ms: Date.now() - inicio,
+        });
+      };
       try {
-        return await cliente.llamarTool(def.name, input);
+        const r = await cliente.llamarTool(def.name, input);
+        auditar(true);
+        return r;
       } catch (e) {
+        auditar(false);
         // Devolver el error al modelo en vez de lanzar: así puede explicárselo
         // al usuario o intentar otra cosa, y la respuesta no se corta.
         return {
@@ -93,8 +118,13 @@ function comoToolDelSdk(
 export async function loadMcpTools(
   servers: AppMcpServer[],
   yaUsados: string[] = [],
+  usuario?: IdentidadUsuario,
 ): Promise<ResultadoMcp> {
-  const activos = servers.filter((s) => s.enabled);
+  // Un servidor cuyo permiso el usuario no trae, NI SE CONECTA: sus
+  // herramientas no existen para este chat (control duro por rol).
+  const activos = servers.filter(
+    (s) => s.enabled && scopeAllowed(usuario?.scopes, s.requiredScope),
+  );
   if (activos.length === 0) return { tools: {}, clients: [], fallos: [] };
 
   const tools: ToolSet = {};
@@ -102,10 +132,17 @@ export async function loadMcpTools(
   const fallos: { name: string; error: string }[] = [];
   const ocupados = new Set(yaUsados);
 
-  // En paralelo: un servidor lento no debe retrasar a los demás.
+  // En paralelo: un servidor lento no debe retrasar a los demás. La identidad
+  // del usuario viaja en cabeceras para que el servidor MCP pueda re-validar,
+  // y la del AGENTE para que cada uno trabaje sobre sus propios datos (los
+  // MCP integrados la usan para saber en qué carpeta escribir).
+  const identidad = identidadComoCabeceras(usuario);
   const resultados = await Promise.allSettled(
     activos.map(async (srv) => {
-      const cliente = await conectar(srv);
+      const cliente = await conectar(srv, {
+        ...identidad,
+        "x-app-id": srv.appId,
+      });
       return { srv, cliente, defs: await cliente.listarTools() };
     }),
   );
@@ -123,7 +160,10 @@ export async function loadMcpTools(
     for (const def of defs) {
       const clave = ocupados.has(def.name) ? `${srv.name}_${def.name}` : def.name;
       ocupados.add(clave);
-      tools[clave] = comoToolDelSdk(cliente, def);
+      tools[clave] = comoToolDelSdk(cliente, def, {
+        appId: srv.appId,
+        userKey: usuario?.userKey,
+      });
     }
   });
 

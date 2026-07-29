@@ -1174,10 +1174,12 @@ export function AgentOrb({
   size,
   accent,
   mood = "idle",
+  animDelay,
 }: {
   size: number;
   accent: string;
   mood?: OrbMood;
+  animDelay?: string;
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const [look, setLook] = useState({ x: 0, y: 0, dx: 0, dy: 0 });
@@ -1343,7 +1345,7 @@ export function AgentOrb({
       width={size}
       height={size}
       viewBox="0 0 120 120"
-      style={{ display: "block", animation: ANIMACIONES[mood], overflow: "visible" }}
+      style={{ display: "block", animation: ANIMACIONES[mood], animationDelay: animDelay ?? "0s", overflow: "visible" }}
       aria-hidden="true"
     >
       <style>{`

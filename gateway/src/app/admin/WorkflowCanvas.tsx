@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { AgentOrb } from "../../../widget/AgentChat";
 import { MODEL_CATALOG, findModel } from "@/lib/models";
 import type { AppRow, Provider } from "./types";
+import { confirmar } from "./Avisos";
 
 /* ==========================================================================
    Modelo de nodos
@@ -1014,7 +1015,14 @@ function Inspector({
         <button
           className="danger"
           onClick={async () => {
-            if (!confirm(`¿Quitar la herramienta "${nodo.titulo}"?`)) return;
+            const ok = await confirmar({
+              titulo: `¿Quitar la herramienta "${nodo.titulo}"?`,
+              detalle:
+                "El agente dejará de poder usarla. Si solo quieres apagarla un rato, desconéctala en vez de quitarla.",
+              aceptar: "Quitar herramienta",
+              peligro: true,
+            });
+            if (!ok) return;
             await fetch(
               `/api/admin/apps/${app.id}/tools?name=${encodeURIComponent(nodo.titulo)}`,
               { method: "DELETE" },
@@ -1037,7 +1045,13 @@ function Inspector({
         <button
           className="danger"
           onClick={async () => {
-            if (!confirm(`¿Quitar la regla "${nodo.titulo}"?`)) return;
+            const ok = await confirmar({
+              titulo: `¿Quitar la regla "${nodo.titulo}"?`,
+              detalle: "El agente dejará de reaccionar a ese evento.",
+              aceptar: "Quitar regla",
+              peligro: true,
+            });
+            if (!ok) return;
             await fetch(
               `/api/admin/apps/${app.id}/rules?eventType=${encodeURIComponent(nodo.titulo)}`,
               { method: "DELETE" },
@@ -1148,7 +1162,14 @@ function InspMcp({
       <button
         className="danger"
         onClick={async () => {
-          if (!confirm(`¿Quitar el servidor "${s.name}"?`)) return;
+          const ok = await confirmar({
+            titulo: `¿Quitar el servidor "${s.name}"?`,
+            detalle:
+              "El agente dejará de tener las herramientas que este servidor le daba.",
+            aceptar: "Quitar servidor",
+            peligro: true,
+          });
+          if (!ok) return;
           await fetch(
             `/api/admin/apps/${app.id}/mcp?name=${encodeURIComponent(s.name)}`,
             { method: "DELETE" },

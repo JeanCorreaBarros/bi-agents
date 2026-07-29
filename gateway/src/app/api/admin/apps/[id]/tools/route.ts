@@ -31,6 +31,8 @@ export async function POST(
   const description = String(b.description ?? "").trim();
   const endpoint = String(b.endpoint ?? "").trim();
   const schema = String(b.schema ?? "").trim();
+  // Permiso que exige la herramienta ("orders:view"…). Vacío = para todos.
+  const requiredScope = String(b.requiredScope ?? "").trim() || null;
 
   if (!name || !description || !endpoint || !schema) {
     return new NextResponse(
@@ -50,8 +52,8 @@ export async function POST(
 
   await prisma.appTool.upsert({
     where: { appId_name: { appId: id, name } },
-    update: { description, endpoint, schema },
-    create: { appId: id, name, description, endpoint, schema },
+    update: { description, endpoint, schema, requiredScope },
+    create: { appId: id, name, description, endpoint, schema, requiredScope },
   });
 
   return NextResponse.json({ ok: true });

@@ -12,6 +12,12 @@
 
 import { dynamicTool, jsonSchema, type ToolSet } from "ai";
 import type { AppTool } from "@prisma/client";
+import {
+  scopeAllowed,
+  identidadComoCabeceras,
+  type IdentidadUsuario,
+} from "./scopes";
+import { registrarToolCall } from "./audit";
 
 /** Tiempo máximo de espera por herramienta (evita colgar la respuesta). */
 const TOOL_TIMEOUT_MS = 10_000;
@@ -19,11 +25,16 @@ const TOOL_TIMEOUT_MS = 10_000;
 export function buildTools(
   appTools: AppTool[],
   toolSecret?: string | null,
+  usuario?: IdentidadUsuario,
 ): ToolSet {
   const tools: ToolSet = {};
 
-  // Las herramientas desconectadas desde el lienzo no se ofrecen al modelo.
-  for (const t of appTools.filter((t) => t.enabled)) {
+  // Fuera del menú: las desconectadas desde el lienzo Y las que exigen un
+  // permiso que este usuario no trae. Esto es el control duro por rol — una
+  // herramienta filtrada aquí no existe para el modelo, pida lo que pida.
+  for (const t of appTools.filter(
+    (t) => t.enabled && scopeAllowed(usuario?.scopes, t.requiredScope),
+  )) {
     let parsedSchema: unknown;
     try {
       parsedSchema = JSON.parse(t.schema);
@@ -37,11 +48,24 @@ export function buildTools(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       inputSchema: jsonSchema(parsedSchema as any),
       execute: async (input) => {
+        const inicio = Date.now();
+        const auditar = (ok: boolean) =>
+          registrarToolCall({
+            appId: t.appId,
+            userKey: usuario?.userKey,
+            tool: t.name,
+            args: input,
+            ok,
+            ms: Date.now() - inicio,
+          });
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), TOOL_TIMEOUT_MS);
         try {
           const headers: Record<string, string> = {
             "Content-Type": "application/json",
+            // Quién originó la llamada: la app puede RE-validar el permiso
+            // contra su propia base de datos (defensa en profundidad).
+            ...identidadComoCabeceras(usuario),
           };
           if (toolSecret) headers["x-tool-secret"] = toolSecret;
 
@@ -53,14 +77,17 @@ export function buildTools(
           });
           const text = await res.text();
           if (!res.ok) {
+            auditar(false);
             return { error: `Tool '${t.name}' devolvió ${res.status}: ${text}` };
           }
+          auditar(true);
           try {
             return JSON.parse(text);
           } catch {
             return { result: text };
           }
         } catch (e) {
+          auditar(false);
           const aborted = e instanceof Error && e.name === "AbortError";
           return {
             error: aborted

@@ -1,3 +1,4 @@
+import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthed } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
@@ -42,6 +43,26 @@ export async function PATCH(
   }
   if (typeof b.rateLimitPerMin === "number" && b.rateLimitPerMin >= 0) {
     data.rateLimitPerMin = Math.round(b.rateLimitPerMin);
+  }
+  if (typeof b.rateLimitPerUserMin === "number" && b.rateLimitPerUserMin >= 0) {
+    data.rateLimitPerUserMin = Math.round(b.rateLimitPerUserMin);
+  }
+  // Carpeta de archivos de este agente (MCP integrados). Vacío = la suya
+  // dentro de la raíz común.
+  //
+  // Se exige ruta ABSOLUTA: una relativa se resolvería contra el directorio
+  // de trabajo del servidor y crearía la carpeta en un sitio inesperado, sin
+  // avisar. Vale más rechazarla y decir por qué.
+  if (typeof b.filesDir === "string") {
+    const dir = b.filesDir.trim();
+    if (dir && !path.isAbsolute(dir)) {
+      return new NextResponse(
+        "La carpeta debe ser una ruta absoluta (ej. C:\\Users\\tu-usuario\\archivos o /data/archivos). " +
+          "Con una ruta relativa se crearía en un sitio inesperado del servidor.",
+        { status: 400 },
+      );
+    }
+    data.filesDir = dir || null;
   }
   if (typeof b.flowLayout === "string") data.flowLayout = b.flowLayout || null;
   // El secreto de herramientas se escribe pero nunca se lee de vuelta.

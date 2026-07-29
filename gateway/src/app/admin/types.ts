@@ -7,6 +7,8 @@ export type ToolRow = {
   schema: string;
   /** Se puede desconectar desde el lienzo sin borrarla. */
   enabled: boolean;
+  /** Permiso que exige ("orders:view"…). null = disponible para todos. */
+  requiredScope: string | null;
 };
 
 /** Servidor MCP: no se declaran herramientas, se descubren solas. */
@@ -17,6 +19,8 @@ export type McpRow = {
   enabled: boolean;
   /** Si tiene cabecera de autenticación guardada (el valor nunca se envía). */
   hasAuth: boolean;
+  /** Permiso que exige todo el servidor. null = disponible para todos. */
+  requiredScope: string | null;
 };
 
 export type RuleRow = {
@@ -46,6 +50,10 @@ export type AppRow = {
   rules: RuleRow[];
   allowedOrigins: string;
   rateLimitPerMin: number;
+  /** Límite por usuario y minuto. 0 = sin límite individual. */
+  rateLimitPerUserMin: number;
+  /** Carpeta de archivos de este agente. Vacío = la suya, por slug. */
+  filesDir: string;
   /** Longitud de las respuestas (F9). */
   responseStyle: string;
   maxOutputTokens: number;
