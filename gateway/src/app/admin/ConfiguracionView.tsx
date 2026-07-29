@@ -42,16 +42,18 @@ const ROLES = [
   {
     id: "owner",
     nombre: "Propietario",
-    descripcion: "Control total. Único que puede crear usuarios y borrar agentes.",
+    descripcion:
+      "Control total. El único que cambia roles, desactiva usuarios y los borra.",
     color: "#a855f7",
     permisos: ["Agentes", "Usuarios", "Facturación", "Claves y secretos", "Auditoría"],
   },
   {
     id: "admin",
     nombre: "Administrador",
-    descripcion: "Gestiona agentes y su configuración, pero no toca usuarios ni el plan.",
+    descripcion:
+      "Gestiona agentes y puede dar de alta usuarios, propietarios incluidos. No cambia roles ni borra.",
     color: "#3b82f6",
-    permisos: ["Agentes", "Claves y secretos", "Auditoría"],
+    permisos: ["Agentes", "Usuarios", "Claves y secretos", "Auditoría"],
   },
   {
     id: "viewer",
@@ -371,7 +373,12 @@ export function ConfiguracionView() {
             <div className="card-header-actions">
               <div>
                 <h3>Matriz de permisos</h3>
-                <p>Qué zona del panel abre cada rol.</p>
+                <p>
+                  Qué zona del panel abre cada rol. En «Usuarios», el
+                  administrador puede crear —también propietarios—, pero
+                  cambiar roles, desactivar y borrar siguen siendo cosa del
+                  propietario.
+                </p>
               </div>
             </div>
             <div className="table-wrapper">

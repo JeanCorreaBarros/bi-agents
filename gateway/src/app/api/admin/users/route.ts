@@ -33,11 +33,19 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ usuarios, yo: sesion?.id ?? null });
 }
 
-/** Crear usuario. Solo quien manda. */
+/**
+ * Crear usuario. Propietarios y administradores.
+ *
+ * Un administrador puede crear cuentas de cualquier rol, propietario incluido.
+ * Es una decisión consciente del producto: implica que un administrador puede
+ * darse control total creándose una cuenta propietaria, así que el rol
+ * «administrador» hay que darlo con la misma confianza que el de propietario.
+ */
 export async function POST(req: NextRequest) {
-  if (!(await requiereOwner(req))) {
+  const sesion = await sesionActual(req);
+  if (!sesion || (sesion.role !== "owner" && sesion.role !== "admin")) {
     return new NextResponse(
-      "Solo un usuario con rol «propietario» puede crear usuarios",
+      "Necesitas rol «propietario» o «administrador» para crear usuarios",
       { status: 403 },
     );
   }
