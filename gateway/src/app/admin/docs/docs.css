@@ -2,67 +2,130 @@
 
 .docs-wrap {
   display: flex;
-  gap: 32px;
-  max-width: 1140px;
+  gap: 34px;
+  /* El índice pasa de 230 a 280px; se ensancha también el contenedor para
+     que ese ancho salga del margen y no del texto. */
+  max-width: 1340px;
   margin: 0 auto;
-  padding: 32px 20px 80px;
+  padding: 32px 24px 80px;
   align-items: flex-start;
 }
 
 /* --- menú lateral --- */
 
 .docs-nav {
-  width: 230px;
+  width: 280px;
   flex-shrink: 0;
   position: sticky;
-  top: 32px;
+  top: 24px;
+  /* Con 14 entradas el índice se salía de pantalla en portátiles: se queda
+     fijo y se desplaza por dentro. */
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 16px;
+  padding: 18px 14px;
   box-shadow: 0 6px 22px rgba(20, 20, 50, 0.06);
+  scrollbar-width: thin;
 }
 
 .docs-back {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  margin-bottom: 16px;
+  border-radius: 8px;
   font-size: 12.5px;
+  font-weight: 500;
   color: var(--muted);
   text-decoration: none;
-  margin-bottom: 14px;
+  transition: background 0.12s, color 0.12s;
 }
 
 .docs-back:hover {
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
+.docs-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
 .docs-nav-title {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--muted);
-  margin: 0 0 10px;
+  margin: 0;
 }
 
-.docs-nav nav {
+.docs-nav-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.docs-nav-lista {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
+/* Número en su propia columna: con títulos de dos líneas ("10 · Historial de
+   conversaciones") el texto ya no se descuelga bajo el número. */
 .docs-link {
-  display: block;
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: start;
+  gap: 9px;
   padding: 8px 10px;
   border-radius: 9px;
   font-size: 13.5px;
   color: var(--text);
   text-decoration: none;
-  line-height: 1.35;
+  line-height: 1.4;
+  transition: background 0.12s, color 0.12s;
+}
+
+.docs-link-num {
+  display: grid;
+  place-items: center;
+  height: 19px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  transition: background 0.12s, color 0.12s;
 }
 
 .docs-link:hover {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.docs-link.activo {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 550;
+}
+
+.docs-link.activo .docs-link-num {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
 }
 
 /* --- contenido --- */

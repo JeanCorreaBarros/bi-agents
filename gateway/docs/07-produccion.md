@@ -168,6 +168,27 @@ Variables de entorno necesarias en el contenedor:
 > ⚠️ Copia también la carpeta `docs` — el panel la lee para mostrar esta
 > documentación.
 
+### El esquema se aplica solo
+
+`npm run start` ejecuta `prisma db push` antes de levantar el servidor, así
+que cada despliegue deja la base al día sin tener que entrar a la máquina.
+
+Esto importa porque el proyecto no usa migraciones versionadas: si el código
+espera una columna que la base no tiene, Prisma falla al leer la tabla entera.
+Con `AdminSettings` eso rompe el propio login, no solo la pantalla nueva.
+
+Dos cosas que conviene saber:
+
+- **Ante un cambio destructivo, `db push` se niega y sale con error**, así que
+  el contenedor no arranca en vez de borrarte datos en silencio. Es a
+  propósito: si eso pasa, revisa el cambio de esquema a mano.
+- El `node_modules` que copia el Dockerfile viene de `npm ci` completo, así que
+  el CLI de Prisma está disponible en tiempo de arranque. Si algún día pasas a
+  `npm ci --omit=dev`, mueve `prisma` a `dependencies` o el arranque fallará.
+
+Si necesitas arrancar sin tocar la base (por ejemplo, para depurar), está
+`npm run start:sin-esquema`.
+
 ---
 
 ## Una instancia por cliente
