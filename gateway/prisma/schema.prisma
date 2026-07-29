@@ -121,6 +121,25 @@ model AdminSettings {
   empresaDireccion String?
   empresaWeb       String?
 
+  // --- Parámetros globales del gateway (Configuración → Gateway) ---
+  /// Proveedor y modelo con los que se precarga el alta de un agente nuevo.
+  defaultProvider    String?
+  defaultModel       String?
+  /// Mensajes por minuto con los que nace un agente nuevo. 0 = sin límite.
+  defaultRateLimit   Int?
+  /// Duración de la cookie de sesión del panel, en horas.
+  sessionHours       Int?
+  /// Días que se conservan los registros de auditoría. Solo se guarda el
+  /// valor: no hay tarea que borre nada todavía.
+  auditRetentionDays Int?
+
+  // --- Notificaciones y webhooks (Configuración → Notificaciones) ---
+  webhookUrl      String?
+  /// Avisar por correo cuando un agente supera el 90% de su cuota.
+  avisarCuota     Boolean @default(true)
+  /// Si se apaga, deja de registrarse la traza de herramientas invocadas.
+  guardarTrazaMcp Boolean @default(true)
+
   updatedAt    DateTime @updatedAt
 }
 

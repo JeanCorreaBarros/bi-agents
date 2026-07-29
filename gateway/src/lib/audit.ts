@@ -28,16 +28,25 @@ export function registrarToolCall(entrada: {
   }
 
   // Fuego y olvido: la auditoría nunca debe romper ni retrasar la respuesta.
-  prisma.toolCallLog
-    .create({
-      data: {
-        appId: entrada.appId,
-        userKey: entrada.userKey || null,
-        tool: entrada.tool,
-        args,
-        ok: entrada.ok,
-        ms: entrada.ms,
-      },
+  // El interruptor está en Configuración → Notificaciones; si está apagado no
+  // se escribe nada.
+  prisma.adminSettings
+    .findUnique({
+      where: { id: "singleton" },
+      select: { guardarTrazaMcp: true },
+    })
+    .then((s) => {
+      if (s && s.guardarTrazaMcp === false) return;
+      return prisma.toolCallLog.create({
+        data: {
+          appId: entrada.appId,
+          userKey: entrada.userKey || null,
+          tool: entrada.tool,
+          args,
+          ok: entrada.ok,
+          ms: entrada.ms,
+        },
+      });
     })
     .catch(() => {});
 }

@@ -4,6 +4,7 @@ import {
   cookieDeSesion,
   verificarAcceso,
   hayUsuarios,
+  horasDeSesion,
 } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
@@ -42,7 +43,8 @@ export async function POST(req: NextRequest) {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 8, // 8 horas
+    // La duración se configura en Configuración → Gateway.
+    maxAge: 60 * 60 * (await horasDeSesion()),
   });
   return res;
 }

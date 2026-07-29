@@ -82,6 +82,17 @@ async function credencialLegado(): Promise<string | null> {
   return env ? `env:${env}` : null;
 }
 
+/**
+ * Duración de la cookie de sesión, en horas (Configuración → Gateway).
+ * Si no se ha configurado nada, las 8 horas de siempre.
+ */
+export async function horasDeSesion(): Promise<number> {
+  const s = await prisma.adminSettings
+    .findUnique({ where: { id: "singleton" }, select: { sessionHours: true } })
+    .catch(() => null);
+  return s?.sessionHours ?? 8;
+}
+
 /** ¿Hay usuarios creados? Si no, manda la contraseña de antes. */
 export async function hayUsuarios(): Promise<boolean> {
   const n = await prisma.adminUser.count().catch(() => 0);
@@ -264,7 +275,11 @@ export async function getProfile(sesion?: SesionAdmin | null) {
     .catch(() => null);
 
   return {
-    name: sesion?.name ?? s?.name ?? "Administrador",
+    // En modo heredado la sesión no lleva nombre propio: `sesionDeCookie`
+    // devuelve "Administrador" fijo. Si ese valor se lee antes que el de los
+    // ajustes, el nombre editado se guarda pero nunca se ve.
+    name:
+      (sesion?.legado ? s?.name : sesion?.name) ?? s?.name ?? "Administrador",
     email: s?.email ?? "",
     username: sesion?.username ?? "",
     role: sesion?.role ?? "owner",
