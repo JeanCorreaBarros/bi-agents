@@ -68,6 +68,10 @@ export type AppRow = {
   fallbackModel: string;
   flowLayout: string;
   hasToolSecret: boolean;
+  /** Quién creó el agente. null = sin dueño (solo lo ve el propietario). */
+  ownerId: string | null;
+  ownerName: string | null;
+  ownerUsername: string | null;
   appToken: string;
   keys: Provider[];
   tools: ToolRow[];

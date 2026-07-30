@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { agenteDeLaSesion } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 import { generarClave, hashDeClave, prefijoVisible } from "@/lib/api-keys";
 
@@ -10,8 +10,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id);
+  if (s instanceof NextResponse) return s;
 
   const claves = await prisma.apiConsumer.findMany({
     where: { appId: id },
@@ -40,15 +41,13 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const b = await req.json().catch(() => null);
   const name = String(b?.name ?? "").trim();
   if (!name) return new NextResponse("Falta el nombre", { status: 400 });
-
-  const app = await prisma.app.findUnique({ where: { id } });
-  if (!app) return new NextResponse("Agente no encontrado", { status: 404 });
 
   const clave = generarClave();
   await prisma.apiConsumer.create({
@@ -68,8 +67,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const b = await req.json().catch(() => null);
   const consumerId = String(b?.consumerId ?? "");
@@ -92,8 +92,9 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const consumerId = req.nextUrl.searchParams.get("consumerId") ?? "";
   if (!consumerId) return new NextResponse("Falta consumerId", { status: 400 });

@@ -83,6 +83,22 @@ model App {
   fallbackModel    String?
   /// Posiciones de los nodos en el lienzo del flujo (JSON como texto).
   flowLayout      String?
+
+  // --- Dueño (aislamiento entre usuarios) ---
+  /// Quién creó el agente. Cada usuario ve solo los suyos; el propietario del
+  /// gateway los ve todos.
+  ///
+  /// Es opcional por dos motivos que no son opcionales: los agentes creados
+  /// antes de esta versión no tienen dueño, y en modo heredado (sin usuarios
+  /// creados, entrando con ADMIN_PASSWORD) la sesión no corresponde a ningún
+  /// `AdminUser` real — si el campo fuera obligatorio, crear un agente ahí
+  /// fallaría. Sin dueño = lo ve solo el propietario, nunca nadie más.
+  ///
+  /// `SetNull` al borrar: despedir a alguien no puede borrarle los agentes a
+  /// la empresa; quedan sin dueño y el propietario los reasigna.
+  ownerId      String?
+  owner        AdminUser?  @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
   apiKeys      AppApiKey[]
   tools        AppTool[]
   mcpServers   AppMcpServer[]
@@ -94,6 +110,8 @@ model App {
   suggestions  Suggestion[]
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+
+  @@index([ownerId])
 }
 
 /// Datos del administrador. Fila única (id = "singleton").
@@ -129,14 +147,21 @@ model AdminSettings {
   defaultRateLimit   Int?
   /// Duración de la cookie de sesión del panel, en horas.
   sessionHours       Int?
-  /// Días que se conservan los registros de auditoría. Solo se guarda el
-  /// valor: no hay tarea que borre nada todavía.
+  /// Días que se conservan los registros de auditoría. La limpieza la hace
+  /// `limpiarAuditoria()` (src/lib/audit.ts), sola una vez al día o a mano
+  /// con `npm run auditoria:limpiar`.
   auditRetentionDays Int?
 
   // --- Notificaciones y webhooks (Configuración → Notificaciones) ---
   webhookUrl      String?
-  /// Avisar por correo cuando un agente supera el 90% de su cuota.
+  /// Avisar cuando un agente gasta de más. El aviso sale en la barra del
+  /// panel y, si hay webhook configurado, también se envía ahí. No hay
+  /// correo: el proyecto no tiene forma de enviarlo.
   avisarCuota     Boolean @default(true)
+  /// Gasto mensual de UN agente, en dólares, a partir del cual se avisa.
+  /// 0 = no avisar. Antes el aviso hablaba del "90% de su cuota", pero no
+  /// existía ninguna cuota que superar.
+  avisoCostoMensual Float? @default(0)
   /// Si se apaga, deja de registrarse la traza de herramientas invocadas.
   guardarTrazaMcp Boolean @default(true)
 
@@ -164,6 +189,8 @@ model AdminUser {
   active       Boolean   @default(true)
   lastLogin    DateTime?
   createdAt    DateTime  @default(now())
+  /// Agentes que ha creado. Al borrarlo quedan sin dueño, no se borran.
+  apps         App[]
 }
 
 /// Regla de proactividad: "cuando pase este evento, considera recomendar esto".

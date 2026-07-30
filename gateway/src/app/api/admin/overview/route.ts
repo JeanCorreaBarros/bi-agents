@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { sesionActual } from "@/lib/admin-auth";
+import { filtroDeAgentes } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 import { findModel } from "@/lib/models";
 
@@ -14,11 +15,13 @@ export const runtime = "nodejs";
  * aquí (ver la guía de historial).
  */
 export async function GET(req: NextRequest) {
-  if (!(await isAuthed(req))) {
+  const sesion = await sesionActual(req);
+  if (!sesion) {
     return new NextResponse("No autorizado", { status: 401 });
   }
 
   const apps = await prisma.app.findMany({
+    where: filtroDeAgentes(sesion), // el resumen tampoco mezcla agentes ajenos
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
