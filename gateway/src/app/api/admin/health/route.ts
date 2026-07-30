@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed, getProfile } from "@/lib/admin-auth";
+import { sesionActual, getProfile } from "@/lib/admin-auth";
 import { devPagesEnabled } from "@/lib/devgate";
+import { filtroDeAgentes } from "@/lib/propiedad";
+import { ajustesDelGateway } from "@/lib/ajustes";
+import { findModel } from "@/lib/models";
+import { prisma } from "@/lib/db";
 
 /**
  * Avisos de configuración para mostrar en el panel.
@@ -17,7 +21,8 @@ const CONTRASEÑAS_DEBILES = [
 ];
 
 export async function GET(req: NextRequest) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
+  const sesion = await sesionActual(req);
+  if (!sesion) return new NextResponse("No autorizado", { status: 401 });
 
   const avisos: { nivel: "alto" | "medio"; texto: string }[] = [];
   const { passwordSet } = await getProfile();
@@ -53,6 +58,50 @@ export async function GET(req: NextRequest) {
       texto:
         "Las páginas de desarrollo están activas en producción (ENABLE_DEV_PAGES=true).",
     });
+  }
+
+  /* ---------- gasto del mes ----------
+     El interruptor de Configuración → Notificaciones decía "avisar al superar
+     el 90% de su cuota", pero no existía ninguna cuota. Ahora avisa cuando un
+     agente pasa del gasto mensual que se haya fijado ahí mismo.
+     Solo se miran los agentes que esta persona puede ver. */
+  const { avisoCostoMensual } = await ajustesDelGateway();
+  const ajustesAviso = await prisma.adminSettings
+    .findUnique({ where: { id: "singleton" }, select: { avisarCuota: true } })
+    .catch(() => null);
+
+  if (ajustesAviso?.avisarCuota !== false && avisoCostoMensual > 0) {
+    const desde = new Date();
+    desde.setDate(1);
+    desde.setHours(0, 0, 0, 0);
+
+    const agentes = await prisma.app
+      .findMany({
+        where: filtroDeAgentes(sesion),
+        select: { id: true, name: true, provider: true, model: true },
+      })
+      .catch(() => []);
+
+    for (const a of agentes) {
+      const uso = await prisma.usageLog.aggregate({
+        where: { appId: a.id, createdAt: { gte: desde } },
+        _sum: { inputTokens: true, outputTokens: true },
+      });
+      const m = findModel(a.provider, a.model);
+      if (!m) continue; // modelo desconocido: no se inventa un precio
+
+      const costo =
+        ((uso._sum.inputTokens ?? 0) * m.inPrice +
+          (uso._sum.outputTokens ?? 0) * m.outPrice) /
+        1_000_000;
+
+      if (costo > avisoCostoMensual) {
+        avisos.push({
+          nivel: "medio",
+          texto: `El agente "${a.name}" lleva $${costo.toFixed(2)} este mes, por encima del aviso de $${avisoCostoMensual.toFixed(2)}.`,
+        });
+      }
+    }
   }
 
   return NextResponse.json({ avisos });

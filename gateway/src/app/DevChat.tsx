@@ -132,7 +132,7 @@ export default function DevChat() {
 
   return (
     <div className="wrap">
-      <h1>Agente IA — Gateway (F1)</h1>
+      <h1>Bi-voo Agents</h1>
       <p className="sub">
         Apps en base de datos, key por app cifrada, auth por appToken. Cambia el
         selector para ver OpenAI vs Claude.

@@ -8,9 +8,56 @@
  */
 
 import { prisma } from "./db";
+import { ajustesDelGateway } from "./ajustes";
 
 /** Los argumentos se recortan: es auditoría, no un volcado de datos. */
 const MAX_ARGS = 1000;
+
+/* ---------- limpieza por retención ---------- */
+
+/**
+ * Última vez que se limpió, en este proceso. No se guarda en la base a
+ * propósito: si el servidor se reinicia y se limpia una vez de más, no pasa
+ * nada — borrar lo ya caducado dos veces da el mismo resultado.
+ */
+let ultimaLimpieza = 0;
+const UN_DIA = 24 * 60 * 60 * 1000;
+
+/**
+ * Borra los registros de auditoría más viejos que la retención configurada
+ * (Configuración → Parámetros del gateway).
+ *
+ * Hasta ahora ese número se guardaba y no lo miraba nadie: la tabla crecía
+ * para siempre. Devuelve cuántos borró.
+ */
+export async function limpiarAuditoria(): Promise<number> {
+  const { auditRetentionDays } = await ajustesDelGateway();
+  if (!auditRetentionDays || auditRetentionDays <= 0) return 0;
+
+  const corte = new Date(Date.now() - auditRetentionDays * UN_DIA);
+  const { count } = await prisma.toolCallLog.deleteMany({
+    where: { createdAt: { lt: corte } },
+  });
+  return count;
+}
+
+/**
+ * Lo mismo, pero como mucho una vez al día y sin hacer esperar a nadie.
+ *
+ * No hay cron dentro de la aplicación, así que la limpieza se engancha a algo
+ * que ya ocurre: cada vez que alguien abre la auditoría en el panel. Con la
+ * guarda de 24 h, abrir la pantalla veinte veces sigue costando una sola
+ * pasada. Para un cron de verdad está `npm run auditoria:limpiar`.
+ */
+export function limpiarAuditoriaSiTocaEnSegundoPlano(): void {
+  const ahora = Date.now();
+  if (ahora - ultimaLimpieza < UN_DIA) return;
+  ultimaLimpieza = ahora;
+  limpiarAuditoria().catch(() => {
+    // Si falla se reintenta mañana: la limpieza nunca debe romper la pantalla
+    // que la disparó.
+  });
+}
 
 export function registrarToolCall(entrada: {
   appId: string;

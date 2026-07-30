@@ -1,6 +1,7 @@
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { agenteDeLaSesion } from "@/lib/propiedad";
+import { notificar } from "@/lib/notificaciones";
 import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -12,8 +13,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const b = await req.json().catch(() => null);
   if (!b) return new NextResponse("Body inválido", { status: 400 });
@@ -65,6 +67,34 @@ export async function PATCH(
     data.filesDir = dir || null;
   }
   if (typeof b.flowLayout === "string") data.flowLayout = b.flowLayout || null;
+
+  // Reasignar el dueño. Solo el propietario del gateway: si un administrador
+  // pudiera hacerlo, se pasaría a sí mismo los agentes de cualquiera y el
+  // aislamiento no valdría nada. Cadena vacía = dejarlo sin dueño.
+  if (typeof b.ownerId === "string") {
+    if (s.role !== "owner") {
+      return new NextResponse(
+        "Solo el propietario puede cambiar de dueño un agente",
+        { status: 403 },
+      );
+    }
+    const destino = b.ownerId.trim();
+    if (!destino) {
+      data.ownerId = null;
+    } else {
+      const u = await prisma.adminUser.findUnique({
+        where: { id: destino },
+        select: { id: true, active: true },
+      });
+      if (!u) return new NextResponse("Ese usuario no existe", { status: 400 });
+      // Un dueño que no puede entrar deja el agente tan inaccesible como si
+      // no tuviera dueño, pero además sin avisar a nadie.
+      if (!u.active) {
+        return new NextResponse("Ese usuario está desactivado", { status: 400 });
+      }
+      data.ownerId = u.id;
+    }
+  }
   // El secreto de herramientas se escribe pero nunca se lee de vuelta.
   if (typeof b.toolSecret === "string") {
     data.toolSecret = b.toolSecret.trim() || null;
@@ -130,8 +160,23 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
+
+  // El nombre se lee antes de borrarlo: después ya no hay a quién preguntar.
+  const borrado = await prisma.app.findUnique({
+    where: { id },
+    select: { name: true, slug: true },
+  });
+
   await prisma.app.delete({ where: { id } });
+
+  notificar({
+    evento: "agente_borrado",
+    mensaje: `${s.name} borró el agente "${borrado?.name ?? id}".`,
+    datos: { id, slug: borrado?.slug },
+  });
+
   return NextResponse.json({ ok: true });
 }

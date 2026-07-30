@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { agenteDeLaSesion } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -9,8 +9,9 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const b = await req.json().catch(() => null);
   if (!b) return new NextResponse("Body inválido", { status: 400 });
@@ -47,9 +48,6 @@ export async function POST(
     return new NextResponse("El schema no es JSON válido", { status: 400 });
   }
 
-  const app = await prisma.app.findUnique({ where: { id } });
-  if (!app) return new NextResponse("App no encontrada", { status: 404 });
-
   await prisma.appTool.upsert({
     where: { appId_name: { appId: id, name } },
     update: { description, endpoint, schema, requiredScope },
@@ -64,8 +62,9 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const name = req.nextUrl.searchParams.get("name") ?? "";
   if (!name) return new NextResponse("Falta 'name'", { status: 400 });

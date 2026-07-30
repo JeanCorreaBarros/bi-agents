@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { agenteDeLaSesion } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 import { probarServidor } from "@/lib/mcp";
 
@@ -14,8 +14,11 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  // Escritura aunque solo "pruebe": el gateway sale a internet usando la
+  // credencial guardada del servidor MCP. Eso no lo hace quien solo mira.
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const b = await req.json().catch(() => null);
   const name = String(b?.name ?? "").trim();

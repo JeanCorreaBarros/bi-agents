@@ -5,7 +5,7 @@ import "../admin.css";
 import "./docs.css";
 
 export const metadata = {
-  title: "Documentación — Agente IA",
+  title: "Documentación — Bi-voo Agents",
 };
 
 export default function DocsLayout({

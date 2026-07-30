@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { agenteDeLaSesion } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 import { generarClave, hashDeClave, prefijoVisible } from "@/lib/api-keys";
 
@@ -24,8 +24,10 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  // Escritura: esto CREA una clave de API con acceso al agente.
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const app = await prisma.app.findUnique({ where: { id } });
   if (!app) return new NextResponse("Agente no encontrado", { status: 404 });

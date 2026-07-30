@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { agenteDeLaSesion } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 import { borrarTodo } from "@/lib/history";
 
@@ -17,8 +17,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id);
+  if (s instanceof NextResponse) return s;
 
   const [conversaciones, mensajes, usuarios] = await Promise.all([
     prisma.conversation.count({ where: { appId: id } }),
@@ -42,8 +43,9 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id, { escritura: true });
+  if (s instanceof NextResponse) return s;
 
   const borradas = await borrarTodo(id);
   return NextResponse.json({ ok: true, borradas });

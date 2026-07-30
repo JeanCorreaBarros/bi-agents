@@ -47,7 +47,7 @@ export const SECCIONES: Seccion[] = [
     id: "seguridad",
     titulo: "Seguridad",
     descripcion: "Límites, moderación y operaciones delicadas.",
-    paneles: ["proteccion", "seguridad", "desarrollo", "peligrosa"],
+    paneles: ["proteccion", "seguridad", "dueno", "desarrollo", "peligrosa"],
   },
 ];
 

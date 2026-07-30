@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { isAuthed } from "@/lib/admin-auth";
+import { sesionActual } from "@/lib/admin-auth";
+import { ajustesDelGateway } from "@/lib/ajustes";
+import { notificar } from "@/lib/notificaciones";
+import {
+  filtroDeAgentes,
+  propietarioDeNuevoAgente,
+  puedeEditar,
+} from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -11,18 +18,27 @@ function newAppToken(): string {
   return "app_" + crypto.randomBytes(20).toString("hex");
 }
 
-// GET: lista todas las apps con su config (sin exponer keys en claro).
+// GET: lista las apps que puede ver quien pregunta (sin exponer keys en claro).
 export async function GET(req: NextRequest) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
+  const sesion = await sesionActual(req);
+  if (!sesion) return new NextResponse("No autorizado", { status: 401 });
 
   const apps = await prisma.app.findMany({
-    include: { apiKeys: true, tools: true, rules: true, mcpServers: true },
+    where: filtroDeAgentes(sesion), // el propietario ve todo; el resto, lo suyo
+    include: {
+      apiKeys: true,
+      tools: true,
+      rules: true,
+      mcpServers: true,
+      owner: { select: { username: true, name: true } },
+    },
     orderBy: { createdAt: "asc" },
   });
 
-  // total de tokens consumidos por app
+  // total de tokens consumidos por app, solo de las que se van a devolver
   const totals = await prisma.usageLog.groupBy({
     by: ["appId"],
+    where: { appId: { in: apps.map((a) => a.id) } },
     _sum: { totalTokens: true },
   });
   const totalByApp = new Map(
@@ -41,6 +57,11 @@ export async function GET(req: NextRequest) {
       active: a.active,
       showUsage: a.showUsage,
       usageTotal: totalByApp.get(a.id) ?? 0,
+      // Quién lo creó. Solo tiene sentido enseñarlo al propietario, que es el
+      // único que ve agentes de otros; para el resto siempre sería su nombre.
+      ownerId: a.ownerId,
+      ownerName: a.owner ? a.owner.name : null,
+      ownerUsername: a.owner ? a.owner.username : null,
       avatarEmoji: a.avatarEmoji,
       accentColor: a.accentColor,
       allowImages: a.allowImages,
@@ -91,17 +112,27 @@ export async function GET(req: NextRequest) {
   });
 }
 
-// POST: crea una app nueva.
+// POST: crea una app nueva, a nombre de quien la crea.
 export async function POST(req: NextRequest) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
+  const sesion = await sesionActual(req);
+  if (!sesion) return new NextResponse("No autorizado", { status: 401 });
+  if (!puedeEditar(sesion)) {
+    return new NextResponse("Tu rol no permite crear agentes", { status: 403 });
+  }
 
   const b = await req.json().catch(() => null);
   if (!b) return new NextResponse("Body inválido", { status: 400 });
 
+  // Proveedor, modelo y límite salen de Configuración → Parámetros del
+  // gateway cuando el formulario no los manda. Antes esos ajustes se
+  // guardaban y no los leía nadie: el agente nacía siempre con lo que
+  // estuviera escrito a mano en el código.
+  const ajustes = await ajustesDelGateway();
+
   const slug = String(b.slug ?? "").trim();
   const name = String(b.name ?? "").trim();
-  const provider = String(b.provider ?? "").trim();
-  const model = String(b.model ?? "").trim();
+  const provider = String(b.provider ?? "").trim() || ajustes.defaultProvider;
+  const model = String(b.model ?? "").trim() || ajustes.defaultModel;
 
   if (!slug || !name || !model) {
     return new NextResponse("Faltan campos (slug, name, model)", { status: 400 });
@@ -124,7 +155,15 @@ export async function POST(req: NextRequest) {
       temperature: typeof b.temperature === "number" ? b.temperature : 0.7,
       systemPrompt: String(b.systemPrompt ?? ""),
       appToken: newAppToken(),
+      ownerId: propietarioDeNuevoAgente(sesion),
+      rateLimitPerMin: ajustes.defaultRateLimit,
     },
+  });
+
+  notificar({
+    evento: "agente_creado",
+    mensaje: `${sesion.name} creó el agente "${app.name}".`,
+    datos: { id: app.id, slug: app.slug, provider, model },
   });
 
   return NextResponse.json({ id: app.id });

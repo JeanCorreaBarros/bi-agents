@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed } from "@/lib/admin-auth";
+import { agenteDeLaSesion } from "@/lib/propiedad";
+import { limpiarAuditoriaSiTocaEnSegundoPlano } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -12,8 +13,12 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
   const { id } = await params;
+  const s = await agenteDeLaSesion(req, id);
+  if (s instanceof NextResponse) return s;
+
+  // Aprovecha la visita para tirar lo caducado. No espera al resultado.
+  limpiarAuditoriaSiTocaEnSegundoPlano();
 
   const llamadas = await prisma.toolCallLog.findMany({
     where: { appId: id },
