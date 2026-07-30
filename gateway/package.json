@@ -13,6 +13,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "set-key": "tsx scripts/set-key.ts",
     "hacer-propietario": "tsx scripts/hacer-propietario.ts",
+    "agentes:asignar": "tsx scripts/asignar-agentes.ts",
+    "auditoria:limpiar": "tsx scripts/limpiar-auditoria.ts",
     "test:mcp": "tsx scripts/test-mcp.ts",
     "test": "tsx scripts/test.ts",
     "test:f6": "tsx scripts/test-f6.ts",
@@ -22,7 +24,9 @@
     "datos:exportar": "tsx scripts/migrar-datos.ts exportar",
     "datos:importar": "tsx scripts/migrar-datos.ts importar",
     "test:api": "tsx scripts/test-api.ts",
-    "test:escritorio": "tsx scripts/test-escritorio.ts"
+    "test:escritorio": "tsx scripts/test-escritorio.ts",
+    "test:aislamiento": "tsx scripts/test-aislamiento.ts",
+    "test:configuracion": "tsx scripts/test-configuracion.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

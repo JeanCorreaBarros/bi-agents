@@ -1,45 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthed, requiereOwner } from "@/lib/admin-auth";
+import { ajustesDelGateway } from "@/lib/ajustes";
 import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
 
-/** Valores con los que trabaja el gateway si nunca se han tocado. */
-const POR_DEFECTO = {
-  defaultProvider: "anthropic",
-  defaultModel: "claude-sonnet-4-5-20250929",
-  defaultRateLimit: 30,
-  sessionHours: 8,
-  auditRetentionDays: 90,
-};
-
 const PROVEEDORES = ["anthropic", "openai"];
 
-/** Parámetros globales del gateway (Configuración → Gateway). */
+/**
+ * Parámetros globales del gateway (Configuración → Gateway).
+ *
+ * Los valores por defecto ya no viven aquí: los pone `ajustesDelGateway`,
+ * que es el mismo sitio del que los lee el alta de un agente. Tenerlos por
+ * duplicado era la razón de que la pantalla dijera una cosa y el agente
+ * naciera con otra.
+ */
 export async function GET(req: NextRequest) {
   if (!(await isAuthed(req))) {
     return new NextResponse("No autorizado", { status: 401 });
   }
-  const s = await prisma.adminSettings.upsert({
-    where: { id: "singleton" },
-    update: {},
-    create: { id: "singleton" },
-    select: {
-      defaultProvider: true,
-      defaultModel: true,
-      defaultRateLimit: true,
-      sessionHours: true,
-      auditRetentionDays: true,
-    },
-  });
-  return NextResponse.json({
-    defaultProvider: s.defaultProvider ?? POR_DEFECTO.defaultProvider,
-    defaultModel: s.defaultModel ?? POR_DEFECTO.defaultModel,
-    defaultRateLimit: s.defaultRateLimit ?? POR_DEFECTO.defaultRateLimit,
-    sessionHours: s.sessionHours ?? POR_DEFECTO.sessionHours,
-    auditRetentionDays:
-      s.auditRetentionDays ?? POR_DEFECTO.auditRetentionDays,
-  });
+  return NextResponse.json(await ajustesDelGateway());
 }
 
 export async function PATCH(req: NextRequest) {
@@ -85,6 +65,16 @@ export async function PATCH(req: NextRequest) {
 
     const dias = entero(b.auditRetentionDays, 1, 3650, "La retención de auditoría");
     if (dias !== undefined) data.auditRetentionDays = dias;
+
+    // Gasto mensual por agente que dispara el aviso. Admite decimales
+    // (hay agentes que gastan céntimos), así que no pasa por `entero`.
+    if (b.avisoCostoMensual !== undefined) {
+      const n = Number(b.avisoCostoMensual);
+      if (!Number.isFinite(n) || n < 0 || n > 1_000_000) {
+        throw new Error("El aviso de gasto debe ser un número entre 0 y 1000000");
+      }
+      data.avisoCostoMensual = n;
+    }
   } catch (e) {
     return new NextResponse((e as Error).message, { status: 400 });
   }
