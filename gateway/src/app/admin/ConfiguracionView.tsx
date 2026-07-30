@@ -33,9 +33,91 @@ type TabType =
   | "usuarios"
   | "roles"
   | "empresa"
-  | "planes"
+  | "consumo"
   | "gateway"
   | "notificaciones";
+
+/**
+ * Las pestañas, con su icono.
+ *
+ * Van en SVG de trazo y no en emoji: un emoji lo dibuja el sistema operativo,
+ * así que cambia de forma y de color en cada equipo y nunca combina con el
+ * texto. Estos heredan el color de la pestaña, que es lo que hace que se vean
+ * apagados cuando no están activos.
+ */
+const TABS: { id: TabType; label: string; icono: React.ReactNode }[] = [
+  {
+    id: "usuarios",
+    label: "Usuarios",
+    icono: (
+      <>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </>
+    ),
+  },
+  {
+    id: "roles",
+    label: "Roles y permisos",
+    icono: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+  },
+  {
+    id: "empresa",
+    label: "Empresa",
+    icono: (
+      <>
+        <path d="M3 21h18" />
+        <path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" />
+        <path d="M16 8h3a2 2 0 0 1 2 2v11" />
+        <path d="M9 7h2M9 11h2M9 15h2" />
+      </>
+    ),
+  },
+  {
+    id: "consumo",
+    label: "Consumo",
+    icono: (
+      <>
+        <path d="M3 3v18h18" />
+        <path d="M7 15l4-4 3 3 5-6" />
+      </>
+    ),
+  },
+  {
+    id: "gateway",
+    label: "Parámetros del gateway",
+    icono: <path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z" />,
+  },
+  {
+    id: "notificaciones",
+    label: "Notificaciones y webhooks",
+    icono: (
+      <>
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </>
+    ),
+  },
+];
+
+/** Envoltura de los iconos de la columna de acciones, para no repetir el SVG. */
+function IconoAccion({ children }: { children: React.ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {children}
+    </svg>
+  );
+}
 
 /** Qué puede hacer cada rol. Es la referencia que aplica `verificarAcceso`. */
 const ROLES = [
@@ -67,33 +149,24 @@ const ROLES = [
 /** Todos los permisos que se cruzan con los roles en la tabla. */
 const PERMISOS = ["Agentes", "Usuarios", "Facturación", "Claves y secretos", "Auditoría"];
 
-const PLANES = [
-  {
-    id: "starter",
-    nombre: "Starter",
-    precio: "$0",
-    periodo: "/ mes",
-    resumen: "Para probar la plataforma.",
-    limites: ["3 agentes", "1.000 mensajes / mes", "1 usuario", "Soporte por correo"],
-  },
-  {
-    id: "business",
-    nombre: "Business",
-    precio: "$149",
-    periodo: "/ mes",
-    resumen: "Para equipos que ya operan con agentes.",
-    limites: ["25 agentes", "100.000 mensajes / mes", "10 usuarios", "Soporte prioritario"],
-    actual: true,
-  },
-  {
-    id: "enterprise",
-    nombre: "Enterprise",
-    precio: "A medida",
-    periodo: "",
-    resumen: "Volumen alto y requisitos propios.",
-    limites: ["Agentes ilimitados", "Mensajes a convenir", "Usuarios ilimitados", "SLA y soporte dedicado"],
-  },
-];
+/** Una cifra de la pestaña de consumo. */
+function ConsumoDato({
+  etiqueta,
+  valor,
+  pie,
+}: {
+  etiqueta: string;
+  valor: string;
+  pie: string;
+}) {
+  return (
+    <div className="config-consumo-dato">
+      <span className="config-consumo-etiqueta">{etiqueta}</span>
+      <strong className="config-consumo-valor">{valor}</strong>
+      <span className="config-consumo-pie">{pie}</span>
+    </div>
+  );
+}
 
 export function ConfiguracionView() {
   const [activeTab, setActiveTab] = useState<TabType>("usuarios");
@@ -131,8 +204,21 @@ export function ConfiguracionView() {
     defaultRateLimit: 30,
     sessionHours: 8,
     auditRetentionDays: 90,
+    avisoCostoMensual: 0,
   });
   const [guardandoGateway, setGuardandoGateway] = useState(false);
+
+  /** Consumo real, para la pestaña que antes enseñaba planes inventados. */
+  const [consumo, setConsumo] = useState<{
+    agentes: number;
+    activos: number;
+    conversaciones: number;
+    mensajes: number;
+    tokens: number;
+    costo: number;
+    llamadasHerramienta: number;
+  } | null>(null);
+  const [probandoWebhook, setProbandoWebhook] = useState(false);
 
   // Notificaciones y webhooks.
   const [notif, setNotif] = useState({
@@ -151,11 +237,14 @@ export function ConfiguracionView() {
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
-      const [ru, re, rg, rn] = await Promise.all([
+      const [ru, re, rg, rn, ro] = await Promise.all([
         fetch("/api/admin/users"),
         fetch("/api/admin/empresa"),
         fetch("/api/admin/gateway"),
         fetch("/api/admin/notificaciones"),
+        // El resumen ya calcula todo esto por agente y respeta quién es el
+        // dueño de cada uno: aquí solo se suma.
+        fetch("/api/admin/overview"),
       ]);
       if (ru.ok) {
         const d = await ru.json();
@@ -165,6 +254,29 @@ export function ConfiguracionView() {
       if (re.ok) setEmpresa(await re.json());
       if (rg.ok) setGatewayParams(await rg.json());
       if (rn.ok) setNotif(await rn.json());
+      if (ro.ok) {
+        const { agentes } = (await ro.json()) as {
+          agentes: {
+            active: boolean;
+            conversaciones: number;
+            mensajes: number;
+            tokens: number;
+            costo: number;
+            llamadasHerramienta: number;
+          }[];
+        };
+        const suma = (f: (a: (typeof agentes)[number]) => number) =>
+          agentes.reduce((t, a) => t + f(a), 0);
+        setConsumo({
+          agentes: agentes.length,
+          activos: agentes.filter((a) => a.active).length,
+          conversaciones: suma((a) => a.conversaciones),
+          mensajes: suma((a) => a.mensajes),
+          tokens: suma((a) => a.tokens),
+          costo: suma((a) => a.costo),
+          llamadasHerramienta: suma((a) => a.llamadasHerramienta),
+        });
+      }
     } catch {
       setErrMsg("No se pudo cargar la configuración");
     } finally {
@@ -290,6 +402,35 @@ export function ConfiguracionView() {
     }
   }
 
+  /**
+   * Manda un aviso de prueba y cuenta qué contestó el otro extremo.
+   *
+   * Prueba la dirección GUARDADA, no la que esté escrita en el campo: si
+   * probara el borrador, diría que todo va bien con una URL que no es la que
+   * usará el gateway.
+   */
+  async function probarWebhook() {
+    setErrMsg("");
+    setProbandoWebhook(true);
+    try {
+      const res = await fetch("/api/admin/notificaciones/probar", {
+        method: "POST",
+      });
+      if (!res.ok) {
+        setErrMsg(await res.text());
+        return;
+      }
+      const r = (await res.json()) as { ok: boolean; detalle: string };
+      if (r.ok) {
+        aviso(`Webhook contactado: ${r.detalle}`);
+      } else {
+        setErrMsg(`El webhook no respondió bien: ${r.detalle}`);
+      }
+    } finally {
+      setProbandoWebhook(false);
+    }
+  }
+
   return (
     <div className="config-view-container">
       {/* Encabezado del Panel de Configuración */}
@@ -304,44 +445,32 @@ export function ConfiguracionView() {
         {errMsg && <div className="config-toast-error">⚠ {errMsg}</div>}
       </div>
 
-      {/* Navegación por Pestañas */}
-      <div className="config-tabs">
-        <button
-          className={`config-tab-btn ${activeTab === "usuarios" ? "active" : ""}`}
-          onClick={() => setActiveTab("usuarios")}
-        >
-          👥 Usuarios
-        </button>
-        <button
-          className={`config-tab-btn ${activeTab === "roles" ? "active" : ""}`}
-          onClick={() => setActiveTab("roles")}
-        >
-          🛡️ Roles y Permisos
-        </button>
-        <button
-          className={`config-tab-btn ${activeTab === "empresa" ? "active" : ""}`}
-          onClick={() => setActiveTab("empresa")}
-        >
-          🏢 Empresa
-        </button>
-        <button
-          className={`config-tab-btn ${activeTab === "planes" ? "active" : ""}`}
-          onClick={() => setActiveTab("planes")}
-        >
-          💳 Planes
-        </button>
-        <button
-          className={`config-tab-btn ${activeTab === "gateway" ? "active" : ""}`}
-          onClick={() => setActiveTab("gateway")}
-        >
-          ⚡ Parámetros del Gateway
-        </button>
-        <button
-          className={`config-tab-btn ${activeTab === "notificaciones" ? "active" : ""}`}
-          onClick={() => setActiveTab("notificaciones")}
-        >
-          🔔 Notificaciones & Webhooks
-        </button>
+      {/* Navegación por pestañas. `role="tablist"` para que un lector de
+          pantalla lo anuncie como lo que es y no como seis botones sueltos. */}
+      <div className="config-tabs" role="tablist" aria-label="Secciones de configuración">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={activeTab === t.id}
+            className={`config-tab-btn ${activeTab === t.id ? "active" : ""}`}
+            onClick={() => setActiveTab(t.id)}
+          >
+            <svg
+              className="config-tab-ico"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              {t.icono}
+            </svg>
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {/* Pestaña: Roles y Permisos */}
@@ -413,34 +542,70 @@ export function ConfiguracionView() {
         </>
       )}
 
-      {/* Pestaña: Planes */}
-      {activeTab === "planes" && (
-        <div className="config-planes-grid">
-          {PLANES.map((p) => (
-            <div
-              key={p.id}
-              className={`config-plan-card ${p.actual ? "actual" : ""}`}
-            >
-              {p.actual && <span className="config-plan-badge">Plan actual</span>}
-              <h3>{p.nombre}</h3>
-              <div className="config-plan-precio">
-                {p.precio}
-                <span>{p.periodo}</span>
-              </div>
-              <p>{p.resumen}</p>
-              <ul className="config-plan-limites">
-                {p.limites.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-              <button
-                className={p.actual ? "btn-ghost-sm" : "btn-primary-sm"}
-                disabled={p.actual}
-              >
-                {p.actual ? "En uso" : "Cambiar a este plan"}
-              </button>
+      {/* Pestaña: Consumo.
+
+          Antes aquí había tres tarjetas de precios escritas a mano, con un
+          "Business $149" marcado como plan actual y un botón que no hacía
+          nada. Ahora son las cifras de la base. */}
+      {activeTab === "consumo" && (
+        <div className="config-card">
+          <div className="card-header-actions">
+            <div>
+              <h3>Consumo</h3>
+              <p>
+                Lo que llevan acumulado tus agentes. El costo se calcula con
+                los precios del catálogo de modelos, contando por separado los
+                tokens de entrada y los de salida.
+              </p>
             </div>
-          ))}
+          </div>
+
+          {!consumo ? (
+            <p className="config-vacio">Cargando…</p>
+          ) : (
+            <div className="config-consumo-grid">
+              <ConsumoDato
+                etiqueta="Agentes"
+                valor={String(consumo.agentes)}
+                pie={`${consumo.activos} activo${consumo.activos === 1 ? "" : "s"}`}
+              />
+              <ConsumoDato
+                etiqueta="Usuarios del panel"
+                valor={String(usuarios.length)}
+                pie={
+                  usuarios.length === 0
+                    ? "se entra con ADMIN_PASSWORD"
+                    : `${usuarios.filter((u) => u.active).length} activos`
+                }
+              />
+              <ConsumoDato
+                etiqueta="Conversaciones"
+                valor={consumo.conversaciones.toLocaleString("es")}
+                pie={`${consumo.mensajes.toLocaleString("es")} mensajes`}
+              />
+              <ConsumoDato
+                etiqueta="Tokens"
+                valor={consumo.tokens.toLocaleString("es")}
+                pie="entrada + salida"
+              />
+              <ConsumoDato
+                etiqueta="Costo acumulado"
+                valor={`$${consumo.costo.toFixed(2)}`}
+                pie="según el catálogo de precios"
+              />
+              <ConsumoDato
+                etiqueta="Llamadas a herramientas"
+                valor={consumo.llamadasHerramienta.toLocaleString("es")}
+                pie="REST y MCP"
+              />
+            </div>
+          )}
+
+          <p className="hint">
+            Solo cuenta los agentes que puedes ver: si no eres propietario, los
+            de otras personas no entran en estas cifras. El consumo depende de
+            que cada agente tenga activado su contador de tokens.
+          </p>
         </div>
       )}
 
@@ -621,24 +786,42 @@ export function ConfiguracionView() {
                     </td>
                     <td>{fecha(u.lastLogin)}</td>
                     <td>
+                      {/* `aria-label` además del `title`: el title es una
+                          ayuda del ratón, no el nombre del botón. */}
                       <div className="table-actions">
                         <button
                           className="btn-icon"
                           title={u.active ? "Desactivar" : "Activar"}
+                          aria-label={`${u.active ? "Desactivar" : "Activar"} a ${u.name}`}
                           disabled={u.id === yo}
                           onClick={() =>
                             cambiarUsuario(u.id, { active: !u.active })
                           }
                         >
-                          {u.active ? "🚫" : "✅"}
+                          <IconoAccion>
+                            {u.active ? (
+                              <>
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="m5.6 5.6 12.8 12.8" />
+                              </>
+                            ) : (
+                              <path d="M20 6 9 17l-5-5" />
+                            )}
+                          </IconoAccion>
                         </button>
                         <button
                           className="btn-icon danger"
                           title="Borrar usuario"
+                          aria-label={`Borrar a ${u.name}`}
                           disabled={u.id === yo}
                           onClick={() => borrarUsuario(u.id, u.name)}
                         >
-                          🗑️
+                          <IconoAccion>
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                            <path d="M10 11v6M14 11v6" />
+                          </IconoAccion>
                         </button>
                       </div>
                     </td>
@@ -813,8 +996,28 @@ export function ConfiguracionView() {
                 }
               />
               <span className="field-hint">
-                Se guarda el valor, pero todavía no hay tarea que borre
-                registros antiguos.
+                Los registros más viejos se borran solos, como mucho una vez
+                al día. También a mano: <code>npm run auditoria:limpiar</code>.
+              </span>
+            </label>
+
+            <label className="form-group">
+              <span>Avisar si un agente gasta más de (USD / mes)</span>
+              <input
+                type="number"
+                min={0}
+                step={0.5}
+                value={gatewayParams.avisoCostoMensual}
+                onChange={(e) =>
+                  setGatewayParams({
+                    ...gatewayParams,
+                    avisoCostoMensual: parseFloat(e.target.value) || 0,
+                  })
+                }
+              />
+              <span className="field-hint">
+                0 = sin aviso. El aviso sale en la barra del panel. Se puede
+                apagar del todo en Notificaciones.
               </span>
             </label>
           </div>
@@ -849,10 +1052,21 @@ export function ConfiguracionView() {
                 }
               />
               <span className="field-hint">
-                La dirección se guarda, pero todavía no hay nada que dispare
-                los envíos.
+                Recibe un POST con JSON cuando se crea o se borra un agente.
+                Guarda primero la dirección y luego pruébala.
               </span>
             </label>
+
+            <div className="form-actions" style={{ marginTop: 0 }}>
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                disabled={probandoWebhook || !notif.webhookUrl}
+                onClick={probarWebhook}
+              >
+                {probandoWebhook ? "Enviando…" : "Probar webhook"}
+              </button>
+            </div>
 
             <div className="checkbox-group">
               <label className="checkbox-item">
@@ -863,8 +1077,11 @@ export function ConfiguracionView() {
                     setNotif({ ...notif, avisarCuota: e.target.checked })
                   }
                 />
+                {/* Antes decía "por email … el 90% de su cuota". No había
+                    forma de enviar correo ni cuota que superar. */}
                 <span>
-                  Notificar por email cuando un agente supere el 90% de su cuota
+                  Avisar en el panel cuando un agente pase del gasto mensual
+                  fijado en Parámetros del gateway
                 </span>
               </label>
               <label className="checkbox-item">

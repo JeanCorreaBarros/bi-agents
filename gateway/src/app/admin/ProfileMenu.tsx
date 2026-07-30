@@ -3,6 +3,68 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
 
+/**
+ * Campo de contraseña con el ojo para ver lo que se escribe.
+ *
+ * Cada campo lleva el suyo, sin compartir estado: al repetir una contraseña
+ * larga lo normal es querer ver solo una de las dos para compararla, y un
+ * único interruptor para los tres las destaparía todas de golpe — con alguien
+ * mirando por encima del hombro, eso es justo lo que no quieres.
+ */
+function CampoContrasena({
+  etiqueta,
+  valor,
+  onChange,
+  autoComplete,
+  minLength,
+}: {
+  etiqueta: string;
+  valor: string;
+  onChange: (v: string) => void;
+  autoComplete: string;
+  minLength?: number;
+}) {
+  const [ver, setVer] = useState(false);
+
+  return (
+    <label>
+      {etiqueta}
+      <span className="campo-pass">
+        <input
+          type={ver ? "text" : "password"}
+          value={valor}
+          onChange={(e) => onChange(e.target.value)}
+          autoComplete={autoComplete}
+          minLength={minLength}
+        />
+        <button
+          type="button"
+          className="campo-pass-ojo"
+          // `tabIndex={-1}`: al tabular entre campos, el foco debe saltar de
+          // una contraseña a la siguiente, no pararse en el ojo.
+          tabIndex={-1}
+          onClick={() => setVer((v) => !v)}
+          // Sin `title`: el tooltip negro del navegador tarda en salir, tapa
+          // el campo de al lado y no se puede dar estilo. El `aria-label`
+          // deja el botón igual de anunciado para un lector de pantalla.
+          aria-label={ver ? "Ocultar contraseña" : "Mostrar contraseña"}
+        >
+          {ver ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          )}
+        </button>
+      </span>
+    </label>
+  );
+}
+
 type Profile = {
   name: string;
   email: string;
@@ -272,35 +334,26 @@ function ProfileModal({
           </p>
         )}
 
-        <label>
-          Contraseña actual
-          <input
-            type="password"
-            value={actual}
-            onChange={(e) => setActual(e.target.value)}
-            autoComplete="current-password"
-          />
-        </label>
+        <CampoContrasena
+          etiqueta="Contraseña actual"
+          valor={actual}
+          onChange={setActual}
+          autoComplete="current-password"
+        />
         <div className="grid2">
-          <label>
-            Nueva contraseña
-            <input
-              type="password"
-              value={nueva}
-              onChange={(e) => setNueva(e.target.value)}
-              autoComplete="new-password"
-              minLength={8}
-            />
-          </label>
-          <label>
-            Repetir nueva
-            <input
-              type="password"
-              value={repetir}
-              onChange={(e) => setRepetir(e.target.value)}
-              autoComplete="new-password"
-            />
-          </label>
+          <CampoContrasena
+            etiqueta="Nueva contraseña"
+            valor={nueva}
+            onChange={setNueva}
+            autoComplete="new-password"
+            minLength={8}
+          />
+          <CampoContrasena
+            etiqueta="Repetir nueva"
+            valor={repetir}
+            onChange={setRepetir}
+            autoComplete="new-password"
+          />
         </div>
         <p className="hint" style={{ marginTop: 0 }}>
           Deja la contraseña en blanco si solo quieres cambiar el nombre.

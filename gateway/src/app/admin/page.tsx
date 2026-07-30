@@ -25,6 +25,13 @@ export default function AdminPage() {
   /** Bloque abierto de la ficha del agente. Lo manda el menú lateral. */
   const [seccion, setSeccion] = useState(SECCION_POR_DEFECTO);
   const [apps, setApps] = useState<AppRow[]>([]);
+  /**
+   * Rol de quien está dentro. Solo el propietario ve agentes de otros, así
+   * que es lo que decide si se enseña de quién es cada uno.
+   */
+  const [rol, setRol] = useState<string>("");
+  /** Nombre de la empresa (Configuración → Empresa). Vacío = no configurado. */
+  const [empresa, setEmpresa] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const [avisos, setAvisos] = useState<
@@ -73,11 +80,27 @@ export default function AdminPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((h) => h && setAvisos(h.avisos))
       .catch(() => { });
+
+    fetch("/api/admin/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => p && setRol(p.role ?? ""))
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // La marca se pide aparte de `load`: la pantalla de acceso también la
+  // enseña, y ahí todavía no hay sesión con la que cargar nada más.
+  useEffect(() => {
+    fetch("/api/marca")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setEmpresa(d.empresa ?? ""))
+      .catch(() => {
+        /* sin nombre de empresa el panel se ve igual, solo sin marca */
+      });
+  }, []);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -189,7 +212,10 @@ export default function AdminPage() {
             <div className="login-glass-header">
               <div className="login-glass-logo">
                 <AgentOrb size={35} accent="#8b5cf6" mood="idle" />
-                <span>Bi-voo <strong>Agents</strong></span>
+                <span>
+                  Bi-voo <strong>Agents</strong>
+                  {empresa && <em className="login-empresa">{empresa}</em>}
+                </span>
               </div>
               <div className="login-theme-toggle">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" /></svg>
@@ -347,6 +373,9 @@ export default function AdminPage() {
           <AgentOrb size={34} accent="#a855f7" mood="idle" />
           <div>
             <div className="brand-name">Bi-voo Agents</div>
+            {/* Nombre de la empresa de Configuración → Empresa. Hasta ahora
+                esos datos se guardaban y no aparecían en ningún sitio. */}
+            {empresa && <div className="brand-sub">{empresa}</div>}
           </div>
         </div>
 
@@ -420,6 +449,12 @@ export default function AdminPage() {
                         {a.provider}
                         {a.active ? "" : " · desactivado"}
                         {hasKey ? "" : " · sin clave"}
+                        {/* De quién es, solo para el propietario: es el único
+                            que ve agentes que no creó él. */}
+                        {rol === "owner" &&
+                          (a.ownerName
+                            ? ` · de ${a.ownerName}`
+                            : " · sin dueño")}
                       </span>
                     </span>
                   </button>
@@ -535,7 +570,7 @@ export default function AdminPage() {
               }}
             />
           ) : app ? (
-            <AppDashboard app={app} onChange={load} seccion={seccion} />
+            <AppDashboard app={app} onChange={load} seccion={seccion} rol={rol} />
           ) : (
             /* Sin agente elegido se ve el conjunto, no un hueco. También es
                lo primero que aparece al entrar. */
@@ -571,6 +606,25 @@ function NewApp({
   const [model, setModel] = useState(MODEL_HINTS.anthropic);
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
+  /** true mientras no se sepa qué proveedor y modelo propone el gateway. */
+  const [cargandoDefectos, setCargandoDefectos] = useState(true);
+
+  // El formulario se precarga con lo que haya en Configuración → Parámetros
+  // del gateway. Si el administrador puso ahí OpenAI, el agente nuevo debe
+  // proponer OpenAI, no lo que diga el código.
+  useEffect(() => {
+    fetch("/api/admin/gateway")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setProvider(d.defaultProvider as Provider);
+        setModel(d.defaultModel);
+      })
+      .catch(() => {
+        /* sin parámetros se queda con la propuesta del código */
+      })
+      .finally(() => setCargandoDefectos(false));
+  }, []);
 
   return (
     <form
@@ -638,7 +692,7 @@ function NewApp({
       </div>
       {err && <p className="err">{err}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={saving}>
+        <button type="submit" disabled={saving || cargandoDefectos}>
           {saving ? "Creando…" : "Crear agente"}
         </button>
         <button type="button" className="ghost" onClick={onCancel}>

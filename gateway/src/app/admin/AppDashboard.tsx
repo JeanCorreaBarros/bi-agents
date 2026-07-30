@@ -23,11 +23,14 @@ export function AppDashboard({
   app,
   onChange,
   seccion,
+  rol,
 }: {
   app: AppRow;
   onChange: () => void;
   /** Bloque abierto. Lo elige el menú lateral, que vive en la página. */
   seccion: string;
+  /** Rol de quien mira. Solo el propietario puede reasignar agentes. */
+  rol: string;
 }) {
   const [liveUsage, setLiveUsage] = useState(app.usageTotal);
   const [demoMood, setDemoMood] = useState<OrbMood>("idle");
@@ -318,6 +321,17 @@ export function AppDashboard({
             title: "Seguridad",
             body: <SecurityPanel app={app} onChange={onChange} />,
           },
+          // Solo el propietario ve agentes ajenos, así que para cualquier
+          // otro rol esta tarjeta diría siempre "es tuyo": no se pinta.
+          ...(rol === "owner"
+            ? [
+                {
+                  id: "dueno",
+                  title: "Dueño del agente",
+                  body: <DuenoPanel app={app} onChange={onChange} />,
+                },
+              ]
+            : []),
           {
             id: "desarrollo",
             title: "Desarrollo",
@@ -1561,6 +1575,83 @@ function LongitudPanel({
  * Aquí solo se ven NÚMEROS, nunca el contenido: el panel es para administrar
  * el agente, no para leer lo que hablan los clientes.
  */
+/**
+ * A quién pertenece el agente (solo lo ve el propietario del gateway).
+ *
+ * Hace falta porque los agentes creados antes de que existiera el dueño se
+ * quedaron sin asignar, y porque cuando alguien deja la empresa sus agentes
+ * tienen que poder pasar a otra persona sin tocar la base de datos a mano.
+ */
+function DuenoPanel({
+  app,
+  onChange,
+}: {
+  app: AppRow;
+  onChange: () => void;
+}) {
+  const [usuarios, setUsuarios] = useState<
+    { id: string; username: string; name: string; active: boolean }[]
+  >([]);
+  const [guardando, setGuardando] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    fetch("/api/admin/users")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setUsuarios(d.usuarios))
+      .catch(() => {
+        /* sin lista no se puede reasignar, pero el resto del panel sigue */
+      });
+  }, []);
+
+  async function reasignar(ownerId: string) {
+    setGuardando(true);
+    setMsg("");
+    const r = await fetch(`/api/admin/apps/${app.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ownerId }),
+    });
+    setGuardando(false);
+    if (!r.ok) {
+      setMsg((await r.text()) || "No se pudo cambiar el dueño");
+      return;
+    }
+    onChange();
+  }
+
+  return (
+    <>
+      <label>
+        Dueño
+        <select
+          value={app.ownerId ?? ""}
+          disabled={guardando}
+          onChange={(e) => reasignar(e.target.value)}
+        >
+          <option value="">Sin dueño (solo el propietario)</option>
+          {usuarios
+            .filter((u) => u.active)
+            .map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name} ({u.username})
+              </option>
+            ))}
+        </select>
+      </label>
+
+      <p className="hint" style={{ marginTop: 0 }}>
+        {app.ownerId
+          ? "Solo esta persona y tú veis este agente."
+          : "Sin dueño no aparece en el panel de nadie más que el tuyo."}{" "}
+        Cambiarlo se lo quita de la vista a quien lo tuviera.
+      </p>
+
+      {msg && <p className="hint">{msg}</p>}
+    </>
+  );
+}
+
 function HistorialPanel({
   app,
   patch,

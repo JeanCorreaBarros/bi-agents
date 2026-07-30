@@ -51,6 +51,90 @@
   color: var(--muted);
 }
 
+/* --- campo de contraseña con ojo (diálogos claros) ---
+
+   El `.login-ojo` de la pantalla de acceso no vale aquí: está pintado en
+   blanco translúcido para el fondo oscuro del acceso y sobre el modal claro
+   quedaría invisible. */
+
+.campo-pass {
+  position: relative;
+  display: block;
+}
+
+/* Sitio para el botón, para que el texto no pase por debajo del icono. */
+.campo-pass input {
+  width: 100%;
+  padding-right: 42px;
+}
+
+/* El selector lleva `.modal` delante por necesidad, no por gusto:
+   `.modal button` (línea 1894) pinta todo botón del diálogo con el degradado
+   oscuro y pesa más que una clase suelta. Sin el prefijo, el ojo sale como un
+   botón azul relleno en vez de un icono. */
+.modal .campo-pass-ojo {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  /* Sin esto hereda el relleno de los botones del panel y el icono no cabe. */
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  cursor: pointer;
+  /* Solo color: nada de moverse ni crecer. El botón vive dentro del campo y
+     cualquier desplazamiento lo hace bailar contra el borde. */
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.modal .campo-pass-ojo:hover {
+  /* Repite el centrado: el `translateY(-1px)` global del hover, si gana,
+     descoloca el icono hacia arriba. */
+  transform: translateY(-50%);
+  box-shadow: none;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.modal .campo-pass-ojo:active {
+  transform: translateY(-50%);
+  background: #e6e6ee;
+}
+
+.modal .campo-pass-ojo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.modal .campo-pass-ojo svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Edge y Chrome añaden su propio ojo en los campos de contraseña; con el
+   nuestro al lado saldrían dos. */
+.campo-pass input::-ms-reveal,
+.campo-pass input::-ms-clear {
+  display: none;
+}
+
+/* Nombre de la empresa junto al logo, en la pantalla de acceso. */
+.login-empresa {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
 .side-label {
   font-size: 10.5px;
   font-weight: 700;
@@ -5823,44 +5907,83 @@
   font-weight: 600;
 }
 
-/* --- pestañas --- */
+/* --- pestañas (control segmentado) ---
+
+   Una barra hundida en gris con la pestaña activa como una pastilla blanca
+   levantada. La activa se reconoce por relieve y contraste, no solo por color.
+
+   OJO con la especificidad: `globals.css` pinta TODO <button> con degradado
+   oscuro, radio 14px y una sombra de botón principal. Por eso cada regla de
+   aquí va anidada bajo `.config-tabs` y apaga explícitamente `box-shadow` y
+   `transform`; si no, las pestañas heredan el bulto de un botón de acción. */
 
 /* Scroll horizontal en vez de salto de línea: con seis pestañas, en una
    pantalla estrecha se partían en dos filas y descolocaban la vista. */
 .config-tabs {
-  display: flex;
-  gap: 6px;
+  display: inline-flex;
+  align-self: flex-start; /* que abrace su contenido, no todo el ancho */
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
   overflow-x: auto;
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--border);
   scrollbar-width: thin;
 }
 
-.config-tab-btn {
+.config-tabs .config-tab-btn {
   flex: none;
-  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 14px;
   border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 8px 8px 0 0;
+  border-radius: 10px;
   background: transparent;
+  box-shadow: none;
   font-family: inherit;
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 550;
   color: var(--muted);
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.12s, background 0.12s, border-color 0.12s;
+  transition: color 0.18s, background 0.18s, box-shadow 0.18s;
 }
 
-.config-tab-btn:hover {
-  background: var(--accent-soft);
+/* Sin `transform`: la barra es estrecha y un desplazamiento de 1px hace que
+   las pestañas de al lado parezcan moverse. */
+.config-tabs .config-tab-btn:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.6);
   color: var(--text);
 }
 
-.config-tab-btn.active {
-  color: var(--accent);
-  font-weight: 600;
-  border-bottom-color: var(--accent);
+.config-tabs .config-tab-btn.active {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 650;
+  box-shadow:
+    0 1px 2px rgba(26, 27, 35, 0.09),
+    0 3px 8px rgba(26, 27, 35, 0.06);
+}
+
+.config-tabs .config-tab-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.config-tab-ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  opacity: 0.75;
+}
+
+.config-tab-btn.active .config-tab-ico {
+  opacity: 1;
 }
 
 /* --- tarjetas --- */
@@ -5905,20 +6028,41 @@
   transition: opacity 0.12s, background 0.12s;
 }
 
-.btn-primary-sm {
+/* Botón principal de una tarjeta. Prefijado con `.shell` por lo mismo que
+   `.btn-icon`: la sombra de `.shell button` está pensada para un botón grande
+   y aquí lo hace parecer que flota. */
+.shell .btn-primary-sm {
   border: none;
   background: var(--accent);
   color: #fff;
+  box-shadow: 0 1px 2px rgba(26, 27, 35, 0.16);
 }
 
-.btn-primary-sm:hover {
-  opacity: 0.88;
+.shell .btn-primary-sm:hover:not(:disabled) {
+  transform: none;
+  background: var(--accent-2);
+  box-shadow: 0 2px 6px rgba(26, 27, 35, 0.2);
+  opacity: 1;
 }
 
-.btn-ghost-sm {
+.shell .btn-ghost-sm {
   border: 1px solid var(--border);
   background: transparent;
   color: var(--muted);
+  box-shadow: none;
+}
+
+.shell .btn-ghost-sm:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.shell .btn-primary-sm:focus-visible,
+.shell .btn-ghost-sm:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .btn-ghost-sm:disabled {
@@ -6051,91 +6195,46 @@
   color: var(--text);
 }
 
-/* --- planes --- */
+/* --- consumo ---
 
-.config-planes-grid {
+   Sustituye a las tarjetas de planes, que eran precios escritos a mano con un
+   botón que no llevaba a ninguna parte. Aquí todo sale de la base. */
+
+.config-consumo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
 }
 
-.config-plan-card {
-  position: relative;
+.config-consumo-dato {
   display: flex;
   flex-direction: column;
-  background: var(--panel);
+  gap: 3px;
+  padding: 16px;
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px 18px;
+  border-radius: 12px;
 }
 
-.config-plan-card.actual {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(54, 58, 82, 0.08);
-}
-
-.config-plan-badge {
-  position: absolute;
-  top: -10px;
-  left: 18px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
+.config-consumo-etiqueta {
   font-size: 11.5px;
   font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
-.config-plan-card h3 {
-  margin: 0 0 6px;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.config-plan-precio {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  margin-bottom: 8px;
-  font-size: 27px;
+.config-consumo-valor {
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  /* Cifras de ancho fijo: sin esto las columnas bailan al actualizarse. */
+  font-variant-numeric: tabular-nums;
 }
 
-.config-plan-precio span {
-  font-size: 13px;
-  font-weight: 500;
+.config-consumo-pie {
+  font-size: 12px;
   color: var(--muted);
-}
-
-.config-plan-card p {
-  margin: 0 0 14px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.config-plan-limites {
-  margin: 0 0 18px;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 13px;
-}
-
-.config-plan-limites li::before {
-  content: "✓";
-  margin-right: 7px;
-  color: var(--ok);
-  font-weight: 700;
-}
-
-/* El botón se pega abajo para que todas las tarjetas lo alineen aunque el
-   número de límites cambie. */
-.config-plan-card button {
-  margin-top: auto;
-  width: 100%;
 }
 
 @media (max-width: 640px) {
@@ -6143,8 +6242,9 @@
     padding: 14px;
   }
 
-  .config-tab-btn {
-    padding: 9px 11px;
+  /* Con el prefijo, si no pierde contra las reglas de arriba. */
+  .config-tabs .config-tab-btn {
+    padding: 8px 11px;
     font-size: 13px;
   }
 }
@@ -6284,34 +6384,57 @@
   color: var(--muted);
 }
 
-.btn-icon {
-  width: 32px;
-  height: 32px;
+/* Botón de icono de las tablas.
+
+   Va prefijado con `.shell` a propósito: `.shell button` (línea 1893) pinta
+   todos los botones del panel con el degradado oscuro y una sombra de botón
+   principal, y pesa más que una clase suelta. Sin el prefijo, estos salen
+   como dos pastillas oscuras flotando dentro de la fila. Aquí manda el borde,
+   no el relieve. */
+.shell .btn-icon {
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--panel);
-  font-size: 14px;
+  box-shadow: none;
+  color: var(--muted);
   line-height: 1;
   cursor: pointer;
-  transition: border-color 0.12s, background 0.12s;
+  transition: border-color 0.18s, background 0.18s, color 0.18s;
 }
 
-.btn-icon:hover:not(:disabled) {
+.shell .btn-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.shell .btn-icon:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
   border-color: var(--accent);
   background: var(--accent-soft);
+  color: var(--text);
 }
 
-.btn-icon:disabled {
+.shell .btn-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.shell .btn-icon:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
-.btn-icon.danger:hover:not(:disabled) {
+.shell .btn-icon.danger:hover:not(:disabled) {
   border-color: #ef4444;
   background: #fef2f2;
+  color: #dc2626;
 }
 
 .config-vacio {
