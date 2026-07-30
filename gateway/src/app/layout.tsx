@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Agente IA — Gateway (F0)",
-  description: "Prueba del gateway agnóstico OpenAI/Claude",
+  title: "Bi-voo Agents",
+  description: "Panel de agentes Bi-voo",
 };
 
 export default function RootLayout({
