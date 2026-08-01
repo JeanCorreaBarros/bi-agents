@@ -140,6 +140,86 @@ Avisa de un evento para evaluar si amerita una recomendación proactiva.
 
 ---
 
+## `POST /api/apps/sync-openapi`
+
+Sincroniza las herramientas del agente con su propio Swagger/OpenAPI,
+**sin entrar al panel** — pensado para llamarlo desde tu propio despliegue
+(por ejemplo, justo después de desplegar tu app) y mantener al agente al
+día con tus endpoints reales.
+
+Usa el mismo `x-app-token` que `/api/chat`. **No** funciona con las claves
+`agk_` de "API para otras apps" (Configuración de un agente → esa
+pestaña): esas son para *hablar* con el agente, no para reconfigurarlo —
+mezclarlas dejaría que cualquier integración de chat de un tercero pudiera
+reescribir las herramientas del agente.
+
+**Cabeceras**
+```
+x-app-token: app_xxxxx
+Content-Type: application/json
+```
+
+**Cuerpo**
+```json
+{ "specUrl": "https://tu-dominio.com/api/openapi" }
+```
+
+| Campo | Obligatorio | Qué es |
+|-------|-------------|--------|
+| `specUrl` | Sí | URL que sirve tu documento OpenAPI (JSON — no YAML) |
+| `soloLectura` | No | Candado del grupo. Si se omite, conserva el que ya tenía (o `true` si es la primera vez) |
+
+**Cómo decide qué activar.** Aquí no hay nadie marcando casillas, así que
+se aplica la misma sugerencia por defecto que el asistente del panel:
+- Un endpoint que **ya existía** en este grupo conserva su estado tal cual
+  estaba (activado o no) — reimportar nunca te apaga algo que ya habías
+  encendido.
+- Un endpoint **nuevo** se activa solo si es `GET`. El resto queda
+  desactivado hasta que lo enciendas desde el panel.
+
+Si necesitas más control que eso (activar un `POST` de entrada, ponerle
+autenticación a la API, etc.), usa el importador del panel.
+
+**Idempotente por URL.** El nombre del grupo sale del dominio de `specUrl`,
+así que llamar a este endpoint varias veces con la misma URL siempre
+actualiza el MISMO grupo — no crea uno nuevo cada vez.
+
+**Respuesta**
+```json
+{
+  "ok": true,
+  "grupo": "tu-dominio.com",
+  "baseUrl": "https://tu-dominio.com/api",
+  "endpointsEncontrados": 7,
+  "creados": 2,
+  "actualizados": 5,
+  "omitidosPorNombre": [],
+  "omitidosPorFormato": 0
+}
+```
+
+`baseUrl` sale del servidor **real** desde el que se pudo leer `specUrl`,
+no de lo que el propio documento declare en `servers` — así una URL de
+ejemplo sin cambiar en tu Swagger nunca deja las herramientas apuntando a
+un dominio que no existe.
+
+**Errores**
+
+| Código | Causa |
+|--------|-------|
+| `401` | Token inválido, agente desactivado, o clave `agk_` (no sirve aquí) |
+| `400` | Falta `specUrl`, no se pudo leer, o el documento no tiene endpoints |
+
+**Ejemplo**
+```bash
+curl -X POST http://localhost:3000/api/apps/sync-openapi \
+  -H "x-app-token: app_xxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{"specUrl":"https://tu-dominio.com/api/openapi"}'
+```
+
+---
+
 # Endpoints de administración
 
 Requieren haber iniciado sesión (cookie). Responden `401` si no.

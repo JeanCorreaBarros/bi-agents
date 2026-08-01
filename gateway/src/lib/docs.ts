@@ -34,6 +34,7 @@ export const DOC_PAGES: DocPage[] = [
   { slug: "11-easypanel", title: "11 · Desplegar en Easypanel" },
   { slug: "12-roles-y-permisos", title: "12 · Roles, permisos y auditoría" },
   { slug: "13-mcps-integrados", title: "13 · Archivos, Excel, Word y Google" },
+  { slug: "14-generar-openapi", title: "14 · Generar el OpenAPI de tu app" },
 ];
 
 const DOCS_DIR = path.join(process.cwd(), "docs");

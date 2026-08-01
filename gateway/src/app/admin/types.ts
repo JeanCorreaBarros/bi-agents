@@ -1,5 +1,7 @@
 export type Provider = "openai" | "anthropic";
 
+export type MetodoHttp = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
 export type ToolRow = {
   name: string;
   description: string;
@@ -9,6 +11,22 @@ export type ToolRow = {
   enabled: boolean;
   /** Permiso que exige ("orders:view"…). null = disponible para todos. */
   requiredScope: string | null;
+  /** GET | POST | PUT | PATCH | DELETE. Las creadas a mano son POST. */
+  method: MetodoHttp;
+  /** Si viene de un Swagger importado, de cuál grupo. null = creada a mano. */
+  apiImportadaId: string | null;
+};
+
+/** Un Swagger importado: agrupa las herramientas que salieron de ahí. */
+export type ApiImportadaRow = {
+  id: string;
+  name: string;
+  baseUrl: string;
+  specUrl: string;
+  soloLectura: boolean;
+  hasAuth: boolean;
+  updatedAt: string;
+  tools: { name: string; method: MetodoHttp; endpoint: string; enabled: boolean }[];
 };
 
 /** Servidor MCP: no se declaran herramientas, se descubren solas. */

@@ -10,6 +10,7 @@ import { WorkflowCanvas } from "./WorkflowCanvas";
 import {
   type AppRow,
   type Provider,
+  type ApiImportadaRow,
   IDLE_ANIMATIONS,
   COLOR_PRESETS,
 } from "./types";
@@ -280,6 +281,12 @@ export function AppDashboard({
             id: "herramientas",
             title: "Herramientas",
             body: <ToolsPanel app={app} onChange={onChange} />,
+          },
+          {
+            id: "api-importada",
+            title: "Importar API (Swagger)",
+            wide: true,
+            body: <ApiImportPanel app={app} onChange={onChange} />,
           },
           {
             id: "mcp",
@@ -988,25 +995,50 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
           {app.tools.map((t) => (
             <li key={t.name}>
               <div>
+                <span className={`metodo-badge metodo-${t.method.toLowerCase()}`}>
+                  {t.method}
+                </span>
                 <code>{t.name}</code>
                 <span className="tool-desc">{t.description}</span>
                 <span className="tool-ep">
                   {t.endpoint}
                   {t.requiredScope ? ` · 🔒 ${t.requiredScope}` : ""}
+                  {t.apiImportadaId ? " · de un Swagger importado" : ""}
                 </span>
               </div>
-              <button
-                className="ghost"
-                onClick={async () => {
-                  await fetch(
-                    `/api/admin/apps/${app.id}/tools?name=${encodeURIComponent(t.name)}`,
-                    { method: "DELETE" },
-                  );
-                  onChange();
-                }}
-              >
-                Quitar
-              </button>
+              <div className="row-actions" style={{ margin: 0 }}>
+                <span
+                  className={`switch ${t.enabled ? "on" : ""}`}
+                  title={t.enabled ? "Activa" : "Desactivada"}
+                >
+                  <input
+                    type="checkbox"
+                    checked={t.enabled}
+                    aria-label={`${t.enabled ? "Desactivar" : "Activar"} ${t.name}`}
+                    onChange={async (e) => {
+                      await fetch(`/api/admin/apps/${app.id}/tools`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ name: t.name, enabled: e.target.checked }),
+                      });
+                      onChange();
+                    }}
+                  />
+                  <span className="switch-knob" />
+                </span>
+                <button
+                  className="ghost"
+                  onClick={async () => {
+                    await fetch(
+                      `/api/admin/apps/${app.id}/tools?name=${encodeURIComponent(t.name)}`,
+                      { method: "DELETE" },
+                    );
+                    onChange();
+                  }}
+                >
+                  Quitar
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -1124,6 +1156,406 @@ function ToolsPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
  * Auditoría de herramientas (F5): quién ejecutó qué, cuándo y si salió bien.
  * Solo lectura — el contenido de las conversaciones no aparece aquí.
  */
+/** Un endpoint tal como lo devuelve la vista previa del servidor, con el
+ *  checkbox de si se guarda o no. */
+type CandidatoUI = {
+  method: string;
+  path: string;
+  name: string;
+  description: string;
+  schema: Record<string, unknown>;
+  elegido: boolean;
+};
+
+/**
+ * Importar un Swagger/OpenAPI: en vez de declarar herramientas una por una,
+ * el gateway lee la lista de endpoints y el administrador elige cuáles
+ * activar — de golpe por método (solo lectura, todos, ninguno) o uno a uno.
+ *
+ * El candado de solo-lectura es una segunda red, aparte de la casilla de
+ * cada fila: mientras esté puesto, `buildTools` ignora cualquier endpoint
+ * que no sea GET aunque esté marcado como activo (src/lib/tools.ts). Activar
+ * por error un DELETE no basta para que el agente pueda usarlo.
+ */
+function ApiImportPanel({ app, onChange }: { app: AppRow; onChange: () => void }) {
+  const [grupos, setGrupos] = useState<ApiImportadaRow[]>([]);
+  const [cargando, setCargando] = useState(true);
+
+  const cargar = useCallback(async () => {
+    const r = await fetch(`/api/admin/apps/${app.id}/api-import`);
+    if (r.ok) setGrupos((await r.json()).grupos);
+    setCargando(false);
+  }, [app.id]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  // --- asistente de importación (modal) ---
+  const [abierto, setAbierto] = useState<null | { editando: ApiImportadaRow | null }>(null);
+  const [paso, setPaso] = useState<"leer" | "elegir">("leer");
+  const [specUrl, setSpecUrl] = useState("");
+  const [name, setName] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
+  /** Lo que el documento DECLARA. Solo para avisar cuando no es lo que se usa. */
+  const [baseUrlDeclarada, setBaseUrlDeclarada] = useState("");
+  const [auth, setAuth] = useState("");
+  const [soloLectura, setSoloLectura] = useState(true);
+  const [candidatos, setCandidatos] = useState<CandidatoUI[]>([]);
+  const [omitidos, setOmitidos] = useState(0);
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  function abrir(grupo: ApiImportadaRow | null) {
+    setAbierto({ editando: grupo });
+    setPaso("leer");
+    setSpecUrl(grupo?.specUrl ?? "");
+    setName(grupo?.name ?? "");
+    setBaseUrl(grupo?.baseUrl ?? "");
+    setBaseUrlDeclarada("");
+    setAuth("");
+    setSoloLectura(grupo?.soloLectura ?? true);
+    setCandidatos([]);
+    setOmitidos(0);
+    setMsg("");
+  }
+
+  async function leer() {
+    if (!specUrl.trim()) {
+      setMsg("Pon la URL del Swagger/OpenAPI");
+      return;
+    }
+    setMsg("");
+    setOcupado(true);
+    const r = await fetch(`/api/admin/apps/${app.id}/api-import/leer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ specUrl }),
+    });
+    setOcupado(false);
+    if (!r.ok) {
+      setMsg(await r.text());
+      return;
+    }
+    const d = await r.json() as {
+      baseUrlSugerida: string;
+      endpoints: { method: string; path: string; name: string; description: string; schema: Record<string, unknown> }[];
+      baseUrlDeclarada: string;
+      omitidos: number;
+    };
+    // Reimportando: lo que ya estaba en el grupo se marca de una, para que
+    // reimportar no obligue a re-marcar todo. Lo nuevo nace en modo lectura:
+    // se sugiere GET, el resto queda a mano del administrador.
+    const yaEstaban = new Set((abierto?.editando?.tools ?? []).map((t) => t.name));
+    setCandidatos(
+      d.endpoints.map((e) => ({
+        ...e,
+        elegido: yaEstaban.has(e.name) || e.method === "GET",
+      })),
+    );
+    setOmitidos(d.omitidos);
+    // La sugerida sale del servidor del que se acaba de leer el documento, no
+    // de lo que este declare (ver combinarConElServidorReal en lib/openapi.ts).
+    // Al REIMPORTAR se pisa la que hubiera: si el documento cambió de sitio,
+    // conservar la vieja guardaría endpoints apuntando a donde ya no está.
+    setBaseUrl(d.baseUrlSugerida);
+    setBaseUrlDeclarada(d.baseUrlDeclarada);
+    if (!name) {
+      try {
+        setName(new URL(specUrl).hostname);
+      } catch {
+        /* url incompleta: se deja vacío, el admin le pone nombre */
+      }
+    }
+    setPaso("elegir");
+  }
+
+  async function guardar() {
+    const seleccionados = candidatos.filter((c) => c.elegido);
+    if (seleccionados.length === 0) {
+      setMsg("Marca al menos un endpoint");
+      return;
+    }
+    if (!name.trim() || !baseUrl.trim()) {
+      setMsg("Falta el nombre del grupo o la URL base");
+      return;
+    }
+    setMsg("");
+    setOcupado(true);
+    const r = await fetch(`/api/admin/apps/${app.id}/api-import`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        baseUrl,
+        specUrl,
+        soloLectura,
+        ...(auth.trim() ? { auth } : {}),
+        seleccionados: seleccionados.map((c) => ({
+          method: c.method,
+          path: c.path,
+          name: c.name,
+          description: c.description,
+          schema: c.schema,
+          enabled: c.elegido,
+        })),
+      }),
+    });
+    setOcupado(false);
+    if (!r.ok) {
+      setMsg(await r.text());
+      return;
+    }
+    const d = await r.json() as { creados: number; actualizados: number; omitidosPorNombre: string[] };
+    setAbierto(null);
+    await cargar();
+    onChange();
+    if (d.omitidosPorNombre.length > 0) {
+      avisar(
+        `Importado: ${d.creados} nuevo(s), ${d.actualizados} actualizado(s). ` +
+          `Se omitieron por nombre repetido: ${d.omitidosPorNombre.join(", ")}.`,
+      );
+    } else {
+      avisar(`Importado: ${d.creados} nuevo(s), ${d.actualizados} actualizado(s).`);
+    }
+  }
+
+  function marcarTodos(filtro: (c: CandidatoUI) => boolean) {
+    setCandidatos((cs) => cs.map((c) => ({ ...c, elegido: filtro(c) })));
+  }
+
+  async function cambiarCandado(grupo: ApiImportadaRow, valor: boolean) {
+    await fetch(`/api/admin/apps/${app.id}/api-import/${grupo.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ soloLectura: valor }),
+    });
+    cargar();
+  }
+
+  async function borrarGrupo(grupo: ApiImportadaRow) {
+    const ok = await confirmar({
+      titulo: `¿Quitar "${grupo.name}"?`,
+      detalle: `Se borran también sus ${grupo.tools.length} endpoint(s). Las herramientas creadas a mano no se tocan.`,
+      aceptar: "Quitar",
+      peligro: true,
+    });
+    if (!ok) return;
+    await fetch(`/api/admin/apps/${app.id}/api-import/${grupo.id}`, { method: "DELETE" });
+    cargar();
+    onChange();
+  }
+
+  return (
+    <>
+      {!cargando && grupos.length === 0 && (
+        <div className="panel-empty">
+          <strong>Sin APIs importadas</strong>
+          <span>
+            Si tu aplicación ya tiene un Swagger/OpenAPI, importa su lista de
+            endpoints en vez de declarar cada herramienta a mano. Tú decides
+            cuáles quedan activas.
+          </span>
+        </div>
+      )}
+
+      {grupos.map((g) => (
+        <div key={g.id} className="api-import-card">
+          <div className="api-import-head">
+            <div>
+              <strong>{g.name}</strong>
+              <span className="tool-ep">{g.baseUrl}</span>
+            </div>
+            <div className="row-actions" style={{ margin: 0 }}>
+              <button className="ghost" onClick={() => abrir(g)}>Reimportar</button>
+              <button className="ghost" onClick={() => borrarGrupo(g)}>Quitar</button>
+            </div>
+          </div>
+
+          <label className="toggle-row" style={{ marginTop: 8 }}>
+            <span className="toggle-texts">
+              <span className="toggle-label">🔒 Solo lectura</span>
+              <span className="toggle-hint">
+                Mientras esté encendido, se ignora cualquier endpoint de este
+                grupo que no sea GET, aunque lo actives abajo.
+              </span>
+            </span>
+            <span className={`switch ${g.soloLectura ? "on" : ""}`}>
+              <input
+                type="checkbox"
+                checked={g.soloLectura}
+                onChange={(e) => cambiarCandado(g, e.target.checked)}
+              />
+              <span className="switch-knob" />
+            </span>
+          </label>
+
+          <ul className="tool-list" style={{ marginTop: 10 }}>
+            {g.tools.map((t) => (
+              <li key={t.name}>
+                <div>
+                  <span className={`metodo-badge metodo-${t.method.toLowerCase()}`}>
+                    {t.method}
+                  </span>
+                  <code>{t.name}</code>
+                </div>
+                <span
+                  className={`switch ${t.enabled ? "on" : ""}`}
+                  title={
+                    g.soloLectura && t.method !== "GET"
+                      ? "Activo, pero el candado de solo lectura lo bloquea"
+                      : undefined
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    checked={t.enabled}
+                    aria-label={`${t.enabled ? "Desactivar" : "Activar"} ${t.name}`}
+                    onChange={async (e) => {
+                      await fetch(`/api/admin/apps/${app.id}/tools`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ name: t.name, enabled: e.target.checked }),
+                      });
+                      cargar();
+                      onChange();
+                    }}
+                  />
+                  <span className="switch-knob" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      <button className="ghost" onClick={() => abrir(null)}>
+        + Importar Swagger / OpenAPI
+      </button>
+
+      {abierto && (
+        <Modal
+          wide
+          title={abierto.editando ? `Reimportar "${abierto.editando.name}"` : "Importar Swagger / OpenAPI"}
+          subtitle={
+            paso === "leer"
+              ? "Solo JSON: OpenAPI 3 o Swagger 2. Si tu documentación solo tiene YAML, busca la variante .json."
+              : "Marca qué endpoints puede usar el agente. Nada se guarda hasta que confirmes."
+          }
+          submitLabel={paso === "leer" ? "Leer" : "Guardar seleccionados"}
+          submitting={ocupado}
+          onClose={() => setAbierto(null)}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (paso === "leer") leer();
+            else guardar();
+          }}
+        >
+          {paso === "leer" ? (
+            <label>
+              URL del documento (Swagger/OpenAPI en JSON)
+              <input
+                value={specUrl}
+                onChange={(e) => setSpecUrl(e.target.value)}
+                placeholder="https://miapp.com/openapi.json"
+                autoFocus
+              />
+            </label>
+          ) : (
+            <>
+              <div className="grid2">
+                <label>
+                  Nombre del grupo
+                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="CRM interno" />
+                </label>
+                <label>
+                  URL base
+                  <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.miapp.com" />
+                </label>
+              </div>
+
+              {/* El documento declaraba otro sitio. No se cambia en silencio:
+                  si la documentación vive aparte de la API, esto es lo que
+                  avisa de que hay que corregir la URL a mano. */}
+              {baseUrlDeclarada && baseUrlDeclarada !== baseUrl && (
+                <p className="hint" style={{ marginTop: 0 }}>
+                  El documento declara <code>{baseUrlDeclarada}</code>, pero se
+                  usará el servidor del que se leyó. Si tu API vive en otra
+                  dirección, corrígela arriba.
+                </p>
+              )}
+              <label>
+                Autenticación (opcional)
+                <input
+                  value={auth}
+                  onChange={(e) => setAuth(e.target.value)}
+                  placeholder="Authorization: Bearer xxxxxxxx"
+                />
+              </label>
+              <p className="hint" style={{ marginTop: 0 }}>
+                {abierto.editando
+                  ? "Deja en blanco para conservar la que ya tenías guardada."
+                  : "Cabecera que se envía en cada llamada a esta API. Vacío = sin autenticación."}
+              </p>
+
+              <Toggle
+                label="Candado de solo lectura"
+                hint="Mientras esté encendido, se ignora cualquier endpoint marcado que no sea GET."
+                checked={soloLectura}
+                onChange={setSoloLectura}
+              />
+
+              <div className="row-actions" style={{ marginTop: 10 }}>
+                <button type="button" className="ghost" onClick={() => marcarTodos((c) => c.method === "GET")}>
+                  Solo lectura
+                </button>
+                <button type="button" className="ghost" onClick={() => marcarTodos(() => true)}>
+                  Todos
+                </button>
+                <button type="button" className="ghost" onClick={() => marcarTodos(() => false)}>
+                  Ninguno
+                </button>
+              </div>
+
+              <ul className="tool-list" style={{ marginTop: 10, maxHeight: 320, overflowY: "auto" }}>
+                {candidatos.map((c, i) => (
+                  <li key={`${c.method}_${c.path}_${i}`}>
+                    <div>
+                      <span className={`metodo-badge metodo-${c.method.toLowerCase()}`}>{c.method}</span>
+                      <code>{c.name}</code>
+                      <span className="tool-desc">{c.description}</span>
+                      <span className="tool-ep">{c.path}</span>
+                    </div>
+                    <span className={`switch ${c.elegido ? "on" : ""}`}>
+                      <input
+                        type="checkbox"
+                        checked={c.elegido}
+                        aria-label={`Elegir ${c.name}`}
+                        onChange={(e) =>
+                          setCandidatos((cs) =>
+                            cs.map((x, j) => (j === i ? { ...x, elegido: e.target.checked } : x)),
+                          )
+                        }
+                      />
+                      <span className="switch-knob" />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {omitidos > 0 && (
+                <p className="hint" style={{ marginTop: 0 }}>
+                  {omitidos} endpoint(s) no se pudieron interpretar y se omitieron.
+                </p>
+              )}
+            </>
+          )}
+          {msg && <p className="err">{msg}</p>}
+        </Modal>
+      )}
+    </>
+  );
+}
+
 function AuditPanel({ app }: { app: AppRow }) {
   const [llamadas, setLlamadas] = useState<
     | {

@@ -24,7 +24,12 @@
  * propio `padding`.
  */
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+// `React` explícito, no solo los hooks: Next.js lo resuelve solo con su
+// runtime automático de JSX, pero si algún día este archivo se empaqueta o
+// se prueba fuera de Next (como aquí, con tsx/esbuild), hace falta el
+// nombre en el ámbito — más portable, que es justo lo que se le pide a un
+// widget pensado para copiarse en cualquier proyecto.
+import React, { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 type Role = "user" | "assistant";
 type ContentPart =
@@ -62,9 +67,184 @@ export type AgentChatProps = {
    * proactivas (F4). Normalmente el id de usuario de tu app.
    */
   sessionKey?: string;
+  /**
+   * Muestra el engranaje de configuración en la cabecera del chat. El
+   * widget NUNCA decide esto solo — no tiene forma de saber quién es
+   * administrador en tu app. Lo calculas tú, en el servidor o con tu
+   * propio sistema de roles, y lo pasas aquí.
+   */
+  showSettings?: boolean;
+  /** Qué hacer al pulsar el engranaje — normalmente, abrir tu propio modal. */
+  onOpenSettings?: () => void;
 };
 
-/** Añade parámetros a una URL respetando si ya trae query. */
+/* ==========================================================================
+   Formato ligero de la respuesta del asistente
+
+   El texto llega como una cadena plana (así habla el streaming) y se
+   mostraba literal, con `white-space: pre-wrap` haciendo que los saltos de
+   línea ya se vieran bien. Esto añade **negrita**, *cursiva*, `código`,
+   [enlaces](url) e ![imágenes](url) — sin tocar ese comportamiento base: un
+   mensaje sin ninguna de estas marcas se ve exactamente igual que antes.
+
+   Todo se arma como elementos de React, nunca con `dangerouslySetInnerHTML`:
+   no hay HTML que interpretar, así que no hay manera de inyectar uno.
+
+   Aproximado a propósito, no un parser completo de Markdown: es una
+   expresión regular por pasada, pensada para lo que un modelo realmente
+   escribe en un chat, no para documentos. Mientras el texto llega en
+   streaming, una marca a medio escribir (un "**" sin cerrar) se ve como
+   texto suelto hasta que termina de llegar — se corrige solo, no hay que
+   hacer nada.
+   ========================================================================== */
+
+/** Nunca acepta `javascript:` ni similares — solo http(s), y data: para imágenes. */
+export function urlSegura(u: string, permitirData = false): string | null {
+  const p = u.trim();
+  if (/^https?:\/\//i.test(p)) return p;
+  if (permitirData && /^data:image\//i.test(p)) return p;
+  return null;
+}
+
+/**
+ * Trocea una línea con negrita, cursiva, código entre comillas invertidas,
+ * enlaces y una imagen. El orden de las alternativas en el regex importa:
+ * la marca de negrita va antes que la de cursiva porque comparten el símbolo.
+ */
+export function conFormato(texto: string, key: string): ReactNode[] {
+  const RE =
+    /!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*|_([^_]+)_/g;
+  const nodos: ReactNode[] = [];
+  let ultimo = 0;
+  let i = 0;
+  let m: RegExpExecArray | null;
+  while ((m = RE.exec(texto))) {
+    if (m.index > ultimo) nodos.push(texto.slice(ultimo, m.index));
+    const k = `${key}-${i++}`;
+    if (m[1] !== undefined) {
+      const src = urlSegura(m[2], true);
+      nodos.push(
+        src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={k} src={src} alt={m[1]} style={S.msgImg} />
+        ) : (
+          m[0]
+        ),
+      );
+    } else if (m[3] !== undefined) {
+      const href = urlSegura(m[4]);
+      nodos.push(
+        href ? (
+          <a key={k} href={href} target="_blank" rel="noopener noreferrer" style={S.mdLink}>
+            {m[3]}
+          </a>
+        ) : (
+          m[0]
+        ),
+      );
+    } else if (m[5] !== undefined) {
+      nodos.push(<strong key={k}>{m[5]}</strong>);
+    } else if (m[6] !== undefined) {
+      nodos.push(
+        <code key={k} style={S.mdCode}>
+          {m[6]}
+        </code>,
+      );
+    } else if (m[7] !== undefined) {
+      nodos.push(<em key={k}>{m[7]}</em>);
+    } else if (m[8] !== undefined) {
+      nodos.push(<em key={k}>{m[8]}</em>);
+    }
+    ultimo = RE.lastIndex;
+  }
+  if (ultimo < texto.length) nodos.push(texto.slice(ultimo));
+  return nodos;
+}
+
+/**
+ * Agrupa líneas `- algo` / `1. algo` consecutivas en listas de verdad; el
+ * resto del texto se une con SALTO DE LÍNEA (no espacio), para que el
+ * `white-space: pre-wrap` del contenedor lo siga mostrando igual que hoy.
+ */
+export function bloques(texto: string, keyBase: string): ReactNode[] {
+  const salida: ReactNode[] = [];
+  let normales: string[] = [];
+  let lista: { tipo: "ul" | "ol"; items: string[] } | null = null;
+
+  const cerrarNormales = () => {
+    if (normales.length === 0) return;
+    salida.push(
+      <span key={`${keyBase}-t${salida.length}`}>
+        {conFormato(normales.join("\n"), `${keyBase}-t${salida.length}`)}
+      </span>,
+    );
+    normales = [];
+  };
+  const cerrarLista = () => {
+    if (!lista) return;
+    const { tipo, items } = lista;
+    const Tag = tipo;
+    salida.push(
+      <Tag key={`${keyBase}-l${salida.length}`} style={S.mdList}>
+        {items.map((it, idx) => (
+          <li key={idx}>{conFormato(it, `${keyBase}-l${salida.length}-${idx}`)}</li>
+        ))}
+      </Tag>,
+    );
+    lista = null;
+  };
+
+  for (const linea of texto.split("\n")) {
+    const bullet = /^\s*[-*]\s+(.+)/.exec(linea);
+    const numerada = /^\s*\d+[.)]\s+(.+)/.exec(linea);
+    if (bullet) {
+      cerrarNormales();
+      if (!lista || lista.tipo !== "ul") {
+        cerrarLista();
+        lista = { tipo: "ul", items: [] };
+      }
+      lista.items.push(bullet[1]);
+    } else if (numerada) {
+      cerrarNormales();
+      if (!lista || lista.tipo !== "ol") {
+        cerrarLista();
+        lista = { tipo: "ol", items: [] };
+      }
+      lista.items.push(numerada[1]);
+    } else {
+      cerrarLista();
+      normales.push(linea);
+    }
+  }
+  cerrarLista();
+  cerrarNormales();
+  return salida;
+}
+
+/**
+ * Sugerencias rápidas: una app puede instruir a su modelo (en el
+ * systemPrompt) a terminar con una línea `%% Opción uno | Opción dos`, y el
+ * widget la separa del texto y la ofrece como botones — al pulsar uno, se
+ * manda como si el usuario lo hubiera escrito.
+ *
+ * `%%` al INICIO de la última línea, nada más: es una secuencia rara en
+ * prosa normal (a diferencia de, por ejemplo, un simple `%`), así que no
+ * dispara por accidente con un mensaje que hable de porcentajes.
+ */
+const RE_SUGERENCIAS = /\n?%%[ \t]*(.+)\s*$/;
+
+export function separarSugerencias(texto: string): { texto: string; opciones: string[] } {
+  const m = RE_SUGERENCIAS.exec(texto);
+  if (!m) return { texto, opciones: [] };
+  const opciones = m[1]
+    .split("|")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+  if (opciones.length === 0) return { texto, opciones: [] };
+  return { texto: texto.slice(0, m.index), opciones };
+}
+
 /* ==========================================================================
    Fechas del historial
 
@@ -216,6 +396,8 @@ export function AgentChat({
   defaultOpen = false,
   context,
   sessionKey,
+  showSettings,
+  onOpenSettings,
 }: AgentChatProps) {
   const [open, setOpen] = useState(defaultOpen);
   const [messages, setMessages] = useState<Message[]>(
@@ -264,6 +446,8 @@ export function AgentChat({
   const [image, setImage] = useState<string | null>(null); // base64 data URL
   const [listening, setListening] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Panel de configuración PROPIO del widget — solo cuando no hay `onOpenSettings`. */
+  const [panelPropio, setPanelPropio] = useState(false);
   const [unread, setUnread] = useState(0);
   /** Sugerencia asomada sobre el botón, sin abrir el chat. */
   const [peek, setPeek] = useState<string | null>(null);
@@ -484,22 +668,23 @@ export function AgentChat({
     rec.start();
   }
 
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    const text = input.trim();
-    if ((!text && !image) || busy) return;
+  /**
+   * El envío de verdad, separado de `send` para poder dispararlo también
+   * desde un botón de sugerencia rápida (sin pasar por el formulario ni por
+   * el estado `input`).
+   */
+  async function enviarTexto(text: string, imagenAdjunta: string | null) {
+    if ((!text && !imagenAdjunta) || busy) return;
 
-    const content: string | ContentPart[] = image
+    const content: string | ContentPart[] = imagenAdjunta
       ? [
           ...(text ? [{ type: "text" as const, text }] : []),
-          { type: "image" as const, image },
+          { type: "image" as const, image: imagenAdjunta },
         ]
       : text;
 
     const next: Message[] = [...messages, { role: "user", content }];
     setMessages(next);
-    setInput("");
-    setImage(null);
     setBusy(true);
     setMessages((m) => [...m, { role: "assistant", content: "" }]);
 
@@ -537,6 +722,17 @@ export function AgentChat({
     } finally {
       setBusy(false);
     }
+  }
+
+  /** El formulario de siempre: lee `input`/`image`, limpia y delega. */
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    const text = input.trim();
+    if ((!text && !image) || busy) return;
+    const imagenAdjunta = image;
+    setInput("");
+    setImage(null);
+    await enviarTexto(text, imagenAdjunta);
   }
 
   /* ---------- Historial: listar, abrir, borrar ---------- */
@@ -718,6 +914,23 @@ export function AgentChat({
                 <span style={S.dot} /> {subtitle}
               </div>
             </div>
+            {/* Engranaje: la app anfitriona decide si se muestra
+                (showSettings) — el widget nunca lo decide solo. Al pulsarlo:
+                si la app dio `onOpenSettings`, manda ahí (su propia
+                interfaz, a su manera). Si no, el widget abre SU PROPIO
+                panel — habla con `${endpoint}/config` y compañía, que monta
+                `bivoo-agent-widget/server` con una línea. Sin `showSettings`
+                no aparece nada: el widget se ve igual que antes de esto. */}
+            {showSettings && (
+              <button
+                aria-label="Configurar Bi-voo Agents"
+                title="Configurar Bi-voo Agents"
+                onClick={() => (onOpenSettings ? onOpenSettings() : setPanelPropio(true))}
+                style={S.close}
+              >
+                <GearGlyph color="#6b7085" />
+              </button>
+            )}
             <button
               aria-label="Conversaciones anteriores"
               title="Conversaciones anteriores"
@@ -854,7 +1067,19 @@ export function AgentChat({
                     <SparkGlyph color={effAccent} /> Sugerencia
                   </div>
                 )}
-                <MessageContent content={m.content} />
+                <MessageContent
+                  content={m.content}
+                  role={m.role}
+                  accent={effAccent}
+                  // Solo el último mensaje puede ofrecer botones, y solo si
+                  // no hay una respuesta en curso — un mensaje antiguo no
+                  // debe poder "reactivarse" con un click tardío.
+                  onQuickReply={
+                    i === messages.length - 1 && !busy
+                      ? (texto) => enviarTexto(texto, null)
+                      : undefined
+                  }
+                />
               </div>
             ))}
             <div ref={endRef} />
@@ -1025,15 +1250,56 @@ export function AgentChat({
           </span>
         )}
       </div>
+
+      {panelPropio && (
+        <SettingsPanel endpoint={endpoint} accent={effAccent} onClose={() => setPanelPropio(false)} />
+      )}
     </div>
   );
 }
 
 /* ---------- render de contenido (texto o texto+imagen) ---------- */
 
-function MessageContent({ content }: { content: string | ContentPart[] }) {
+function MessageContent({
+  content,
+  role,
+  accent,
+  onQuickReply,
+}: {
+  content: string | ContentPart[];
+  role: Role;
+  /** Color de los botones de sugerencia. Solo hace falta si `onQuickReply` está. */
+  accent?: string;
+  /** Presente = este es el último mensaje y se puede responder con un click.
+   *  undefined = no se ofrecen botones (mensajes antiguos, o mientras responde). */
+  onQuickReply?: (texto: string) => void;
+}) {
   if (typeof content === "string") {
-    return content ? <>{content}</> : <TypingDots />;
+    if (!content) return <TypingDots />;
+    // El texto del usuario se muestra literal, siempre: no tiene sentido
+    // interpretarle Markdown a lo que él mismo escribió.
+    if (role !== "assistant") return <>{content}</>;
+
+    const { texto, opciones } = separarSugerencias(content);
+    return (
+      <>
+        {bloques(texto, "m")}
+        {onQuickReply && opciones.length > 0 && (
+          <div style={S.quickReplies}>
+            {opciones.map((op, idx) => (
+              <button
+                key={idx}
+                type="button"
+                style={{ ...S.quickReplyBtn, color: accent }}
+                onClick={() => onQuickReply(op)}
+              >
+                {op}
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    );
   }
   const text = content.find((p) => p.type === "text") as
     | { type: "text"; text: string }
@@ -1049,6 +1315,287 @@ function MessageContent({ content }: { content: string | ContentPart[] }) {
       )}
       {text?.text}
     </>
+  );
+}
+
+/* ==========================================================================
+   Panel de configuración incorporado
+
+   Se usa cuando el engranaje está encendido (`showSettings`) pero la app
+   anfitriona NO dio su propio `onOpenSettings` — es la vía de "cero código":
+   instalas el widget, apuntas `endpoint` a una ruta montada con
+   `createAgentRoutes()` (paquete `bivoo-agent-widget/server`), y ya hay
+   panel de Conexión y de Herramientas, sin construir ni un formulario.
+
+   Si la app SÍ da `onOpenSettings`, este componente ni se monta — la app
+   tiene entonces control total (su propio look, sus propios pasos extra de
+   verificación, etc.). Las dos vías conviven a propósito: una es "ya
+   funciona", la otra es "a mi manera".
+
+   Habla con `${endpoint}/config`, `/test-connection` y `/sync-tools` — los
+   mismos sub-caminos que ya monta `createAgentRoutes()` bajo el mismo
+   `endpoint` que usa el chat. Si el host no usa ese paquete de servidor,
+   estas llamadas simplemente devuelven 404 y el panel lo dice con claridad
+   en vez de fallar en silencio.
+   ========================================================================== */
+
+type ConexionMostrada = {
+  enabled: boolean;
+  gatewayUrl: string;
+  appToken: string;
+  hasAppToken: boolean;
+  hasToolSecret: boolean;
+};
+
+function SettingsPanel({
+  endpoint,
+  accent,
+  onClose,
+}: {
+  endpoint: string;
+  accent: string;
+  onClose: () => void;
+}) {
+  const [cargando, setCargando] = useState(true);
+  const [noDisponible, setNoDisponible] = useState(false);
+  const [gatewayUrl, setGatewayUrl] = useState("");
+  const [appToken, setAppToken] = useState("");
+  // Sin `setEnabled`: se MUESTRA, no se edita desde aquí. Editable solo
+  // fuera del widget (ver el aviso donde se pinta más abajo) — si este
+  // panel pudiera apagar al agente, se escondería a sí mismo con él.
+  const [enabled, setEnabled_] = useState(true);
+  const [hasAppToken, setHasAppToken] = useState(false);
+
+  const [probando, setProbando] = useState(false);
+  const [resultadoPrueba, setResultadoPrueba] = useState<{ ok: boolean; detalle: string } | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [msgGuardar, setMsgGuardar] = useState("");
+
+  const [specUrl, setSpecUrl] = useState("");
+  const [sincronizando, setSincronizando] = useState(false);
+  const [resultadoSync, setResultadoSync] = useState<{ ok: boolean; detalle: string } | null>(null);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    try {
+      const r = await fetch(`${endpoint}/config`);
+      if (r.status === 404) {
+        setNoDisponible(true);
+        return;
+      }
+      if (!r.ok) return; // 401/501: sin permiso o sin requireAdmin — se ve en resultadoPrueba al intentar algo
+      const d = await r.json();
+      const c: ConexionMostrada | null = d?.conexion ?? null;
+      if (c) {
+        setGatewayUrl(c.gatewayUrl ?? "");
+        setEnabled_(c.enabled ?? true);
+        setHasAppToken(Boolean(c.hasAppToken));
+      }
+    } catch {
+      setNoDisponible(true);
+    } finally {
+      setCargando(false);
+    }
+  }, [endpoint]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  async function probar() {
+    setProbando(true);
+    setResultadoPrueba(null);
+    try {
+      const r = await fetch(`${endpoint}/test-connection`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gatewayUrl, appToken: appToken || undefined }),
+      });
+      setResultadoPrueba(await r.json());
+    } catch {
+      setResultadoPrueba({ ok: false, detalle: "No se pudo conectar" });
+    } finally {
+      setProbando(false);
+    }
+  }
+
+  async function guardarConexion(e: React.FormEvent) {
+    e.preventDefault();
+    setGuardando(true);
+    setMsgGuardar("");
+    try {
+      // Sin `enabled`: apagarlo desde aquí escondería el propio panel que lo
+      // reactivaría. Para eso está la app anfitriona (fuera del widget), o
+      // el propio panel del gateway.
+      const r = await fetch(`${endpoint}/config`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gatewayUrl, appToken: appToken || undefined }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setMsgGuardar(d?.detalle || "No se pudo guardar");
+        return;
+      }
+      setAppToken(""); // el campo vuelve a quedar vacío: lo guardado ya no hace falta reescribirlo
+      setMsgGuardar("Guardado.");
+      cargar();
+    } catch {
+      setMsgGuardar("No se pudo conectar");
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function sincronizar(e: React.FormEvent) {
+    e.preventDefault();
+    setSincronizando(true);
+    setResultadoSync(null);
+    try {
+      const r = await fetch(`${endpoint}/sync-tools`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ specUrl }),
+      });
+      setResultadoSync(await r.json());
+    } catch {
+      setResultadoSync({ ok: false, detalle: "No se pudo conectar" });
+    } finally {
+      setSincronizando(false);
+    }
+  }
+
+  return (
+    <div style={S.settingsBackdrop} onClick={onClose}>
+      <div style={S.settingsCard} onClick={(e) => e.stopPropagation()}>
+        <div style={S.settingsHead}>
+          <h3 style={S.settingsTitle}>Configuración del agente</h3>
+          <button
+            type="button"
+            aria-label="Cerrar"
+            onClick={onClose}
+            style={{ background: "transparent", border: "none", padding: 4, cursor: "pointer" }}
+          >
+            <CloseGlyph color="#8b8fa3" />
+          </button>
+        </div>
+
+        {cargando ? (
+          <TypingDots />
+        ) : noDisponible ? (
+          <p style={S.settingsHint}>
+            Este widget no encontró <code>{endpoint}/config</code>. Si tu servidor no usa{" "}
+            <code>bivoo-agent-widget/server</code>, este panel no tiene con qué hablar — usa{" "}
+            <code>onOpenSettings</code> para mostrar tu propia interfaz en su lugar.
+          </p>
+        ) : (
+          <>
+            <form onSubmit={guardarConexion} style={S.settingsSection}>
+              <h4 style={S.settingsSectionTitle}>Conexión</h4>
+
+              <div style={S.settingsField}>
+                <label style={S.settingsLabel}>URL del gateway</label>
+                <input
+                  style={S.settingsInput}
+                  value={gatewayUrl}
+                  onChange={(e) => setGatewayUrl(e.target.value)}
+                  placeholder="https://agente.tu-dominio.com"
+                />
+              </div>
+
+              <div style={S.settingsField}>
+                <label style={S.settingsLabel}>App Token</label>
+                <input
+                  style={S.settingsInput}
+                  type="password"
+                  value={appToken}
+                  onChange={(e) => setAppToken(e.target.value)}
+                  placeholder={hasAppToken ? "•••••••••••••••• (sin cambios)" : "app_..."}
+                  autoComplete="off"
+                />
+                <p style={S.settingsHint}>
+                  {hasAppToken
+                    ? "Ya hay uno guardado. Déjalo en blanco para conservarlo."
+                    : "Lo consigues en tu panel del gateway → el agente → Desarrollo → appToken."}
+                </p>
+              </div>
+
+              {/* Se muestra, no se edita: encender/apagar el agente desde
+                  ESTE panel escondería el propio panel junto con él. Se
+                  cambia desde fuera del widget — la app anfitriona o el
+                  panel del gateway. */}
+              <div style={{ ...S.settingsRow, marginBottom: 12, justifyContent: "space-between" }}>
+                <span style={{ fontSize: 12.5, color: "#4b4f63" }}>
+                  {enabled ? "🟢 Agente activo" : "⚪ Agente apagado"}
+                </span>
+                <span style={{ fontSize: 11.5, color: "#8b8fa3" }}>Se cambia fuera de aquí</span>
+              </div>
+
+              <div style={S.settingsRow}>
+                <button
+                  type="button"
+                  onClick={probar}
+                  disabled={probando || !gatewayUrl}
+                  style={{ ...S.settingsBtnGhost, opacity: probando || !gatewayUrl ? 0.6 : 1 }}
+                >
+                  {probando ? "Probando…" : "Probar conexión"}
+                </button>
+                <button
+                  type="submit"
+                  disabled={guardando || !gatewayUrl}
+                  style={{ ...S.settingsBtn, background: accent, opacity: guardando ? 0.7 : 1 }}
+                >
+                  {guardando ? "Guardando…" : "Guardar"}
+                </button>
+              </div>
+
+              {resultadoPrueba && (
+                <div style={resultadoPrueba.ok ? S.settingsResultOk : S.settingsResultErr}>
+                  {resultadoPrueba.detalle}
+                </div>
+              )}
+              {msgGuardar && (
+                <p style={S.settingsHint}>{msgGuardar}</p>
+              )}
+            </form>
+
+            {hasAppToken && (
+              <form onSubmit={sincronizar} style={S.settingsSection}>
+                <h4 style={S.settingsSectionTitle}>Herramientas</h4>
+                <div style={S.settingsField}>
+                  <label style={S.settingsLabel}>URL de tu Swagger/OpenAPI (JSON)</label>
+                  <input
+                    style={S.settingsInput}
+                    value={specUrl}
+                    onChange={(e) => setSpecUrl(e.target.value)}
+                    placeholder="https://tu-dominio.com/api/openapi"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={sincronizando || !specUrl}
+                  style={{ ...S.settingsBtn, background: accent, opacity: sincronizando ? 0.7 : 1 }}
+                >
+                  {sincronizando ? "Sincronizando…" : "Sincronizar"}
+                </button>
+                {resultadoSync && (
+                  <div style={resultadoSync.ok ? S.settingsResultOk : S.settingsResultErr}>
+                    {resultadoSync.detalle}
+                    {resultadoSync.ok && (
+                      <>
+                        <br />
+                        Recién importadas quedan desactivadas salvo que sean de solo lectura — actívalas desde el
+                        panel del gateway.
+                      </>
+                    )}
+                  </div>
+                )}
+              </form>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -1111,6 +1658,22 @@ function SendGlyph({ color = "#fff" }: { color?: string }) {
         d="M5.5 11.5 12 5l6.5 6.5"
         stroke={color}
         strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Engranaje de configuración — visible solo si la app anfitriona lo decide. */
+function GearGlyph({ color = "#4b4f63" }: { color?: string }) {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="3" stroke={color} strokeWidth="2" />
+      <path
+        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+        stroke={color}
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -1910,6 +2473,155 @@ const S: Record<string, React.CSSProperties> = {
     maxWidth: "100%",
     borderRadius: 10,
     marginBottom: 6,
+  },
+  mdList: {
+    margin: "4px 0",
+    paddingLeft: 20,
+  },
+  mdCode: {
+    background: "rgba(0,0,0,0.06)",
+    borderRadius: 4,
+    padding: "1px 5px",
+    fontSize: "0.92em",
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+  },
+  mdLink: {
+    color: "inherit",
+    textDecoration: "underline",
+    textUnderlineOffset: 2,
+  },
+  // --- sugerencias rápidas (%% opción | opción) ---
+  quickReplies: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 8,
+  },
+  quickReplyBtn: {
+    padding: "6px 12px",
+    borderRadius: 999,
+    border: "1.5px solid currentColor",
+    background: "transparent",
+    fontSize: 12.5,
+    fontWeight: 600,
+    cursor: "pointer",
+    lineHeight: 1.3,
+  },
+  // --- panel de configuración incorporado (gear sin onOpenSettings) ---
+  settingsBackdrop: {
+    position: "fixed",
+    inset: 0,
+    background: "rgba(20, 20, 40, 0.4)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 2147483000, // por encima de casi cualquier cosa de la página anfitriona
+    padding: 16,
+  },
+  settingsCard: {
+    width: 400,
+    maxWidth: "100%",
+    maxHeight: "88vh",
+    overflowY: "auto",
+    background: "#fff",
+    borderRadius: 18,
+    boxShadow: "0 24px 60px rgba(20, 20, 50, 0.28)",
+    padding: 22,
+  },
+  settingsHead: {
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: 16,
+  },
+  settingsTitle: {
+    fontSize: 16,
+    fontWeight: 750,
+    color: "#1b1c28",
+    margin: 0,
+  },
+  settingsSection: {
+    marginBottom: 18,
+  },
+  settingsSectionTitle: {
+    fontSize: 11,
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.05em",
+    color: "#8b8fa3",
+    margin: "0 0 10px",
+  },
+  settingsLabel: {
+    display: "block",
+    fontSize: 12.5,
+    fontWeight: 600,
+    color: "#4b4f63",
+    marginBottom: 5,
+  },
+  settingsField: {
+    marginBottom: 12,
+  },
+  settingsInput: {
+    width: "100%",
+    padding: "9px 11px",
+    borderRadius: 10,
+    border: "1px solid #e2e3ee",
+    fontSize: 13.5,
+    fontFamily: "inherit",
+    color: "#1b1c28",
+    background: "#fbfbfd",
+    boxSizing: "border-box",
+  },
+  settingsHint: {
+    fontSize: 11.5,
+    color: "#8b8fa3",
+    margin: "5px 0 0",
+    lineHeight: 1.5,
+  },
+  settingsRow: {
+    display: "flex",
+    gap: 8,
+    alignItems: "center",
+  },
+  settingsBtn: {
+    padding: "9px 14px",
+    borderRadius: 10,
+    border: "none",
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: 650,
+    cursor: "pointer",
+  },
+  settingsBtnGhost: {
+    padding: "9px 14px",
+    borderRadius: 10,
+    border: "1px solid #e2e3ee",
+    background: "#fff",
+    color: "#4b4f63",
+    fontSize: 13,
+    fontWeight: 650,
+    cursor: "pointer",
+  },
+  settingsResultOk: {
+    marginTop: 10,
+    padding: "8px 11px",
+    borderRadius: 10,
+    background: "#ecfdf5",
+    border: "1px solid #a7f3d0",
+    color: "#047857",
+    fontSize: 12.5,
+    lineHeight: 1.5,
+  },
+  settingsResultErr: {
+    marginTop: 10,
+    padding: "8px 11px",
+    borderRadius: 10,
+    background: "#fef2f2",
+    border: "1px solid #fecaca",
+    color: "#b91c1c",
+    fontSize: 12.5,
+    lineHeight: 1.5,
   },
   suggestionBubble: {
     borderStyle: "dashed",

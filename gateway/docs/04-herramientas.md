@@ -288,6 +288,19 @@ El gateway envía ese secreto en la cabecera `x-tool-secret` en cada llamada.
 
 ---
 
+## ¿Muchos endpoints? No los declares uno por uno
+
+Si tu app tiene diez, veinte o cien endpoints que quieres ofrecerle al
+agente, declararlos aquí a mano deja de ser práctico. El gateway puede leer
+el documento OpenAPI/Swagger de tu propia app y dejarte **elegir** cuáles
+activar, sin escribir el nombre, la descripción ni el schema de cada uno.
+
+👉 **[14. Generar el OpenAPI de tu app](14-generar-openapi.md)** — guía
+completa, con el porqué de cada decisión (qué exponer, qué no, la trampa
+más común al configurarlo).
+
+---
+
 ## Siguiente paso
 
 👉 **[5. Proactividad](05-proactividad.md)** — que recomiende sin que pregunten

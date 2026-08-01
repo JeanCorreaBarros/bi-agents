@@ -49,6 +49,12 @@ export type EntradaChat = {
   userKey?: string;
   /** Identidad y permisos verificados por el servidor de la app (roles). */
   usuario?: UsuarioVerificado;
+  /**
+   * Instrucciones extra que la app host añade a ESTA petición (cabecera
+   * `x-app-instructions`, puesta por su servidor). Se suman al final del
+   * prompt del agente, sin reemplazarlo — ver buildSystem.
+   */
+  instruccionesApp?: string;
   /** Conversación que se continúa (F8). */
   conversationId?: string | null;
   /** Identificador para seguir la petición por los logs. */
@@ -159,7 +165,7 @@ export async function ejecutarChat(e: EntradaChat): Promise<SalidaChat> {
   }
 
   const tools = { ...restTools, ...mcp.tools };
-  const system = buildSystem(app, context, e.usuario);
+  const system = buildSystem(app, context, e.usuario, e.instruccionesApp);
 
   /** Un intento contra un proveedor concreto. */
   const intento = (provider: string, model: string, key: string): Intento => ({

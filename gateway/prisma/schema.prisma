@@ -102,6 +102,7 @@ model App {
   apiKeys      AppApiKey[]
   tools        AppTool[]
   mcpServers   AppMcpServer[]
+  apisImportadas ApiImportada[]
   conversations Conversation[]
   apiConsumers  ApiConsumer[]
   usageLogs    UsageLog[]
@@ -279,6 +280,44 @@ model AppTool {
   /// traerlo en x-user-scopes (o tener "*"). Vacío = disponible para todos.
   requiredScope String?
   createdAt   DateTime @default(now())
+
+  /// GET | POST | PUT | PATCH | DELETE. Por defecto POST, para que las
+  /// herramientas creadas a mano antes de esto sigan llamándose EXACTAMENTE
+  /// igual: POST con el cuerpo `{ args: {...} }` (ver src/lib/tools.ts). Solo
+  /// las herramientas importadas de un Swagger traen otro método.
+  method      String   @default("POST")
+
+  /// Si viene de importar un Swagger, de cuál. Null = herramienta creada a
+  /// mano, que sigue funcionando exactamente como siempre.
+  apiImportadaId String?
+  apiImportada   ApiImportada? @relation(fields: [apiImportadaId], references: [id], onDelete: Cascade)
+
+  @@unique([appId, name])
+}
+
+/// Un Swagger/OpenAPI importado. Agrupa las herramientas que salieron de ahí
+/// para poder reimportar, cambiar su autenticación o su candado de una vez,
+/// en lugar de endpoint por endpoint.
+model ApiImportada {
+  id        String   @id @default(cuid())
+  appId     String
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  /// Para reconocerla en el panel: "CRM interno", "API de pedidos"…
+  name      String
+  /// Con lo que se arma la URL de cada endpoint (el spec solo trae la ruta).
+  baseUrl   String
+  /// De dónde se leyó, para poder reimportar sin volver a escribirla.
+  specUrl   String?
+  /// Cabecera de autenticación CIFRADA, formato "Nombre: valor" (igual que
+  /// AppMcpServer.authCipher). Null = la API no pide autenticación.
+  authCipher String?
+  /// Candado: si está encendido, se ignora cualquier herramienta de este
+  /// grupo cuyo método no sea GET, aunque esté marcada como activa. Protege
+  /// de activar sin querer un DELETE o un PUT.
+  soloLectura Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tools     AppTool[]
 
   @@unique([appId, name])
 }

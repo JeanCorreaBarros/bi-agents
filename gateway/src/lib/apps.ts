@@ -5,16 +5,38 @@
  * proveedor se guarda cifrada y se descifra solo aquí, en el servidor.
  */
 
-import type { App, AppApiKey, AppTool, AppMcpServer } from "@prisma/client";
+import type { App, AppApiKey, AppTool, AppMcpServer, ApiImportada } from "@prisma/client";
 import { prisma } from "./db";
 import { decrypt } from "./crypto";
 
 export type Provider = "openai" | "anthropic";
+
+/**
+ * Una herramienta, con el grupo de importación del que viene (si viene de
+ * uno). `buildTools` lo necesita para el candado de solo-lectura y para la
+ * autenticación de la API externa — un dato del grupo, no de la fila.
+ */
+export type ToolConApiImportada = AppTool & {
+  // Opcional (no solo nullable): los scripts de prueba existentes crean
+  // `AppTool` sueltos con `prisma.appTool.create` y los pasan a `buildTools`
+  // sin este join. Si fuera obligatorio, esas pruebas tendrían que simular
+  // el include entero solo para pasar el tipo — de más para algo que
+  // `buildTools` ya trata igual que `null`.
+  apiImportada?: Pick<ApiImportada, "authCipher" | "soloLectura"> | null;
+};
+
 export type AppWithKeys = App & {
   apiKeys: AppApiKey[];
-  tools: AppTool[];
+  tools: ToolConApiImportada[];
   mcpServers: AppMcpServer[];
 };
+
+/** Incluye siempre lo mismo para `tools`, en los dos sitios que cargan la app. */
+const INCLUDE_TOOLS = {
+  include: {
+    apiImportada: { select: { authCipher: true, soloLectura: true } },
+  },
+} as const;
 
 /** Resuelve una app activa por su appToken. */
 export async function getAppByToken(
@@ -23,7 +45,7 @@ export async function getAppByToken(
   if (!token) return null;
   return prisma.app.findFirst({
     where: { appToken: token, active: true },
-    include: { apiKeys: true, tools: true, mcpServers: true },
+    include: { apiKeys: true, tools: INCLUDE_TOOLS, mcpServers: true },
   });
 }
 
@@ -50,7 +72,7 @@ export async function getAppBySlug(
   if (!slug) return null;
   return prisma.app.findFirst({
     where: { slug, active: true },
-    include: { apiKeys: true, tools: true, mcpServers: true },
+    include: { apiKeys: true, tools: INCLUDE_TOOLS, mcpServers: true },
   });
 }
 
@@ -96,11 +118,23 @@ export function buildSystem(
   app: AppWithKeys,
   context: unknown,
   usuario?: UsuarioVerificado,
+  /**
+   * Capacidades que la app host enciende para ESTA petición (cabecera
+   * `x-app-instructions`). Va después del prompt del agente y antes del
+   * contexto del navegador: es confiable —lo pone el servidor de la app,
+   * junto al appToken— pero es un AÑADIDO, nunca reemplaza el prompt
+   * configurado en el panel.
+   */
+  instruccionesApp?: string,
 ): string {
   const partes = [app.systemPrompt];
 
   const estilo = ESTILOS[app.responseStyle];
   if (estilo) partes.push(`[Cómo responder]\n${estilo}`);
+
+  if (instruccionesApp?.trim()) {
+    partes.push(`[Capacidades que la app tiene activas ahora]\n${instruccionesApp.trim()}`);
+  }
 
   // Va ANTES del contexto del cliente: si chocan, el modelo ya leyó la verdad.
   if (usuario && (usuario.info || usuario.scopes.length > 0)) {

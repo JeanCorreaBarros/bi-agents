@@ -98,6 +98,10 @@ export async function GET(req: NextRequest) {
         schema: t.schema,
         enabled: t.enabled,
         requiredScope: t.requiredScope,
+        method: t.method,
+        // Si viene de una API importada, y de cuál — para agrupar en el
+        // panel y para que "Añadir herramienta" no la deje editar a mano.
+        apiImportadaId: t.apiImportadaId,
       })),
       mcpServers: a.mcpServers.map((s) => ({
         name: s.name,

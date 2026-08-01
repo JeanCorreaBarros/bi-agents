@@ -29,7 +29,7 @@ export const SECCIONES: Seccion[] = [
     id: "capacidades",
     titulo: "Capacidades",
     descripcion: "Qué sabe hacer y con qué herramientas cuenta.",
-    paneles: ["capacidades", "herramientas", "mcp", "proactividad"],
+    paneles: ["capacidades", "herramientas", "api-importada", "mcp", "proactividad"],
   },
   {
     id: "conexiones",

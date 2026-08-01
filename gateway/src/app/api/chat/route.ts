@@ -61,6 +61,29 @@ function usuarioDe(req: Request) {
 }
 
 /**
+ * Instrucciones que la app host añade al prompt de esta petición.
+ *
+ * Igual que `x-user-scopes` y `x-user-info`: la pone el SERVIDOR de la app
+ * (junto al appToken), nunca el navegador. Sirve para capacidades que la app
+ * enciende y apaga sola —"puedes llevar al usuario a estas pantallas"— sin
+ * que alguien tenga que ir a pegar texto a mano en el systemPrompt de aquí y
+ * acordarse de quitarlo cuando apague la capacidad.
+ *
+ * Se acota en tamaño: es un añadido, no una vía para reemplazar el prompt
+ * del agente por otro. El prompt que manda sigue siendo el configurado en
+ * este panel — esto se suma al final, después de él.
+ */
+const instruccionesDe = (req: Request) => {
+  const crudo = req.headers.get("x-app-instructions");
+  if (!crudo) return undefined;
+  try {
+    return decodeURIComponent(crudo).slice(0, 4000).trim() || undefined;
+  } catch {
+    return undefined; // cabecera malformada: se ignora, no rompe el chat
+  }
+}
+
+/**
  * Respuesta cuando no se resuelve la app. Distingue "token mal" de "el admin
  * apagó este agente", que si no se confunden y cuesta dar con el problema.
  */
@@ -209,6 +232,7 @@ export async function POST(req: Request) {
     context,
     userKey,
     usuario: usuarioDe(req),
+    instruccionesApp: instruccionesDe(req),
     conversationId,
     traza,
   });
