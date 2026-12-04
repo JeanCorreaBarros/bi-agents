@@ -35,8 +35,8 @@ export async function PATCH(
   if (typeof b.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(b.accentColor)) {
     data.accentColor = b.accentColor;
   }
-  if (b.persona === null || b.persona === "") data.persona = null;
-  else if (esRostro(b.persona)) data.persona = b.persona;
+  // Todo agente tiene rostro: solo se acepta uno del elenco, nunca quitarlo.
+  if (esRostro(b.persona)) data.persona = b.persona;
   if (typeof b.rol === "string") data.rol = b.rol.trim().slice(0, 60) || null;
   if (typeof b.allowImages === "boolean") data.allowImages = b.allowImages;
   if (typeof b.allowVoice === "boolean") data.allowVoice = b.allowVoice;

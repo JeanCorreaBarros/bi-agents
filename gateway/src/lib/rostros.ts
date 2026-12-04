@@ -1,7 +1,7 @@
 /**
- * Rostros de agente: las personas del elenco de Bi-Agents que se pueden
- * asignar a un agente para que el widget y la app de escritorio lo muestren
- * de cuerpo entero (en vez del orbe). Las fotos viven en public/agentes.
+ * Rostros de agente: las personas del elenco de Bi-Agents. Todo agente tiene
+ * uno (ya no hay orbe): el panel, el widget y la app de escritorio lo
+ * muestran de cuerpo entero. Las fotos viven en public/agentes.
  */
 
 export const ROSTROS = [
@@ -16,6 +16,22 @@ export type RostroId = (typeof ROSTROS)[number]["id"];
 
 export function esRostro(v: unknown): v is RostroId {
   return typeof v === "string" && ROSTROS.some((r) => r.id === v);
+}
+
+/** Rostro que se usa si un agente no tiene uno válido guardado. */
+export const ROSTRO_POR_DEFECTO: RostroId = "valeria";
+
+/** El rostro del agente, o el de por defecto: nunca se queda sin cara. */
+export function rostroDe(persona: string | null | undefined): RostroId {
+  return esRostro(persona) ? persona : ROSTRO_POR_DEFECTO;
+}
+
+/**
+ * Rostro para un agente nuevo: el primero que todavía no usa ningún agente
+ * de la empresa, para que un equipo no nazca con caras repetidas.
+ */
+export function rostroLibre(usados: (string | null)[]): RostroId {
+  return ROSTROS.find((r) => !usados.includes(r.id))?.id ?? ROSTRO_POR_DEFECTO;
 }
 
 /** Ruta de la foto dentro del gateway. */
@@ -34,7 +50,7 @@ export function urlPublica(req: Request): string {
   return new URL(req.url).origin;
 }
 
-/** URL absoluta de la foto del agente, o null si no tiene rostro. */
-export function fotoDeAgente(persona: string | null | undefined, base: string): string | null {
-  return esRostro(persona) ? `${base}${rutaFoto(persona)}` : null;
+/** URL absoluta de la foto del agente (siempre tiene una). */
+export function fotoDeAgente(persona: string | null | undefined, base: string): string {
+  return `${base}${rutaFoto(rostroDe(persona))}`;
 }

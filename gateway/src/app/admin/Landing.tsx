@@ -189,23 +189,107 @@ const SEGURIDAD = [
 
 /* ---------- Conversación animada del widget (sección equipo) ---------- */
 
-const PREGUNTA = "¿Cómo vamos en ventas y qué clientes debo llamar?";
-/** El compañero al que la protagonista le pide ayuda en la demo. */
-const AYUDANTE = CON_FOTO[1];
+type Persona = (typeof CON_FOTO)[number];
+const porId = (id: string) => CON_FOTO.find((p) => p.id === id) as Persona;
 
 /**
- * Fases de la demo, con lo que dura cada una (ms):
- * 0 saludo · 1 el usuario teclea · 2 envía · 3 la agente escribe ·
- * 4 le pide datos al compañero · 5 los recibe · 6 escribe la respuesta ·
- * 7 responde · 8 sugerencias (pausa larga) · 9 todo se desvanece y vuelve a empezar.
+ * Escenas de la demo: en cada vuelta habla un agente distinto, que consulta a
+ * otros dos antes de responder. Así se ve a todo el equipo trabajando junto.
  */
-const DURACION_FASES = [1100, 1900, 800, 1100, 1700, 700, 1300, 900, 4200, 600];
+const ESCENAS = [
+  {
+    prota: "valeria",
+    cargo: "Auxiliar contable",
+    pregunta: "¿Cómo vamos en ventas y a quién debo cobrar?",
+    consultas: [
+      { id: "gael", que: "las ventas del mes" },
+      { id: "camila", que: "la cartera vencida" },
+    ],
+    respuesta: (
+      <>
+        Vamos <b>+12%</b> este mes. Camila tiene 3 facturas vencidas: Café del Puerto, Textiles Rivera y Andina.
+      </>
+    ),
+    chips: ["Envíales un recordatorio", "Exportar a Excel"],
+  },
+  {
+    prota: "gael",
+    cargo: "Asesor comercial",
+    pregunta: "¿Puedo prometer el pedido de Café del Puerto para mañana?",
+    consultas: [
+      { id: "shawn", que: "el stock en bodega" },
+      { id: "sofia", que: "las rutas de despacho" },
+    ],
+    respuesta: (
+      <>
+        Sí: hay <b>150</b> unidades en bodega y Sofía tiene cupo en la ruta de mañana a las 9 a.&nbsp;m.
+      </>
+    ),
+    chips: ["Confirmar pedido", "Avisar al cliente"],
+  },
+  {
+    prota: "sofia",
+    cargo: "Coordinadora de logística",
+    pregunta: "¿Qué despachos salen hoy y cuáles ya están pagados?",
+    consultas: [
+      { id: "shawn", que: "los pedidos listos" },
+      { id: "valeria", que: "los pagos recibidos" },
+    ],
+    respuesta: (
+      <>
+        Salen <b>8</b> despachos: 6 ya están pagados y 2 esperan la confirmación de Valeria.
+      </>
+    ),
+    chips: ["Ver la ruta", "Imprimir guías"],
+  },
+  {
+    prota: "shawn",
+    cargo: "Jefe de inventario",
+    pregunta: "¿Qué productos debo reponer esta semana?",
+    consultas: [
+      { id: "gael", que: "las ventas por producto" },
+      { id: "sofia", que: "los pedidos en camino" },
+    ],
+    respuesta: (
+      <>
+        Repón <b>4</b> productos. El café molido se agota en 5 días al ritmo de ventas que ve Gael.
+      </>
+    ),
+    chips: ["Crear orden de compra", "Exportar a Excel"],
+  },
+  {
+    prota: "camila",
+    cargo: "Gestora de cobranza",
+    pregunta: "¿A quién llamo hoy por pagos pendientes?",
+    consultas: [
+      { id: "valeria", que: "las facturas vencidas" },
+      { id: "gael", que: "el historial del cliente" },
+    ],
+    respuesta: (
+      <>
+        Empieza por <b>Textiles Rivera</b>: debe $3,2&nbsp;M y, según Gael, paga en cuanto se le recuerda.
+      </>
+    ),
+    chips: ["Llámalos por mí", "Enviar correo"],
+  },
+].filter((e) => porId(e.prota) && e.consultas.every((c) => porId(c.id)));
+
+/**
+ * Fases de cada escena, con lo que dura cada una (ms):
+ * 0 saludo · 1 el usuario teclea · 2 envía · 3 el agente escribe ·
+ * 4 consulta al primer compañero · 5 al segundo · 6 escribe la respuesta ·
+ * 7 responde · 8 sugerencias (pausa larga) · 9 se desvanece y pasa a la siguiente escena.
+ */
+const DURACION_FASES = [1000, 1900, 700, 900, 1700, 1700, 1000, 900, 3800, 600];
 const FASE_FINAL = 8;
 const FASE_SALIDA = 9;
+/** Fase en la que se consulta a cada compañero (por su posición). */
+const FASE_CONSULTA = [4, 5];
 
 /** Avanza las fases en bucle solo mientras la escena está en pantalla. */
 function useConversacion() {
   const [fase, setFase] = useState(FASE_FINAL);
+  const [escena, setEscena] = useState(0);
   const [visible, setVisible] = useState(false);
   const [nodo, setNodo] = useState<HTMLElement | null>(null);
 
@@ -225,13 +309,54 @@ function useConversacion() {
 
   useEffect(() => {
     if (!visible) return;
-    const t = setTimeout(() => setFase((f) => (f + 1) % DURACION_FASES.length), DURACION_FASES[fase]);
+    const t = setTimeout(() => {
+      if (fase === FASE_SALIDA) setEscena((e) => (e + 1) % ESCENAS.length);
+      setFase((f) => (f + 1) % DURACION_FASES.length);
+    }, DURACION_FASES[fase]);
     return () => clearTimeout(t);
   }, [fase, visible]);
 
-  /** Quién "trabaja" en cada fase, para iluminarlo en "Tu equipo". */
-  const activo = fase === 4 ? AYUDANTE?.id : [3, 5, 6, 7].includes(fase) ? PROTA.id : undefined;
-  return { fase, activo, ref: setNodo };
+  const e = ESCENAS[escena];
+  /** A quién consulta en este momento (si está consultando). */
+  const consultado = e.consultas[FASE_CONSULTA.indexOf(fase)]?.id;
+  /** El protagonista "trabaja" mientras escribe, consulta y responde. */
+  const trabajando = fase >= 3 && fase <= 7;
+  return { fase, escena: e, consultado, trabajando, ref: setNodo };
+}
+
+/** Acciones de la barra lateral, como en la app de escritorio. */
+const RIEL = [
+  { id: "ajustes", t: "Ajustes", i: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></> },
+  { id: "carpeta", t: "Carpeta de trabajo", i: <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /> },
+  { id: "nueva", t: "Nueva conversación", i: <><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" /></> },
+  { id: "equipo", t: "Consultas al equipo", i: Icono.users },
+  { id: "historial", t: "Historial", i: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> },
+  { id: "copiar", t: "Copiar respuesta", i: <><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></> },
+  { id: "clave", t: "Vinculación", i: Icono.key, salir: true },
+  { id: "salir", t: "Salir", i: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></>, salir: true },
+];
+
+/**
+ * Arco sobre "Tu equipo" entre quien pregunta y quien responde, con un punto
+ * de luz que viaja de uno a otro. Las posiciones salen de la fila (todos
+ * miden lo mismo y se reparten el ancho).
+ */
+function ArcoConsulta({ desde, hasta }: { desde: number; hasta: number }) {
+  if (desde < 0 || hasta < 0) return null;
+  const izq = Math.min(desde, hasta);
+  const der = Math.max(desde, hasta);
+  const centro = (i: number) => `calc(26px + ${i} * (100% - 52px) / (var(--total) - 1))`;
+  return (
+    <span
+      className={`lp-equipo-arco ${hasta < desde ? "al-reves" : ""}`}
+      style={{ left: centro(izq), width: `calc(${centro(der)} - ${centro(izq)})` }}
+      aria-hidden
+    >
+      <svg viewBox="0 0 100 24" preserveAspectRatio="none">
+        <path d="M0 24 Q50 -8 100 24" />
+      </svg>
+    </span>
+  );
 }
 
 /** Burbuja de "escribiendo…" con tres puntos. */
@@ -248,7 +373,8 @@ function Escribiendo() {
 export function Landing({ acceso }: Props) {
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState(false);
-  const { fase, activo, ref: escenaWidget } = useConversacion();
+  const { fase, escena, consultado, trabajando, ref: escenaWidget } = useConversacion();
+  const hablante = porId(escena.prota);
 
   // Con la ventana de acceso abierta, la página de detrás no se mueve:
   // se bloquea el scroll (sin que el contenido salte por la barra) y Escape cierra.
@@ -529,19 +655,33 @@ export function Landing({ acceso }: Props) {
             </div>
             {/* Imagen del widget tal como lo ve un cliente, con el equipo debajo. */}
             <div className="lp-banda-img lp-wg-escena" ref={escenaWidget} aria-label="Vista del widget de chat de Bi-Agents">
-              <div className="lp-wg">
+              <div className="lp-wg" key={escena.prota}>
+                {/* El agente de cuerpo entero detrás, como en la app de escritorio. */}
+                <img className="lp-wg-foto" src={hablante.foto} alt="" aria-hidden />
+
+                {/* Barra de acciones, la misma de la app de escritorio. */}
+                <div className="lp-wg-riel" aria-hidden>
+                  {RIEL.map((r) => (
+                    <span
+                      key={r.id}
+                      className={`lp-wg-riel-b ${r.salir ? "rojo" : ""} ${r.id === "equipo" && consultado ? "activo" : ""}`}
+                      title={r.t}
+                    >
+                      <Ico d={r.i} size={15} />
+                    </span>
+                  ))}
+                </div>
+
                 <div className="lp-wg-cab">
-                  <span className="lp-wg-av" style={{ background: PROTA.color }}>
-                    <img src={PROTA.foto} alt="" />
+                  <span className="lp-wg-av" style={{ background: hablante.color }}>
+                    <img src={hablante.foto} alt="" />
                   </span>
                   <div className="lp-wg-tit">
-                    <strong>{PROTA.nombre} · Agente de Bi-Agents</strong>
-                    <small>
-                      <i aria-hidden /> En línea
-                    </small>
+                    <strong>{hablante.nombre}</strong>
+                    <small>{escena.cargo} · Agente IA</small>
                   </div>
-                  <span className="lp-wg-btn" aria-hidden>
-                    <Ico d={Icono.history} size={15} />
+                  <span className={`lp-wg-estado ${trabajando ? "ocupado" : ""}`}>
+                    <i aria-hidden /> {consultado ? "Consultando…" : trabajando ? "Pensando…" : "En línea"}
                   </span>
                   <span className="lp-wg-btn" aria-hidden>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -551,53 +691,56 @@ export function Landing({ acceso }: Props) {
                 </div>
 
                 <div className={`lp-wg-cuerpo ${fase === FASE_SALIDA ? "saliendo" : ""}`}>
-                  <div className="lp-wg-msg lp-wg-bot lp-wg-vivo visto">¡Hola! Soy {PROTA.nombre}. ¿En qué te ayudo hoy?</div>
-                  <div className={`lp-wg-msg lp-wg-yo lp-wg-vivo ${fase >= 2 ? "visto" : ""}`}>{PREGUNTA}</div>
+                  {fase < 4 && <div className="lp-wg-msg lp-wg-bot lp-wg-vivo visto">¡Hola! Soy {hablante.nombre}. ¿En qué te ayudo hoy?</div>}
+                  <div className={`lp-wg-msg lp-wg-yo lp-wg-vivo ${fase >= 2 ? "visto" : ""}`}>{escena.pregunta}</div>
 
-                  <div className="lp-wg-ranura">
-                    {fase === 3 && <Escribiendo />}
-                    <div className={`lp-wg-herr lp-wg-vivo ${fase >= 4 ? "visto" : ""} ${fase === 4 ? "buscando" : ""}`}>
-                      <span className="lp-wg-av lp-wg-av-xs" style={{ background: AYUDANTE?.color }}>
-                        <img src={AYUDANTE?.foto} alt="" />
-                      </span>
-                      {fase === 4 ? (
-                        <>
-                          Pidiendo los datos a <b>{AYUDANTE?.nombre}</b>
-                          <span className="lp-wg-giro" aria-hidden />
-                        </>
-                      ) : (
-                        <>
-                          Le pidió los datos a <b>{AYUDANTE?.nombre}</b>
-                          <Ico d={Icono.check} size={13} />
-                        </>
-                      )}
-                    </div>
-                  </div>
+                  {escena.consultas.map((c, n) => {
+                    const p = porId(c.id);
+                    const desde = FASE_CONSULTA[n];
+                    return (
+                      <div className="lp-wg-ranura" key={c.id}>
+                        {n === 0 && fase === 3 && <Escribiendo />}
+                        <div className={`lp-wg-herr lp-wg-vivo ${fase >= desde ? "visto" : ""} ${fase === desde ? "buscando" : ""}`}>
+                          <span className="lp-wg-av lp-wg-av-xs" style={{ background: p.color }}>
+                            <img src={p.foto} alt="" />
+                          </span>
+                          {fase === desde ? (
+                            <>
+                              Le pregunta a <b>{p.nombre}</b> {c.que}
+                              <span className="lp-wg-giro" aria-hidden />
+                            </>
+                          ) : (
+                            <>
+                              <b>{p.nombre}</b> le pasó {c.que}
+                              <Ico d={Icono.check} size={13} />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
 
                   <div className="lp-wg-ranura">
                     {fase === 6 && <Escribiendo />}
-                    <div className={`lp-wg-msg lp-wg-bot lp-wg-vivo ${fase >= 7 ? "visto" : ""}`}>
-                      Vamos <b>+12%</b> frente al mes pasado. {AYUDANTE?.nombre} detectó 3 clientes sin compras en 30 días:
-                      <ul>
-                        {["Distribuidora Andina", "Café del Puerto", "Textiles Rivera"].map((c, n) => (
-                          <li key={c} style={{ "--n": n } as React.CSSProperties}>
-                            {c}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <div className={`lp-wg-msg lp-wg-bot lp-wg-vivo ${fase >= 7 ? "visto" : ""}`}>{escena.respuesta}</div>
                   </div>
 
                   <div className={`lp-wg-chips lp-wg-vivo ${fase >= 8 ? "visto" : ""}`}>
-                    <span>Llámalos por mí</span>
-                    <span>Exportar a Excel</span>
+                    {escena.chips.map((c) => (
+                      <span key={c}>{c}</span>
+                    ))}
                   </div>
                 </div>
 
                 <div className="lp-wg-pie">
-                  <span className="lp-wg-mas" aria-hidden>+</span>
+                  <span className="lp-wg-mas" aria-hidden>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 5 6 9H2v6h4l5 4z" />
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+                    </svg>
+                  </span>
                   <span className={`lp-wg-input ${fase === 1 ? "tecleando" : ""}`}>
-                    {fase === 1 ? <span className="lp-wg-tecleo">{PREGUNTA}</span> : "Escribe tu mensaje…"}
+                    {fase === 1 ? <span className="lp-wg-tecleo">{escena.pregunta}</span> : `Escríbele a ${hablante.nombre}…`}
                   </span>
                   <span className={`lp-wg-env ${fase === 1 ? "listo" : ""}`} aria-hidden>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -608,35 +751,58 @@ export function Landing({ acceso }: Props) {
               </div>
 
               <span className={`lp-wg-fab ${fase === 2 ? "pulso" : ""}`} aria-hidden>
-                <Ico d={Icono.chat} size={22} />
+                <img src={hablante.foto} alt="" />
+                <i />
               </span>
 
+              {/* Tu equipo: se ve quién le pregunta a quién, con un arco entre los dos. */}
               <div className="lp-equipo">
-                <small>Tu equipo</small>
-                <div className="lp-equipo-fila">
-                  {CON_FOTO.map((p) => (
-                    <span key={p.id} className={`lp-equipo-m ${activo === p.id ? "activo" : ""}`} title={p.nombre}>
-                      <span className="lp-equipo-av" style={{ background: p.color }}>
-                        <img src={p.foto} alt={p.nombre} />
+                <div className="lp-equipo-cab">
+                  <small>Tu equipo</small>
+                  <span className="lp-equipo-ahora" key={`${escena.prota}-${consultado ?? (trabajando ? "t" : "x")}`}>
+                    {consultado ? (
+                      <>
+                        <b>{hablante.nombre}</b> le pregunta a <b>{porId(consultado).nombre}</b>
+                      </>
+                    ) : trabajando ? (
+                      <>
+                        <b>{hablante.nombre}</b> está respondiendo
+                      </>
+                    ) : (
+                      "Todos en línea"
+                    )}
+                  </span>
+                </div>
+                <div className="lp-equipo-fila" style={{ "--total": ELENCO.length } as React.CSSProperties}>
+                  {consultado && (
+                    <ArcoConsulta
+                      desde={ELENCO.findIndex((p) => p.id === escena.prota)}
+                      hasta={ELENCO.findIndex((p) => p.id === consultado)}
+                    />
+                  )}
+                  {CON_FOTO.map((p) => {
+                    const estado =
+                      p.id === consultado ? "responde" : p.id === escena.prota && trabajando ? (consultado ? "pregunta" : "trabaja") : "";
+                    return (
+                      <span key={p.id} className={`lp-equipo-m ${estado}`} title={p.nombre}>
+                        <span className="lp-equipo-av" style={{ background: p.color }}>
+                          <img src={p.foto} alt={p.nombre} />
+                        </span>
+                        <em>{p.nombre}</em>
+                      </span>
+                    );
+                  })}
+                  {/* Los que aún no tienen foto: mismo tamaño que el resto, en
+                      contorno y con una etiqueta discreta. */}
+                  {ELENCO.filter((p) => !p.foto).map((p) => (
+                    <span key={p.id} className="lp-equipo-m pronto" title={`${p.nombre} · Próximamente`}>
+                      <span className="lp-equipo-av">
+                        <SiluetaContorno />
                       </span>
                       <em>{p.nombre}</em>
+                      <b className="lp-equipo-tag">Pronto</b>
                     </span>
                   ))}
-                  {PROXIMOS > 0 && (
-                    <div className="lp-equipo-pronto">
-                      <span className="lp-equipo-pill">Próximamente</span>
-                      <div className="lp-equipo-sil">
-                        {ELENCO.filter((p) => !p.foto).map((p) => (
-                          <span key={p.id} className="lp-equipo-m pronto" title={`${p.nombre} · Próximamente`}>
-                            <span className="lp-equipo-av">
-                              <SiluetaContorno />
-                            </span>
-                            <em>{p.nombre}</em>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { agenteDeLaSesion } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 import { generarClave, hashDeClave, prefijoVisible } from "@/lib/api-keys";
-import { esRostro, fotoDeAgente, urlPublica } from "@/lib/rostros";
+import { esRostro, fotoDeAgente, urlPublica, rostroDe } from "@/lib/rostros";
 
 export const runtime = "nodejs";
 
@@ -63,9 +63,9 @@ export async function POST(
       k: clave,
       c: app.accentColor,
       n: app.name,
-      p: esRostro(app.persona) ? app.persona : undefined,
+      p: rostroDe(app.persona),
       r: app.rol?.trim() || undefined,
-      f: fotoDeAgente(app.persona, base) ?? undefined,
+      f: fotoDeAgente(app.persona, base),
     }),
   ).toString("base64url");
 

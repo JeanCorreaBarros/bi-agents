@@ -5,7 +5,7 @@
  * proveedor se guarda cifrada y se descifra solo aquí, en el servidor.
  */
 
-import { esRostro, fotoDeAgente } from "./rostros";
+import { esRostro, fotoDeAgente, rostroDe } from "./rostros";
 import type { App, AppApiKey, AppTool, AppMcpServer, ApiImportada } from "@prisma/client";
 import { prisma } from "./db";
 import { decrypt } from "./crypto";
@@ -203,7 +203,7 @@ export function buildMeta(app: AppWithKeys, base = ""): AppMeta {
     name: app.name,
     avatarEmoji: app.avatarEmoji,
     accentColor: app.accentColor,
-    persona: esRostro(app.persona) ? app.persona : null,
+    persona: rostroDe(app.persona),
     rol: app.rol?.trim() || null,
     photoUrl: fotoDeAgente(app.persona, base),
     allowImages: app.allowImages,

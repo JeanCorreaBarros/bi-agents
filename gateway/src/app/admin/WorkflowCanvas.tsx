@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AgentOrb } from "../../../widget/AgentChat";
+import { CaraAgente } from "./CaraAgente";
 import { MODEL_CATALOG, findModel } from "@/lib/models";
 import type { AppRow, Provider } from "./types";
 import { confirmar } from "./Avisos";
@@ -607,7 +607,7 @@ export function WorkflowCanvas({
                       style={seleccionado ? { borderColor: app.accentColor } : undefined}
                     >
                       {n.tipo === "agente" ? (
-                        <AgentOrb size={44} accent={app.accentColor} mood="idle" />
+                        <CaraAgente persona={app.persona} size={44} accent={app.accentColor} />
                       ) : esHub ? (
                         <span className="wf-hub-mas">+</span>
                       ) : (

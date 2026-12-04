@@ -4389,3 +4389,426 @@ html {
 .lp-apr-tipo {
   justify-self: start;
 }
+
+/* =====================================================================
+   Maqueta del chat en "Trabajo en equipo": igual que la app de escritorio
+   — vidrio violeta, la agente de cuerpo entero detrás y mensajes de vidrio.
+   ===================================================================== */
+
+.lp-wg {
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+  border-radius: 26px;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background:
+    radial-gradient(120% 55% at 50% 0%, #c4b5fd, transparent 70%),
+    linear-gradient(170deg, #c4b5fd 0%, #7c6cf6 46%, #2b2a7a 100%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.lp-wg > * {
+  position: relative;
+  z-index: 1;
+}
+
+.lp-wg > .lp-wg-foto {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: 0;
+  height: 86%;
+  transform: translateX(-50%);
+  object-fit: contain;
+  object-position: bottom;
+  -webkit-mask-image: linear-gradient(180deg, #000 66%, transparent 97%);
+  mask-image: linear-gradient(180deg, #000 66%, transparent 97%);
+  filter: drop-shadow(0 20px 40px rgba(10, 10, 50, 0.35));
+  pointer-events: none;
+}
+
+.lp-wg-cab {
+  padding: 16px 14px 10px 16px;
+  border-bottom: none;
+}
+
+.lp-wg-cab .lp-wg-av {
+  width: 42px;
+  height: 42px;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #a78bfa;
+}
+
+.lp-wg-tit strong {
+  color: #fff;
+  font-size: 15px;
+}
+
+.lp-wg-tit small {
+  display: block;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp-wg-estado {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+}
+
+.lp-wg-estado i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #bbf7d0;
+  box-shadow: 0 0 0 3px rgba(187, 247, 208, 0.35);
+}
+
+.lp-wg-btn {
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #fff;
+}
+
+/* Los mensajes se apilan abajo para que la agente se vea arriba. */
+.lp-wg-cuerpo {
+  flex: 1;
+  justify-content: flex-end;
+  background: transparent;
+}
+
+.lp-wg-bot {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 18px rgba(10, 10, 50, 0.14);
+}
+
+.lp-wg-bot b {
+  color: #bbf7d0;
+}
+
+.lp-wg-yo {
+  background: rgba(20, 18, 70, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.lp-wg-herr {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.lp-wg-herr svg {
+  color: #86efac;
+}
+
+.lp-wg-chips span {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #fff;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Campo de escribir en forma de píldora de vidrio, como en el escritorio. */
+.lp-wg-pie {
+  margin: 4px 14px 16px;
+  padding: 6px;
+  border-top: none;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.lp-wg-mas {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.lp-wg-input {
+  padding: 8px 4px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.lp-wg-env {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: 0 6px 14px rgba(76, 29, 149, 0.4);
+}
+
+/* Botón flotante: la cara de la agente con aro de luz y punto verde. */
+.lp-wg-fab {
+  padding: 0;
+  overflow: visible;
+  background: #a78bfa;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #8b5cf6, 0 12px 30px rgba(124, 58, 237, 0.5);
+}
+
+.lp-wg-fab img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 6%;
+}
+
+.lp-wg-fab i {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 3px solid #fff;
+}
+
+/* ---------- Tu equipo: todos del mismo tamaño ---------- */
+
+.lp-equipo-fila {
+  justify-content: space-between;
+}
+
+.lp-equipo-fila > .lp-equipo-m,
+.lp-equipo-fila > .lp-equipo-m.pronto {
+  position: relative;
+  flex: 0 0 52px;
+}
+
+.lp-equipo-m.pronto .lp-equipo-av {
+  width: 50px;
+  height: 50px;
+}
+
+.lp-equipo-m.pronto em {
+  font-size: 11px;
+}
+
+/* Etiqueta discreta sobre el que aún no tiene foto. */
+.lp-equipo-tag {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(124, 58, 237, 0.45);
+}
+
+/* ---------- Barra de acciones del chat de muestra (como el escritorio) ---------- */
+
+.lp-wg > .lp-wg-riel {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-42%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.55), rgba(67, 56, 202, 0.6));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 16px 40px rgba(20, 16, 80, 0.45);
+}
+
+.lp-wg-riel-b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.lp-wg-riel-b.rojo {
+  background: rgba(244, 114, 182, 0.35);
+  border-color: rgba(251, 207, 232, 0.55);
+}
+
+/* Se ilumina "equipo" mientras el agente consulta a un compañero. */
+.lp-wg-riel-b.activo {
+  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.32);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 18px rgba(255, 255, 255, 0.6);
+}
+
+/* Con la barra a la izquierda, los mensajes dejan sitio. */
+.lp-wg-cuerpo {
+  margin-left: 50px;
+}
+
+.lp-wg-pie {
+  margin-left: 60px;
+}
+
+.lp-wg-estado.ocupado {
+  background: #7c3aed;
+  box-shadow: 0 6px 14px rgba(124, 58, 237, 0.4);
+}
+
+.lp-wg-estado.ocupado i {
+  animation: lp-wg-punto 1s ease-in-out infinite;
+}
+
+/* Consulta en curso: vidrio más claro con el girador en blanco. */
+.lp-wg-herr.buscando {
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
+.lp-wg-herr .lp-wg-giro {
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+}
+
+/* ---------- Tu equipo: quién le pregunta a quién ---------- */
+
+.lp-equipo-cab {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.lp-equipo-cab small {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a7b4d7;
+}
+
+.lp-equipo-ahora {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #a7b4d7;
+  animation: lp-wg-entra 0.3s ease both;
+}
+
+.lp-equipo-ahora b {
+  color: #f5f7ff;
+  font-weight: 650;
+}
+
+.lp-equipo-fila {
+  position: relative;
+}
+
+.lp-equipo-m.activo::after {
+  content: none;
+}
+
+.lp-equipo-m.pregunta .lp-equipo-av,
+.lp-equipo-m.trabaja .lp-equipo-av {
+  transform: translateY(-3px) scale(1.08);
+  box-shadow: 0 0 0 2px #a78bfa, 0 0 22px rgba(167, 139, 250, 0.75);
+}
+
+.lp-equipo-m.responde .lp-equipo-av {
+  transform: translateY(-3px) scale(1.08);
+  box-shadow: 0 0 0 2px #4ade80, 0 0 22px rgba(74, 222, 128, 0.6);
+}
+
+.lp-equipo-m.pregunta em,
+.lp-equipo-m.trabaja em,
+.lp-equipo-m.responde em {
+  color: #f5f7ff;
+}
+
+/* Arco entre los dos, con la línea "fluyendo" de quien pregunta a quien responde. */
+.lp-equipo-arco {
+  position: absolute;
+  top: -22px;
+  height: 22px;
+  pointer-events: none;
+  animation: lp-wg-entra 0.3s ease both;
+}
+
+.lp-equipo-arco svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lp-equipo-arco path {
+  fill: none;
+  stroke: #c4b5fd;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 4 6;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px rgba(167, 139, 250, 0.9));
+  animation: lp-arco-fluye 0.6s linear infinite;
+}
+
+.lp-equipo-arco.al-reves path {
+  animation-direction: reverse;
+}
+
+@keyframes lp-arco-fluye {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+@media (max-width: 520px) {
+  .lp-wg > .lp-wg-riel {
+    display: none;
+  }
+
+  .lp-wg-cuerpo {
+    margin-left: 0;
+  }
+
+  .lp-wg-pie {
+    margin-left: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-equipo-arco path,
+  .lp-wg-estado.ocupado i {
+    animation: none;
+  }
+}

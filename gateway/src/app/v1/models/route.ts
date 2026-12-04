@@ -11,7 +11,7 @@
  */
 
 import { appPorClaveApi, claveDePeticion } from "@/lib/api-keys";
-import { esRostro, fotoDeAgente, urlPublica } from "@/lib/rostros";
+import { esRostro, fotoDeAgente, urlPublica, rostroDe } from "@/lib/rostros";
 
 export const runtime = "nodejs";
 
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
           id: app.id,
           name: app.name,
           rol: app.rol?.trim() || null,
-          persona: esRostro(app.persona) ? app.persona : null,
+          persona: rostroDe(app.persona),
           accentColor: app.accentColor,
           photoUrl: fotoDeAgente(app.persona, urlPublica(req)),
         },

@@ -15,7 +15,7 @@ import {
   COLOR_PRESETS,
 } from "./types";
 import { SECCIONES } from "./secciones";
-import { ROSTROS, rutaFoto } from "@/lib/rostros";
+import { ROSTROS, rostroDe, rutaFoto } from "@/lib/rostros";
 import { CaraAgente } from "./CaraAgente";
 import { enlaceWhatsApp } from "./contacto";
 import { type Funcion, nombreFuncion } from "@/lib/funciones-catalogo";
@@ -39,10 +39,7 @@ export function AppDashboard({
 }) {
   const [liveUsage, setLiveUsage] = useState(app.usageTotal);
   const plan = usePlan();
-  const [demoMood, setDemoMood] = useState<OrbMood>("idle");
   const [verFlujo, setVerFlujo] = useState(false);
-  /** Los botones de animación están ocultos hasta que se piden. */
-  const [verAnim, setVerAnim] = useState(false);
 
   const hasKey = app.keys.includes(app.provider);
   const infoModelo = findModel(app.provider, app.model);
@@ -74,49 +71,8 @@ export function AppDashboard({
 
   return (
     <div className="dash">
-      {/* ---------- Escenario: orbe + indicadores ---------- */}
+      {/* ---------- Escenario: rostro + indicadores ---------- */}
       <section className="stage">
-        {/* Arriba a la izquierda, haciendo pareja con el interruptor: las
-            animaciones son para probar cómo se ve el agente, no para el día a
-            día, así que se piden y se guardan. */}
-        <div className="stage-anim">
-          <button
-            className={`ver-flujo probar-anim ${verAnim ? "abierto" : ""}`}
-            onClick={() => {
-              setVerAnim((v) => !v);
-              if (verAnim) setDemoMood("idle"); // al cerrar, vuelve a reposo
-            }}
-          >
-            {verAnim ? "Ocultar animaciones" : "Probar animaciones"}
-          </button>
-
-          {verAnim && (
-            <div className="mood-tester">
-              {(
-                [
-                  ["idle", "Reposo"],
-                  ["thinking", "Piensa"],
-                  ["talking", "Habla"],
-                  ["chatting", "Habla solo"],
-                  ["happy", "Feliz"],
-                  ["sleeping", "Duerme"],
-                  ["eating", "Come"],
-                  ["studying", "Estudia"],
-                ] as [OrbMood, string][]
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  className={`mood-btn ${demoMood === m ? "active" : ""}`}
-                  onClick={() => setDemoMood(m)}
-                  type="button"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* Interruptor maestro, arriba a la derecha: apagado, nadie puede
             usar este agente. Va suelto sobre la tarjeta porque manda sobre
             todo lo demás, no es un ajuste más de una columna. */}
@@ -164,7 +120,7 @@ export function AppDashboard({
               className="orb-aura"
               style={{ background: app.accentColor }}
             />
-            <CaraAgente persona={app.persona} size={168} accent={app.accentColor} mood={demoMood} />
+            <CaraAgente persona={app.persona} size={168} accent={app.accentColor} />
           </button>
           <div className="stage-name">{app.name}</div>
           <div className="stage-slug">/{app.slug}</div>
@@ -246,11 +202,6 @@ export function AppDashboard({
             id: "apariencia",
             title: "Apariencia",
             body: <AppearancePanel app={app} patch={patch} />,
-          },
-          {
-            id: "vida",
-            title: "Vida del orbe",
-            body: <IdlePanel app={app} patch={patch} />,
           },
           {
             id: "clave",
@@ -753,7 +704,7 @@ function AppearancePanel({
   patch: (d: Record<string, unknown>) => Promise<void>;
 }) {
   const [color, setColor] = useState(app.accentColor);
-  const [persona, setPersona] = useState(app.persona ?? "");
+  const [persona, setPersona] = useState<string>(rostroDe(app.persona));
   const [rol, setRol] = useState(app.rol ?? "");
   const [nombre, setNombre] = useState(app.name);
   useEffect(() => setNombre(app.name), [app.name]);
@@ -772,7 +723,7 @@ function AppearancePanel({
 
   function elegirRostro(id: string) {
     setPersona(id);
-    patch({ persona: id || null });
+    patch({ persona: id });
   }
 
   return (
@@ -781,19 +732,6 @@ function AppearancePanel({
         <span className="toggle-label">Rostro del agente</span>
       </div>
       <div className="rostro-grid" role="radiogroup" aria-label="Rostro del agente">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={!persona}
-          className={`rostro-op ${!persona ? "active" : ""}`}
-          onClick={() => elegirRostro("")}
-          title="Sin rostro: se muestra el orbe"
-        >
-          <span className="rostro-foto rostro-orbe">
-            <AgentOrb size={40} accent={color} mood="idle" />
-          </span>
-          <em>Orbe</em>
-        </button>
         {ROSTROS.map((r) => (
           <button
             key={r.id}
@@ -2995,12 +2933,8 @@ function ConsultasPanel({ app }: { app: AppRow }) {
               <label key={c.id} className={`equipo-fila ${marcado ? "on" : ""} ${c.active ? "" : "apagado"}`}>
                 <input type="checkbox" checked={marcado} onChange={() => alternar(c.id)} />
                 <span className="equipo-cara" style={{ background: c.accentColor }}>
-                  {c.persona ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={rutaFoto(c.persona)} alt="" />
-                  ) : (
-                    <AgentOrb size={28} accent={c.accentColor} mood="idle" />
-                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={rutaFoto(rostroDe(c.persona))} alt="" />
                 </span>
                 <span className="equipo-txt">
                   <b>{c.name}</b>

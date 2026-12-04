@@ -23,7 +23,7 @@ export const SECCIONES: Seccion[] = [
     id: "general",
     titulo: "General",
     descripcion: "Quién es el agente, cómo se ve y cómo se comporta.",
-    paneles: ["identidad", "apariencia", "vida", "longitud"],
+    paneles: ["identidad", "apariencia", "longitud"],
   },
   {
     id: "capacidades",

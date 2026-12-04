@@ -1,3 +1,4 @@
+import { esRostro, rostroLibre } from "@/lib/rostros";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { sesionActual } from "@/lib/admin-auth";
@@ -169,6 +170,13 @@ export async function POST(req: NextRequest) {
       ownerId: propietarioDeNuevoAgente(sesion),
       empresaId: sesion.empresaId,
       rateLimitPerMin: ajustes.defaultRateLimit,
+      persona: esRostro(b.persona)
+        ? b.persona
+        : rostroLibre(
+            (await prisma.app.findMany({ where: { empresaId: sesion.empresaId }, select: { persona: true } })).map(
+              (a) => a.persona,
+            ),
+          ),
     },
   });
 
