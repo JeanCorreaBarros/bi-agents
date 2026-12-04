@@ -254,6 +254,7 @@ export const ELENCO: PersonaAgente[] = [
     id: "sofia",
     nombre: "Sofía",
     color: "#8b5cf6",
+    foto: "/agentes/sofia.webp",
     rasgos: { piel: "#f1c7a8", pelo: "#a0522d", peinado: "largo", ropa: "#6d28d9", auriculares: true },
   },
   {

@@ -22,6 +22,10 @@ import "./landing.css";
 const PROTA = ELENCO[0];
 const CON_FOTO = ELENCO.filter((p) => p.foto);
 const PROXIMOS = ELENCO.length - CON_FOTO.length;
+/** Los dos que asoman detrás de la protagonista en la portada (siempre Gael y Shawn). */
+const DETRAS = ["gael", "shawn"]
+  .map((id) => CON_FOTO.find((p) => p.id === id))
+  .filter((p): p is (typeof CON_FOTO)[number] => !!p);
 
 type Props = {
   /** El formulario de acceso ya montado (tarjeta de vidrio). */
@@ -346,7 +350,7 @@ export function Landing({ acceso }: Props) {
           <div className="lp-escena" aria-label={`${PROTA.nombre}, agente de Bi-Agents`}>
             <div className="lp-orbita" aria-hidden />
             <div className="lp-orbita lp-orbita-2" aria-hidden />
-            {CON_FOTO.slice(1, 3).map((p, n) => (
+            {DETRAS.map((p, n) => (
               <div key={p.id} className={`lp-retrato lp-retrato-foto lp-retrato-atras ${n === 0 ? "izq" : "der"}`}>
                 <img src={p.foto} alt={`${p.nombre}, agente de Bi-Agents`} />
               </div>
