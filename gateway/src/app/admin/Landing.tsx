@@ -174,8 +174,8 @@ const PLANES = [
   },
   {
     n: "Empresa",
-    a: "Agentes ilimitados",
-    d: "Para organizaciones que integran agentes en todos sus sistemas.",
+    a: "Más de 5 agentes",
+    d: "Para organizaciones con muchos procesos: acordamos contigo cuántos agentes necesitas.",
     f: ["Todo lo del plan Equipo", "API para tus aplicaciones", "Auditoría y moderación", "Despliegue en tu infraestructura"],
   },
 ];

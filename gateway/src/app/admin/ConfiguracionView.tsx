@@ -174,6 +174,8 @@ export function ConfiguracionView() {
   const plan = usePlan();
   const [savedMsg, setSavedMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
+  /** Contraseña recién puesta a alguien del equipo: se enseña una sola vez. */
+  const [claveNueva, setClaveNueva] = useState<{ usuario: string; clave: string; copiada: boolean } | null>(null);
 
   // Datos de la empresa. Se llenan desde /api/admin/empresa.
   const [empresa, setEmpresa] = useState({
@@ -328,6 +330,30 @@ export function ConfiguracionView() {
     }
     await cargar();
     aviso("Usuario actualizado");
+  }
+
+  /**
+   * Pone una contraseña nueva y aleatoria a alguien del equipo (para cuando la
+   * olvida). Las contraseñas se guardan cifradas: no se pueden ver, solo
+   * cambiar. La nueva se muestra una vez para pasársela.
+   */
+  async function nuevaClave(id: string, nombre: string, usuario: string) {
+    if (!confirm(`¿Poner una contraseña nueva a ${nombre}? La actual dejará de funcionar y se cerrarán sus sesiones.`)) return;
+    const abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const azar = crypto.getRandomValues(new Uint8Array(14));
+    const c = Array.from(azar, (n) => abc[n % abc.length]).join("");
+    const clave = `${c.slice(0, 5)}-${c.slice(5, 10)}-${c.slice(10)}`;
+    setErrMsg("");
+    const res = await fetch("/api/admin/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, password: clave }),
+    });
+    if (!res.ok) {
+      setErrMsg(await res.text());
+      return;
+    }
+    setClaveNueva({ usuario, clave, copiada: false });
   }
 
   async function borrarUsuario(id: string, nombre: string) {
@@ -724,6 +750,32 @@ export function ConfiguracionView() {
             </form>
           )}
 
+          {claveNueva && (
+            <div className="config-clave-nueva" role="status">
+              <strong>Contraseña nueva lista</strong>
+              <span>
+                Usuario <code>{claveNueva.usuario}</code> · Contraseña <code>{claveNueva.clave}</code>
+              </span>
+              <small>Pásasela a esa persona ahora: no se vuelve a mostrar. Podrá cambiarla desde su perfil.</small>
+              <div className="config-clave-acciones">
+                <button
+                  type="button"
+                  className="btn-ghost-sm"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(`Usuario: ${claveNueva.usuario}
+Contraseña: ${claveNueva.clave}`);
+                    setClaveNueva({ ...claveNueva, copiada: true });
+                  }}
+                >
+                  {claveNueva.copiada ? "Copiada" : "Copiar"}
+                </button>
+                <button type="button" className="btn-ghost-sm" onClick={() => setClaveNueva(null)}>
+                  Listo
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="table-wrapper">
             <table className="config-table">
               <thead>
@@ -797,6 +849,19 @@ export function ConfiguracionView() {
                       {/* `aria-label` además del `title`: el title es una
                           ayuda del ratón, no el nombre del botón. */}
                       <div className="table-actions">
+                        {u.id !== yo && (
+                          <button
+                            className="btn-icon"
+                            title="Poner contraseña nueva"
+                            aria-label={`Poner una contraseña nueva a ${u.name}`}
+                            onClick={() => nuevaClave(u.id, u.name, u.username)}
+                          >
+                            <IconoAccion>
+                              <circle cx="7.5" cy="15.5" r="4.5" />
+                              <path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2" />
+                            </IconoAccion>
+                          </button>
+                        )}
                         <button
                           className="btn-icon"
                           title={u.active ? "Desactivar" : "Activar"}

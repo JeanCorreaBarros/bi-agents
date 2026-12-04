@@ -310,7 +310,8 @@ export async function getProfile(sesion?: SesionAdmin | null) {
     /** true = todavía se entra con la contraseña única de antes. */
     modoLegado: sesion?.legado ?? true,
     /** true = la contraseña ya no depende del archivo .env */
-    passwordSet: Boolean(s?.passwordHash),
+    // Un usuario con cuenta propia siempre tiene su contraseña cifrada en la base.
+    passwordSet: sesion && !sesion.legado ? true : Boolean(s?.passwordHash),
     /** Orden personalizado de las tarjetas del panel. */
     panelOrder: (s?.panelOrder ?? "")
       .split(",")

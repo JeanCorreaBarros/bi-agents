@@ -6881,3 +6881,128 @@
 a.ov-crear {
   text-decoration: none;
 }
+
+/* Contraseña nueva de alguien del equipo: se muestra una sola vez. */
+.config-clave-nueva {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+  font-size: 13px;
+}
+
+.config-clave-nueva strong {
+  color: #16a34a;
+}
+
+.config-clave-nueva code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(127, 127, 160, 0.14);
+  user-select: all;
+}
+
+.config-clave-nueva small {
+  opacity: 0.75;
+}
+
+.config-clave-acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ---------- ¿Olvidaste tu contraseña? ---------- */
+
+button.login-forgot {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.login-recuperar {
+  display: grid;
+  gap: 14px;
+  animation: login-recuperar-entra 0.3s ease both;
+}
+
+.login-recuperar h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+  color: #f5f7ff;
+}
+
+.login-recuperar > p {
+  margin: 0;
+  color: #a7b4d7;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.login-recuperar-caso {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(157, 174, 219, 0.16);
+  background: rgba(10, 14, 32, 0.6);
+}
+
+.login-recuperar-caso > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(124, 58, 237, 0.18);
+  color: #c4b5fd;
+}
+
+.login-recuperar-caso strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #f5f7ff;
+  font-size: 14px;
+}
+
+.login-recuperar-caso p {
+  margin: 0;
+  color: #a7b4d7;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.login-recuperar-caso b {
+  color: #e6ebff;
+  font-weight: 650;
+}
+
+.login-volver {
+  justify-self: center;
+  padding: 6px 10px;
+  border: none;
+  background: none;
+  color: #a78bfa;
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.login-volver:hover {
+  color: #c4b5fd;
+}
+
+@keyframes login-recuperar-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
