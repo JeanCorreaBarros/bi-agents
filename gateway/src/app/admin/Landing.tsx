@@ -998,11 +998,11 @@ export function Landing({ acceso }: Props) {
             <h2>
               Tu próximo compañero de trabajo <span className="lp-grad">puede ser un agente.</span>
             </h2>
-            <p>Entra al panel, crea tu primer agente y pruébalo en minutos.</p>
+            <p>Escríbenos, te damos acceso y creas tu primer agente en minutos.</p>
             <div className="lp-ctas">
-              <button type="button" className="lp-btn" onClick={abrirAcceso}>
-                Entrar al panel <Ico d={Icono.arrow} size={17} />
-              </button>
+              <a className="lp-btn" href={enlaceWhatsApp(MENSAJE_ACCESO)} target="_blank" rel="noopener noreferrer">
+                Solicitar acceso <Ico d={Icono.arrow} size={17} />
+              </a>
               <a href="/admin/docs/README" className="lp-btn lp-btn-ghost">
                 Ver documentación
               </a>
