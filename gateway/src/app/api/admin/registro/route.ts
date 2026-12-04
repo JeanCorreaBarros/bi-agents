@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hashPassword } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, cookieDeSesion, horasDeSesion } from "@/lib/admin-auth";
+import { crearEmpresa } from "@/lib/empresas";
 import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
 
 /**
- * Registro público ("Crear cuenta" en el acceso).
+ * Registro público ("Crear cuenta").
  *
- * Toda cuenta nueva nace desactivada y con rol «viewer» (solo mirar). Un
- * propietario la activa —y le sube el rol si hace falta— en
- * Configuración → Usuarios. Ni siquiera la primera cuenta se hace
- * propietaria sola: en una instalación recién montada, cualquiera que
- * abriera la página antes que el dueño se quedaría con el panel.
+ * Cada registro es una EMPRESA nueva (un tenant): se crea la empresa, sus
+ * ajustes, su suscripción de prueba y su primer usuario, que es su
+ * propietario. Ese propietario solo manda dentro de su empresa; no ve nada de
+ * las demás. Al terminar queda con la sesión iniciada.
+ *
+ * Para añadir personas a una empresa existente no se usa esto: las invita su
+ * propietario desde Configuración → Usuarios.
  */
 
 /** Límite sencillo por IP para que el formulario no sirva para llenar la tabla. */
@@ -36,11 +39,15 @@ export async function POST(req: NextRequest) {
   const b = await req.json().catch(() => null);
   if (!b) return new NextResponse("Body inválido", { status: 400 });
 
+  const empresa = String(b.empresa ?? "").trim();
   const username = String(b.username ?? "").trim().toLowerCase();
   const name = String(b.name ?? "").trim();
   const email = String(b.email ?? "").trim();
   const password = String(b.password ?? "");
 
+  if (!empresa || empresa.length > 120) {
+    return new NextResponse("Escribe el nombre de tu empresa", { status: 400 });
+  }
   if (!name || name.length > 80) {
     return new NextResponse("Escribe tu nombre", { status: 400 });
   }
@@ -57,22 +64,34 @@ export async function POST(req: NextRequest) {
     return new NextResponse("La contraseña debe tener al menos 8 caracteres", { status: 400 });
   }
 
+  // El usuario es único en toda la plataforma: se entra solo con él.
   const existe = await prisma.adminUser.findUnique({ where: { username } });
   if (existe) {
     return new NextResponse("Ese usuario ya está en uso. Prueba con otro.", { status: 409 });
   }
 
-  const creado = await prisma.adminUser.create({
-    data: {
-      username,
-      name,
-      email: email || null,
-      passwordHash: hashPassword(password),
-      role: "viewer",
-      active: false,
-    },
-    select: { username: true },
+  const { empresa: nueva, owner } = await crearEmpresa({
+    empresa,
+    nombre: name,
+    username,
+    email: email || null,
+    password,
   });
 
-  return NextResponse.json({ username: creado.username, pendiente: true });
+  const sesion = {
+    id: owner.id,
+    username: owner.username,
+    name,
+    role: "owner" as const,
+    legado: false,
+    empresaId: nueva.id,
+  };
+  const res = NextResponse.json({ username: owner.username, empresa: nueva.nombre, sesion: true });
+  res.cookies.set(ADMIN_COOKIE, await cookieDeSesion(sesion), {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * (await horasDeSesion(nueva.id)),
+  });
+  return res;
 }

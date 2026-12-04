@@ -17,6 +17,7 @@
 import crypto from "crypto";
 import type { NextRequest } from "next/server";
 import { prisma } from "./db";
+import { EMPRESA_PRINCIPAL, asegurarPlataforma } from "./empresas";
 
 export const ADMIN_COOKIE = "admin_session";
 
@@ -32,6 +33,8 @@ export type SesionAdmin = {
   role: RolAdmin;
   /** true = entró con la contraseña de antes, sin usuario propio. */
   legado: boolean;
+  /** Empresa de la sesión: la frontera de todo lo que puede ver y tocar. */
+  empresaId: string;
 };
 
 /* ---------- hash de contraseñas (scrypt) ---------- */
@@ -75,7 +78,7 @@ function firmar(id: string, base: string): string {
 
 async function credencialLegado(): Promise<string | null> {
   const settings = await prisma.adminSettings
-    .findUnique({ where: { id: "singleton" } })
+    .findUnique({ where: { id: EMPRESA_PRINCIPAL } })
     .catch(() => null);
   if (settings?.passwordHash) return settings.passwordHash;
   const env = process.env.ADMIN_PASSWORD;
@@ -83,77 +86,96 @@ async function credencialLegado(): Promise<string | null> {
 }
 
 /**
- * Duración de la cookie de sesión, en horas (Configuración → Gateway).
- * Si no se ha configurado nada, las 8 horas de siempre.
+ * Duración de la cookie de sesión, en horas (Configuración → Gateway), de la
+ * empresa indicada. Si no se ha configurado nada, las 8 horas de siempre.
  */
-export async function horasDeSesion(): Promise<number> {
+export async function horasDeSesion(empresaId: string = EMPRESA_PRINCIPAL): Promise<number> {
   const s = await prisma.adminSettings
-    .findUnique({ where: { id: "singleton" }, select: { sessionHours: true } })
+    .findUnique({ where: { id: empresaId }, select: { sessionHours: true } })
     .catch(() => null);
   return s?.sessionHours ?? 8;
 }
 
 /**
- * ¿Hay usuarios activos? Si no, manda la contraseña de antes.
- * Solo cuentan los activos: una cuenta pendiente del registro público no debe
- * cerrarle la puerta al dueño en una instalación recién montada.
+ * ¿Tiene la empresa PRINCIPAL usuarios activos? Si no, su dueño entra con la
+ * contraseña de antes (ADMIN_PASSWORD).
+ *
+ * Solo cuenta la principal: que otra empresa se registre no puede cerrarle
+ * la puerta al dueño de la plataforma en una instalación recién montada.
  */
 export async function hayUsuarios(): Promise<boolean> {
-  const n = await prisma.adminUser.count({ where: { active: true } }).catch(() => 0);
+  const n = await prisma.adminUser
+    .count({ where: { active: true, empresaId: EMPRESA_PRINCIPAL } })
+    .catch(() => 0);
   return n > 0;
+}
+
+function sesionLegado(username = "admin"): SesionAdmin {
+  return {
+    id: LEGADO,
+    username,
+    name: "Administrador",
+    role: "owner",
+    legado: true,
+    empresaId: EMPRESA_PRINCIPAL,
+  };
 }
 
 /* ---------- entrar ---------- */
 
+export type ResultadoAcceso =
+  | { ok: true; sesion: SesionAdmin }
+  | { ok: false; motivo: "credenciales" | "suspendida" };
+
 /**
- * Comprueba usuario y contraseña. Devuelve la sesión o null.
+ * Comprueba usuario y contraseña.
  *
- * Sin usuarios creados, el nombre de usuario se ignora y solo se mira la
- * contraseña heredada — así el primer acceso tras actualizar sigue siendo
- * posible.
+ * Primero busca el usuario. Si no cuadra y la empresa principal aún no tiene
+ * usuarios, prueba la contraseña heredada (el nombre da igual): así el primer
+ * acceso tras desplegar sigue siendo posible.
  */
 export async function verificarAcceso(
   username: string,
   password: string,
-): Promise<SesionAdmin | null> {
-  if (!password) return null;
+): Promise<ResultadoAcceso> {
+  const malas = { ok: false, motivo: "credenciales" } as const;
+  if (!password) return malas;
+  await asegurarPlataforma();
 
-  if (!(await hayUsuarios())) {
-    const base = await credencialLegado();
-    if (!base) return null;
-    const ok = base.startsWith("env:")
-      ? timingSafeEqualStr(password, base.slice(4))
-      : verifyHash(password, base);
-    if (!ok) return null;
+  const user = username.trim()
+    ? await prisma.adminUser.findUnique({
+        where: { username: username.trim().toLowerCase() },
+        include: { empresa: { select: { estado: true } } },
+      })
+    : null;
+
+  if (user && user.active && verifyHash(password, user.passwordHash)) {
+    if (user.empresa?.estado !== "activa") return { ok: false, motivo: "suspendida" };
+    await prisma.adminUser
+      .update({ where: { id: user.id }, data: { lastLogin: new Date() } })
+      .catch(() => {});
     return {
-      id: LEGADO,
-      username: username.trim() || "admin",
-      name: "Administrador",
-      role: "owner",
-      legado: true,
+      ok: true,
+      sesion: {
+        id: user.id,
+        username: user.username,
+        name: user.name,
+        role: user.role as RolAdmin,
+        legado: false,
+        empresaId: user.empresaId ?? EMPRESA_PRINCIPAL,
+      },
     };
   }
 
-  const user = await prisma.adminUser.findUnique({
-    where: { username: username.trim().toLowerCase() },
-  });
   // Mismo trato a "no existe" y "contraseña mala": no se confirma qué
   // usuarios hay probando nombres.
-  if (!user || !user.active || !verifyHash(password, user.passwordHash)) {
-    return null;
-  }
-
-  await prisma.adminUser
-    .update({ where: { id: user.id }, data: { lastLogin: new Date() } })
-    .catch(() => {});
-
-  return {
-    id: user.id,
-    username: user.username,
-    name: user.name,
-    role: user.role as RolAdmin,
-    legado: false,
-  };
+  if (await hayUsuarios()) return malas;
+  const base = await credencialLegado();
+  if (!base) return malas;
+  const ok = base.startsWith("env:")
+    ? timingSafeEqualStr(password, base.slice(4))
+    : verifyHash(password, base);
+  return ok ? { ok: true, sesion: sesionLegado(username.trim() || "admin") } : malas;
 }
 
 /** Valor de la cookie para una sesión ya verificada. */
@@ -173,6 +195,7 @@ export async function cookieDeSesion(sesion: SesionAdmin): Promise<string> {
 
 async function sesionDeCookie(valor: string | undefined): Promise<SesionAdmin | null> {
   if (!valor) return null;
+  await asegurarPlataforma().catch(() => {});
   const corte = valor.lastIndexOf(".");
   if (corte < 1) return null;
   const id = valor.slice(0, corte);
@@ -184,19 +207,15 @@ async function sesionDeCookie(valor: string | undefined): Promise<SesionAdmin | 
     if (await hayUsuarios()) return null;
     const base = (await credencialLegado()) ?? "sin-configurar";
     if (!timingSafeEqualStr(firma, firmar(LEGADO, base))) return null;
-    return {
-      id: LEGADO,
-      username: "admin",
-      name: "Administrador",
-      role: "owner",
-      legado: true,
-    };
+    return sesionLegado();
   }
 
   const user = await prisma.adminUser
-    .findUnique({ where: { id } })
+    .findUnique({ where: { id }, include: { empresa: { select: { estado: true } } } })
     .catch(() => null);
   if (!user || !user.active) return null;
+  // Empresa suspendida desde /master: fuera, aunque la cookie siga viva.
+  if (user.empresa && user.empresa.estado !== "activa") return null;
   if (!timingSafeEqualStr(firma, firmar(user.id, user.passwordHash))) return null;
 
   return {
@@ -205,6 +224,7 @@ async function sesionDeCookie(valor: string | undefined): Promise<SesionAdmin | 
     name: user.name,
     role: user.role as RolAdmin,
     legado: false,
+    empresaId: user.empresaId ?? EMPRESA_PRINCIPAL,
   };
 }
 
@@ -275,7 +295,7 @@ export async function verifyPassword(
 
 export async function getProfile(sesion?: SesionAdmin | null) {
   const s = await prisma.adminSettings
-    .findUnique({ where: { id: "singleton" } })
+    .findUnique({ where: { id: sesion?.empresaId ?? EMPRESA_PRINCIPAL } })
     .catch(() => null);
 
   return {

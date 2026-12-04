@@ -1,25 +1,26 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { sesionActual } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
 
 /**
- * Nombre de la empresa, para la marca del panel.
+ * Nombre de la empresa de quien está en sesión, para la marca del panel.
  *
- * Es PÚBLICO a propósito: la pantalla de acceso tiene que enseñarlo antes de
- * que nadie inicie sesión, y una ruta con sesión no sirve para eso.
- *
- * Por eso devuelve ÚNICAMENTE el nombre. El NIT, el correo, el teléfono y la
- * dirección se quedan en `/api/admin/empresa`, detrás de la sesión: son datos
- * de la empresa, no un logotipo.
+ * Sin sesión devuelve vacío: con varias empresas en la plataforma no hay "una"
+ * empresa que enseñar en la pantalla de acceso. Solo sale el nombre; el NIT,
+ * el correo y demás siguen en `/api/admin/empresa`.
  */
-export async function GET() {
-  const s = await prisma.adminSettings
-    .findUnique({
-      where: { id: "singleton" },
-      select: { empresaNombre: true },
-    })
-    .catch(() => null);
+export async function GET(req: NextRequest) {
+  const sesion = await sesionActual(req).catch(() => null);
+  if (!sesion) return NextResponse.json({ empresa: "" });
 
-  return NextResponse.json({ empresa: s?.empresaNombre?.trim() || "" });
+  const s = await prisma.adminSettings
+    .findUnique({ where: { id: sesion.empresaId }, select: { empresaNombre: true } })
+    .catch(() => null);
+  const e = s?.empresaNombre?.trim()
+    ? null
+    : await prisma.empresa.findUnique({ where: { id: sesion.empresaId }, select: { nombre: true } });
+
+  return NextResponse.json({ empresa: s?.empresaNombre?.trim() || e?.nombre || "" });
 }

@@ -29,7 +29,7 @@ const ok = (c: boolean, m: string) => { console.log(`${c ? "OK   " : "FALLA"} ${
 
     process.env.ADMIN_PASSWORD = "clave-de-prueba";
     const { cookieDeSesion } = await import("../src/lib/admin-auth");
-    const cookie = `admin_session=${await cookieDeSesion({ id: "legacy", username: "admin", name: "Administrador", role: "owner", legado: true })}`;
+    const cookie = `admin_session=${await cookieDeSesion({ id: "legacy", username: "admin", name: "Administrador", role: "owner", legado: true, empresaId: "principal" })}`;
 
     const r = await pedir(cookie, { equipo: "Portátil de Jean" });
     ok(r.status === 200, "con sesión, genera el código");

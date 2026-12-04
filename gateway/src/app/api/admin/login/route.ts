@@ -26,12 +26,16 @@ export async function POST(req: NextRequest) {
     return new NextResponse("Body inválido", { status: 400 });
   }
 
-  const sesion = await verificarAcceso(username, password);
-  if (!sesion) {
+  const r = await verificarAcceso(username, password);
+  if (!r.ok) {
     // Un solo mensaje para usuario inexistente y contraseña mala: probar
-    // nombres no debe servir para averiguar quién tiene cuenta.
-    return new NextResponse("Usuario o contraseña incorrectos", { status: 401 });
+    // nombres no debe servir para averiguar quién tiene cuenta. La
+    // suspensión sí se dice, pero solo a quien acertó la contraseña.
+    return r.motivo === "suspendida"
+      ? new NextResponse("La cuenta de tu empresa está suspendida. Contacta con soporte.", { status: 403 })
+      : new NextResponse("Usuario o contraseña incorrectos", { status: 401 });
   }
+  const sesion = r.sesion;
 
   const res = NextResponse.json({
     ok: true,
@@ -44,7 +48,7 @@ export async function POST(req: NextRequest) {
     sameSite: "lax",
     path: "/",
     // La duración se configura en Configuración → Gateway.
-    maxAge: 60 * 60 * (await horasDeSesion()),
+    maxAge: 60 * 60 * (await horasDeSesion(sesion.empresaId)),
   });
   return res;
 }

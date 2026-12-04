@@ -99,6 +99,14 @@ model App {
   ownerId      String?
   owner        AdminUser?  @relation(fields: [ownerId], references: [id], onDelete: SetNull)
 
+  // --- Empresa (multiempresa) ---
+  /// A qué empresa pertenece. Es la frontera de aislamiento: nada de una
+  /// empresa se ve desde otra. Opcional solo para poder añadir la columna a
+  /// bases con datos; `asegurarPlataforma()` rellena los antiguos con la
+  /// empresa principal y todo agente nuevo nace con la suya.
+  empresaId    String?
+  empresa      Empresa?    @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
   apiKeys      AppApiKey[]
   tools        AppTool[]
   mcpServers   AppMcpServer[]
@@ -113,12 +121,14 @@ model App {
   updatedAt    DateTime    @updatedAt
 
   @@index([ownerId])
+  @@index([empresaId])
 }
 
-/// Datos del administrador. Fila única (id = "singleton").
-/// Si no existe, se usa ADMIN_PASSWORD del entorno como respaldo.
+/// Ajustes de UNA empresa. Su id es el de la empresa (una fila por empresa).
+/// La de la empresa principal guarda además lo que es de toda la plataforma:
+/// la dirección pública y la contraseña heredada (ADMIN_PASSWORD).
 model AdminSettings {
-  id           String   @id @default("singleton")
+  id           String   @id
   name         String   @default("Administrador")
   email        String?
   /// Hash de la contraseña (scrypt). Nunca se guarda en claro.
@@ -192,6 +202,102 @@ model AdminUser {
   createdAt    DateTime  @default(now())
   /// Agentes que ha creado. Al borrarlo quedan sin dueño, no se borran.
   apps         App[]
+  /// Su empresa. "owner" manda dentro de ELLA, nunca fuera.
+  empresaId    String?
+  empresa      Empresa?  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  @@index([empresaId])
+}
+
+// ===========================================================================
+// Multiempresa y facturación
+// ===========================================================================
+
+/// Una empresa cliente (tenant). Todo lo suyo cuelga de aquí: usuarios,
+/// agentes (y por ellos conversaciones, claves, consumo…), ajustes,
+/// suscripción y facturas.
+model Empresa {
+  id         String   @id @default(cuid())
+  nombre     String
+  /// "activa" | "suspendida". Suspendida = nadie entra al panel y sus agentes
+  /// dejan de responder, pero no se borra nada.
+  estado     String   @default("activa")
+  /// La empresa del dueño de la plataforma (id "principal"). Recibe los datos
+  /// de antes de la multiempresa y no se puede suspender desde /master.
+  principal  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  usuarios    AdminUser[]
+  apps        App[]
+  suscripcion Suscripcion?
+  facturas    Factura[]
+}
+
+/// Plan comercial. Los gestiona el superadministrador en /master.
+model Plan {
+  id            String   @id @default(cuid())
+  /// Identificador estable: "prueba", "basico", "pro"…
+  codigo        String   @unique
+  nombre        String
+  /// Precio mensual en `moneda`. 0 = gratis.
+  precioMensual Float    @default(0)
+  moneda        String   @default("USD")
+  /// Máximo de agentes. 0 = sin límite.
+  maxAgentes    Int      @default(0)
+  /// Mensajes al mes incluidos (informativo en la factura). 0 = sin límite.
+  maxMensajesMes Int     @default(0)
+  /// Se cobra el consumo de IA aparte, al coste estimado × este factor.
+  /// 0 = el consumo va incluido en el precio.
+  recargoConsumo Float   @default(0)
+  /// Los inactivos no se ofrecen a empresas nuevas.
+  activo        Boolean  @default(true)
+  orden         Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  suscripciones Suscripcion[]
+}
+
+/// Plan que tiene contratado cada empresa (una por empresa).
+model Suscripcion {
+  id          String    @id @default(cuid())
+  empresaId   String    @unique
+  empresa     Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  planId      String
+  plan        Plan      @relation(fields: [planId], references: [id])
+  /// "prueba" | "activa" | "vencida" | "cancelada"
+  estado      String    @default("prueba")
+  inicio      DateTime  @default(now())
+  /// Fin de la prueba gratuita, si la hay.
+  pruebaHasta DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+/// Factura mensual de una empresa: plan + consumo de IA del periodo.
+/// Se genera desde /master; sin pasarela de pago, se marca pagada a mano.
+model Factura {
+  id            String    @id @default(cuid())
+  /// Correlativo legible: BIA-2026-000123.
+  numero        String    @unique
+  empresaId     String
+  empresa       Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  /// Primer día del mes facturado (00:00 UTC).
+  periodo       DateTime
+  planNombre    String
+  moneda        String    @default("USD")
+  montoPlan     Float     @default(0)
+  montoConsumo  Float     @default(0)
+  total         Float     @default(0)
+  mensajes      Int       @default(0)
+  tokens        Int       @default(0)
+  /// "pendiente" | "pagada" | "anulada"
+  estado        String    @default("pendiente")
+  emitida       DateTime  @default(now())
+  pagadaEn      DateTime?
+  notas         String?
+
+  @@unique([empresaId, periodo])
+  @@index([estado])
 }
 
 /// Regla de proactividad: "cuando pase este evento, considera recomendar esto".

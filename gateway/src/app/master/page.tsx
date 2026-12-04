@@ -1,0 +1,953 @@
+"use client";
+
+/**
+ * /master — panel del dueño de la plataforma (superadministrador).
+ *
+ * Empresas registradas, sus planes y suscripciones, agentes, consumo de IA y
+ * facturación. Acceso con MASTER_USER / MASTER_PASSWORD (ver master-auth.ts),
+ * independiente de cualquier cuenta de empresa.
+ */
+
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { AgentOrb } from "../../../widget/AgentChat";
+
+/* ---------- tipos ---------- */
+
+type Consumo = { mensajes: number; tokens: number; costo: number };
+type FilaEmpresa = {
+  id: string;
+  nombre: string;
+  estado: string;
+  principal: boolean;
+  creada: string;
+  plan: { id: string; nombre: string; precio: number; moneda: string; maxAgentes: number; maxMensajesMes: number } | null;
+  suscripcion: string;
+  pruebaHasta: string | null;
+  propietario: { nombre: string; usuario: string; email: string | null } | null;
+  usuarios: number;
+  agentes: { total: number; activos: number };
+  mes: Consumo;
+  ultimoAcceso: string | null;
+  facturado: number;
+  pendiente: number;
+  facturasPendientes: number;
+};
+type Resumen = {
+  empresas: number;
+  activas: number;
+  suspendidas: number;
+  enPrueba: number;
+  nuevas30d: number;
+  agentes: number;
+  agentesActivos: number;
+  mensajesMes: number;
+  tokensMes: number;
+  costoMes: number;
+  mrr: number;
+  pendienteCobro: number;
+  facturasPendientes: number;
+  cobradoAnio: number;
+  altas: { mes: string; empresas: number }[];
+};
+type Plan = {
+  id: string;
+  codigo: string;
+  nombre: string;
+  precioMensual: number;
+  moneda: string;
+  maxAgentes: number;
+  maxMensajesMes: number;
+  recargoConsumo: number;
+  activo: boolean;
+  _count?: { suscripciones: number };
+};
+type Factura = {
+  id: string;
+  numero: string;
+  empresaId: string;
+  empresa?: { nombre: string };
+  periodo: string;
+  planNombre: string;
+  moneda: string;
+  montoPlan: number;
+  montoConsumo: number;
+  total: number;
+  mensajes: number;
+  tokens: number;
+  estado: string;
+  pagadaEn: string | null;
+};
+type Ficha = {
+  empresa: { id: string; nombre: string; estado: string; principal: boolean; creada: string; nit: string; email: string; telefono: string; web: string };
+  suscripcion: { estado: string; inicio: string; pruebaHasta: string | null; plan: Plan } | null;
+  usuarios: { id: string; name: string; username: string; email: string | null; role: string; active: boolean; lastLogin: string | null }[];
+  agentes: { id: string; name: string; slug: string; provider: string; model: string; active: boolean; mensajesMes: number }[];
+  facturas: Factura[];
+  meses: ({ mes: string } & Consumo)[];
+};
+
+/* ---------- formato ---------- */
+
+const num = (n: number) => new Intl.NumberFormat("es").format(Math.round(n));
+const dinero = (n: number, moneda = "USD") =>
+  new Intl.NumberFormat("es", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(n);
+const fecha = (s: string | null) =>
+  s ? new Date(s).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const mesLargo = (s: string) =>
+  new Date(s.length === 7 ? `${s}-01T00:00:00Z` : s).toLocaleDateString("es", { month: "long", year: "numeric", timeZone: "UTC" });
+const mesCorto = (s: string) =>
+  new Date(`${s}-01T00:00:00Z`).toLocaleDateString("es", { month: "short", timeZone: "UTC" });
+
+const ROLES: Record<string, string> = { owner: "Propietario", admin: "Administrador", viewer: "Lector" };
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, {
+    ...init,
+    headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
+  });
+  if (!r.ok) throw new Error((await r.text()) || `Error ${r.status}`);
+  return r.json() as Promise<T>;
+}
+
+/* ---------- piezas ---------- */
+
+function Estado({ valor }: { valor: string }) {
+  const tono =
+    valor === "activa" || valor === "pagada"
+      ? "ok"
+      : valor === "prueba" || valor === "pendiente"
+        ? "aviso"
+        : valor === "suspendida" || valor === "vencida"
+          ? "mal"
+          : "neutro";
+  return <span className={`ms-estado ${tono}`}>{valor}</span>;
+}
+
+function Tile({ t, v, d }: { t: string; v: string; d?: string }) {
+  return (
+    <div className="ms-tile">
+      <span>{t}</span>
+      <strong>{v}</strong>
+      {d && <small>{d}</small>}
+    </div>
+  );
+}
+
+/** Altas de empresas por mes: una sola serie, barras finas con tooltip. */
+function Altas({ datos }: { datos: { mes: string; empresas: number }[] }) {
+  const max = Math.max(1, ...datos.map((d) => d.empresas));
+  const [hover, setHover] = useState<number | null>(null);
+  return (
+    <div className="ms-card ms-altas">
+      <div className="ms-card-h">
+        <h3>Empresas nuevas por mes</h3>
+        <small>Últimos 6 meses</small>
+      </div>
+      <div className="ms-barras" role="img" aria-label={datos.map((d) => `${mesLargo(d.mes)}: ${d.empresas}`).join(", ")}>
+        {datos.map((d, i) => (
+          <div
+            key={d.mes}
+            className="ms-barra-col"
+            onMouseEnter={() => setHover(i)}
+            onMouseLeave={() => setHover(null)}
+          >
+            {hover === i && (
+              <div className="ms-tip">
+                <b>{num(d.empresas)}</b> {d.empresas === 1 ? "empresa" : "empresas"}
+                <small>{mesLargo(d.mes)}</small>
+              </div>
+            )}
+            <div className="ms-barra" style={{ height: `${(d.empresas / max) * 100}%` }} />
+            <span>{mesCorto(d.mes)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- acceso ---------- */
+
+function Acceso({ configurado, onDentro }: { configurado: boolean; onDentro: () => void }) {
+  const [user, setUser] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  async function entrar(e: FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setEnviando(true);
+    try {
+      await api("/api/master/sesion", { method: "POST", body: JSON.stringify({ user, password }) });
+      onDentro();
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="ms-acceso">
+      <form className="ms-acceso-card" onSubmit={entrar}>
+        <div className="ms-logo">
+          <AgentOrb size={26} accent="#8b5cf6" mood="idle" />
+          <span>
+            Bi-<strong>Agents</strong>
+          </span>
+          <em>Master</em>
+        </div>
+        <h1>Panel de plataforma</h1>
+        <p>Acceso exclusivo del dueño de Bi-Agents.</p>
+        {!configurado ? (
+          <div className="ms-aviso">
+            /master está cerrado. Define <code>MASTER_USER</code> y <code>MASTER_PASSWORD</code> (mínimo 12
+            caracteres) en el entorno del servidor y reinícialo.
+          </div>
+        ) : (
+          <>
+            <label>
+              Usuario
+              <input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" autoFocus required />
+            </label>
+            <label>
+              Contraseña
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            {err && <p className="ms-err">{err}</p>}
+            <button className="ms-btn ms-pri" disabled={enviando}>
+              {enviando ? "Entrando…" : "Entrar"}
+            </button>
+          </>
+        )}
+      </form>
+    </div>
+  );
+}
+
+/* ---------- ficha de empresa ---------- */
+
+function FichaEmpresa({
+  id,
+  planes,
+  onCerrar,
+  onCambio,
+}: {
+  id: string;
+  planes: Plan[];
+  onCerrar: () => void;
+  onCambio: () => void;
+}) {
+  const [f, setF] = useState<Ficha | null>(null);
+  const [err, setErr] = useState("");
+
+  const cargar = useCallback(() => {
+    api<Ficha>(`/api/master/empresas/${id}`).then(setF).catch((e) => setErr(e.message));
+  }, [id]);
+  useEffect(cargar, [cargar]);
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onCerrar]);
+
+  async function cambiar(body: Record<string, unknown>, confirmar?: string) {
+    if (confirmar && !window.confirm(confirmar)) return;
+    setErr("");
+    try {
+      await api(`/api/master/empresas/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+      cargar();
+      onCambio();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
+  const maxCosto = f ? Math.max(0.0001, ...f.meses.map((m) => m.costo)) : 1;
+
+  return (
+    <div className="ms-panel-fondo" onClick={onCerrar}>
+      <aside className="ms-panel" onClick={(e) => e.stopPropagation()} aria-label="Ficha de empresa">
+        <button className="ms-x" onClick={onCerrar} aria-label="Cerrar">
+          ×
+        </button>
+        {!f ? (
+          <p className="ms-vacio">{err || "Cargando…"}</p>
+        ) : (
+          <>
+            <div className="ms-panel-h">
+              <h2>{f.empresa.nombre}</h2>
+              <div className="ms-fila">
+                <Estado valor={f.empresa.estado} />
+                {f.empresa.principal && <span className="ms-estado neutro">tu empresa</span>}
+                <small>Alta: {fecha(f.empresa.creada)}</small>
+              </div>
+              {(f.empresa.nit || f.empresa.email || f.empresa.telefono) && (
+                <small className="ms-datos">
+                  {[f.empresa.nit && `NIT ${f.empresa.nit}`, f.empresa.email, f.empresa.telefono, f.empresa.web]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              )}
+            </div>
+
+            {err && <p className="ms-err">{err}</p>}
+
+            <section className="ms-sec">
+              <h4>Plan y suscripción</h4>
+              <div className="ms-controles">
+                <label>
+                  Plan
+                  <select
+                    value={f.suscripcion?.plan.id ?? ""}
+                    onChange={(e) => cambiar({ planId: e.target.value })}
+                  >
+                    {!f.suscripcion && <option value="">Sin plan</option>}
+                    {planes.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre} · {dinero(p.precioMensual, p.moneda)}/mes
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Suscripción
+                  <select
+                    value={f.suscripcion?.estado ?? ""}
+                    disabled={!f.suscripcion}
+                    onChange={(e) => cambiar({ suscripcion: e.target.value })}
+                  >
+                    <option value="prueba">Prueba</option>
+                    <option value="activa">Activa (se factura)</option>
+                    <option value="vencida">Vencida</option>
+                    <option value="cancelada">Cancelada</option>
+                  </select>
+                </label>
+              </div>
+              {f.suscripcion?.pruebaHasta && f.suscripcion.estado === "prueba" && (
+                <small className="ms-nota">Prueba hasta el {fecha(f.suscripcion.pruebaHasta)}.</small>
+              )}
+              {!f.empresa.principal && (
+                <div className="ms-acciones">
+                  {f.empresa.estado === "activa" ? (
+                    <button
+                      className="ms-btn ms-peligro"
+                      onClick={() =>
+                        cambiar(
+                          { estado: "suspendida" },
+                          `¿Suspender ${f.empresa.nombre}? Nadie de esa empresa podrá entrar y sus agentes dejarán de responder. No se borra nada.`,
+                        )
+                      }
+                    >
+                      Suspender empresa
+                    </button>
+                  ) : (
+                    <button className="ms-btn ms-pri" onClick={() => cambiar({ estado: "activa" })}>
+                      Reactivar empresa
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+
+            <section className="ms-sec">
+              <h4>Consumo de IA · últimos 6 meses</h4>
+              <table className="ms-tabla compacta">
+                <thead>
+                  <tr>
+                    <th>Mes</th>
+                    <th className="num">Mensajes</th>
+                    <th className="num">Tokens</th>
+                    <th className="num">Coste IA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {f.meses.map((m) => (
+                    <tr key={m.mes}>
+                      <td>{mesLargo(m.mes)}</td>
+                      <td className="num">{num(m.mensajes)}</td>
+                      <td className="num">{num(m.tokens)}</td>
+                      <td className="num">
+                        <span className="ms-mini" style={{ width: `${(m.costo / maxCosto) * 60}px` }} />
+                        {dinero(m.costo)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+
+            <section className="ms-sec">
+              <h4>Agentes ({f.agentes.length})</h4>
+              {f.agentes.length === 0 ? (
+                <p className="ms-vacio">Todavía no ha creado agentes.</p>
+              ) : (
+                <table className="ms-tabla compacta">
+                  <thead>
+                    <tr>
+                      <th>Agente</th>
+                      <th>Modelo</th>
+                      <th>Estado</th>
+                      <th className="num">Mensajes mes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {f.agentes.map((a) => (
+                      <tr key={a.id}>
+                        <td>
+                          {a.name}
+                          <small>{a.slug}</small>
+                        </td>
+                        <td>
+                          <small>{a.model}</small>
+                        </td>
+                        <td>
+                          <Estado valor={a.active ? "activa" : "apagado"} />
+                        </td>
+                        <td className="num">{num(a.mensajesMes)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+
+            <section className="ms-sec">
+              <h4>Usuarios ({f.usuarios.length})</h4>
+              <table className="ms-tabla compacta">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Rol</th>
+                    <th>Último acceso</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {f.usuarios.map((u) => (
+                    <tr key={u.id}>
+                      <td>
+                        {u.name}
+                        <small>
+                          {u.username}
+                          {u.email ? ` · ${u.email}` : ""}
+                        </small>
+                      </td>
+                      <td>
+                        {ROLES[u.role] ?? u.role}
+                        {!u.active && <small>desactivado</small>}
+                      </td>
+                      <td>{fecha(u.lastLogin)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+
+            <section className="ms-sec">
+              <h4>Facturas</h4>
+              {f.facturas.length === 0 ? (
+                <p className="ms-vacio">Sin facturas todavía.</p>
+              ) : (
+                <TablaFacturas facturas={f.facturas} onCambio={() => { cargar(); onCambio(); }} compacta />
+              )}
+            </section>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+/* ---------- facturas ---------- */
+
+function TablaFacturas({
+  facturas,
+  onCambio,
+  compacta,
+}: {
+  facturas: Factura[];
+  onCambio: () => void;
+  compacta?: boolean;
+}) {
+  const [err, setErr] = useState("");
+  async function marcar(f: Factura, estado: string) {
+    if (estado === "anulada" && !window.confirm(`¿Anular la factura ${f.numero}?`)) return;
+    setErr("");
+    try {
+      await api(`/api/master/facturas/${f.id}`, { method: "PATCH", body: JSON.stringify({ estado }) });
+      onCambio();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+  return (
+    <>
+      {err && <p className="ms-err">{err}</p>}
+      <div className="ms-scroll">
+        <table className={`ms-tabla ${compacta ? "compacta" : ""}`}>
+          <thead>
+            <tr>
+              <th>Factura</th>
+              {!compacta && <th>Empresa</th>}
+              <th>Periodo</th>
+              <th className="num">Plan</th>
+              <th className="num">Consumo</th>
+              <th className="num">Total</th>
+              <th>Estado</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {facturas.map((f) => (
+              <tr key={f.id}>
+                <td>
+                  <code>{f.numero}</code>
+                  <small>{f.planNombre}</small>
+                </td>
+                {!compacta && <td>{f.empresa?.nombre ?? "—"}</td>}
+                <td>{mesLargo(f.periodo)}</td>
+                <td className="num">{dinero(f.montoPlan, f.moneda)}</td>
+                <td className="num">{dinero(f.montoConsumo, f.moneda)}</td>
+                <td className="num">
+                  <b>{dinero(f.total, f.moneda)}</b>
+                </td>
+                <td>
+                  <Estado valor={f.estado} />
+                  {f.pagadaEn && <small>{fecha(f.pagadaEn)}</small>}
+                </td>
+                <td className="ms-celda-acc">
+                  {f.estado === "pendiente" && (
+                    <>
+                      <button className="ms-btn ms-mini-btn ms-pri" onClick={() => marcar(f, "pagada")}>
+                        Marcar pagada
+                      </button>
+                      <button className="ms-btn ms-mini-btn" onClick={() => marcar(f, "anulada")}>
+                        Anular
+                      </button>
+                    </>
+                  )}
+                  {f.estado !== "pendiente" && (
+                    <button className="ms-btn ms-mini-btn" onClick={() => marcar(f, "pendiente")}>
+                      Volver a pendiente
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function Facturacion({ onCambio }: { onCambio: () => void }) {
+  const [facturas, setFacturas] = useState<Factura[]>([]);
+  const [estado, setEstado] = useState("");
+  const anterior = useMemo(() => {
+    const d = new Date();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    return d.toISOString().slice(0, 7);
+  }, []);
+  const [periodo, setPeriodo] = useState(anterior);
+  const [msg, setMsg] = useState("");
+
+  const cargar = useCallback(() => {
+    api<{ facturas: Factura[] }>(`/api/master/facturas${estado ? `?estado=${estado}` : ""}`)
+      .then((d) => setFacturas(d.facturas))
+      .catch((e) => setMsg(e.message));
+  }, [estado]);
+  useEffect(cargar, [cargar]);
+
+  async function generar() {
+    setMsg("");
+    try {
+      const r = await api<{ creadas: number }>("/api/master/facturas/generar", {
+        method: "POST",
+        body: JSON.stringify({ periodo }),
+      });
+      setMsg(
+        r.creadas
+          ? `Se generaron ${r.creadas} facturas de ${mesLargo(periodo)}.`
+          : `No había facturas nuevas que generar para ${mesLargo(periodo)}.`,
+      );
+      cargar();
+      onCambio();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="ms-card">
+      <div className="ms-card-h">
+        <h3>Facturación</h3>
+        <div className="ms-fila">
+          <select value={estado} onChange={(e) => setEstado(e.target.value)} aria-label="Filtrar por estado">
+            <option value="">Todas</option>
+            <option value="pendiente">Pendientes</option>
+            <option value="pagada">Pagadas</option>
+            <option value="anulada">Anuladas</option>
+          </select>
+          <input type="month" value={periodo} max={anterior} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes a facturar" />
+          <button className="ms-btn ms-pri" onClick={generar}>
+            Generar facturas del mes
+          </button>
+        </div>
+      </div>
+      <p className="ms-nota">
+        Se factura a las empresas con suscripción <b>activa</b> o <b>vencida</b>: precio del plan + consumo de IA
+        (si el plan tiene recargo). Las que siguen en prueba y tu empresa no se facturan. Generar dos veces no
+        duplica nada.
+      </p>
+      {msg && <p className="ms-ok">{msg}</p>}
+      {facturas.length === 0 ? (
+        <p className="ms-vacio">No hay facturas {estado ? `en estado «${estado}»` : "todavía"}.</p>
+      ) : (
+        <TablaFacturas facturas={facturas} onCambio={() => { cargar(); onCambio(); }} />
+      )}
+    </div>
+  );
+}
+
+/* ---------- planes ---------- */
+
+function Planes({ planes, onCambio }: { planes: Plan[]; onCambio: () => void }) {
+  const [edit, setEdit] = useState<Record<string, Partial<Plan>>>({});
+  const [nuevo, setNuevo] = useState({ codigo: "", nombre: "", precioMensual: 0, moneda: "USD", maxAgentes: 0, maxMensajesMes: 0, recargoConsumo: 0 });
+  const [err, setErr] = useState("");
+
+  const val = (p: Plan, k: keyof Plan) => (edit[p.id]?.[k] ?? p[k]) as string | number | boolean;
+  const poner = (p: Plan, k: keyof Plan, v: unknown) =>
+    setEdit((e) => ({ ...e, [p.id]: { ...e[p.id], [k]: v } }));
+
+  async function guardar(p: Plan) {
+    setErr("");
+    try {
+      await api(`/api/master/planes/${p.id}`, { method: "PATCH", body: JSON.stringify(edit[p.id] ?? {}) });
+      setEdit((e) => {
+        const c = { ...e };
+        delete c[p.id];
+        return c;
+      });
+      onCambio();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
+  async function crear(e: FormEvent) {
+    e.preventDefault();
+    setErr("");
+    try {
+      await api("/api/master/planes", { method: "POST", body: JSON.stringify(nuevo) });
+      setNuevo({ codigo: "", nombre: "", precioMensual: 0, moneda: "USD", maxAgentes: 0, maxMensajesMes: 0, recargoConsumo: 0 });
+      onCambio();
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  }
+
+  return (
+    <div className="ms-card">
+      <div className="ms-card-h">
+        <h3>Planes</h3>
+        <small>0 = sin límite. Recargo = el consumo de IA se cobra aparte multiplicado por este factor (0 = incluido).</small>
+      </div>
+      {err && <p className="ms-err">{err}</p>}
+      <div className="ms-scroll">
+        <table className="ms-tabla ms-planes">
+          <thead>
+            <tr>
+              <th>Plan</th>
+              <th className="num">Precio/mes</th>
+              <th>Moneda</th>
+              <th className="num">Agentes</th>
+              <th className="num">Mensajes/mes</th>
+              <th className="num">Recargo IA</th>
+              <th>Activo</th>
+              <th className="num">Empresas</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {planes.map((p) => (
+              <tr key={p.id}>
+                <td>
+                  <input value={String(val(p, "nombre"))} onChange={(e) => poner(p, "nombre", e.target.value)} aria-label="Nombre" />
+                  <small>{p.codigo}</small>
+                </td>
+                <td className="num">
+                  <input type="number" min={0} step="0.01" value={Number(val(p, "precioMensual"))} onChange={(e) => poner(p, "precioMensual", Number(e.target.value))} aria-label="Precio" />
+                </td>
+                <td>
+                  <input className="ms-moneda" value={String(val(p, "moneda"))} onChange={(e) => poner(p, "moneda", e.target.value)} aria-label="Moneda" />
+                </td>
+                <td className="num">
+                  <input type="number" min={0} value={Number(val(p, "maxAgentes"))} onChange={(e) => poner(p, "maxAgentes", Number(e.target.value))} aria-label="Máximo de agentes" />
+                </td>
+                <td className="num">
+                  <input type="number" min={0} value={Number(val(p, "maxMensajesMes"))} onChange={(e) => poner(p, "maxMensajesMes", Number(e.target.value))} aria-label="Mensajes al mes" />
+                </td>
+                <td className="num">
+                  <input type="number" min={0} step="0.1" value={Number(val(p, "recargoConsumo"))} onChange={(e) => poner(p, "recargoConsumo", Number(e.target.value))} aria-label="Recargo de consumo" />
+                </td>
+                <td>
+                  <input type="checkbox" checked={Boolean(val(p, "activo"))} onChange={(e) => poner(p, "activo", e.target.checked)} aria-label="Activo" />
+                </td>
+                <td className="num">{p._count?.suscripciones ?? 0}</td>
+                <td>
+                  {edit[p.id] && (
+                    <button className="ms-btn ms-mini-btn ms-pri" onClick={() => guardar(p)}>
+                      Guardar
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <form className="ms-nuevo-plan" onSubmit={crear}>
+        <h4>Nuevo plan</h4>
+        <input placeholder="código (ej. pro-anual)" value={nuevo.codigo} onChange={(e) => setNuevo({ ...nuevo, codigo: e.target.value })} required />
+        <input placeholder="Nombre" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} required />
+        <input type="number" min={0} step="0.01" placeholder="Precio" value={nuevo.precioMensual} onChange={(e) => setNuevo({ ...nuevo, precioMensual: Number(e.target.value) })} aria-label="Precio" />
+        <input className="ms-moneda" value={nuevo.moneda} onChange={(e) => setNuevo({ ...nuevo, moneda: e.target.value })} aria-label="Moneda" />
+        <input type="number" min={0} placeholder="Agentes" value={nuevo.maxAgentes} onChange={(e) => setNuevo({ ...nuevo, maxAgentes: Number(e.target.value) })} aria-label="Agentes" />
+        <button className="ms-btn ms-pri">Crear plan</button>
+      </form>
+    </div>
+  );
+}
+
+/* ---------- página ---------- */
+
+type Pestana = "resumen" | "empresas" | "facturacion" | "planes";
+
+export default function MasterPage() {
+  const [sesion, setSesion] = useState<{ ok: boolean; configurado: boolean } | null>(null);
+  const [datos, setDatos] = useState<{ resumen: Resumen; empresas: FilaEmpresa[] } | null>(null);
+  const [planes, setPlanes] = useState<Plan[]>([]);
+  const [pestana, setPestana] = useState<Pestana>("resumen");
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [buscar, setBuscar] = useState("");
+  const [filtro, setFiltro] = useState("");
+  const [err, setErr] = useState("");
+
+  const cargar = useCallback(async () => {
+    setErr("");
+    try {
+      const [d, p] = await Promise.all([
+        api<{ resumen: Resumen; empresas: FilaEmpresa[] }>("/api/master/resumen"),
+        api<{ planes: Plan[] }>("/api/master/planes"),
+      ]);
+      setDatos(d);
+      setPlanes(p.planes);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }, []);
+
+  const comprobar = useCallback(() => {
+    api<{ ok: boolean; configurado: boolean }>("/api/master/sesion")
+      .then((s) => {
+        setSesion(s);
+        if (s.ok) cargar();
+      })
+      .catch(() => setSesion({ ok: false, configurado: false }));
+  }, [cargar]);
+  useEffect(comprobar, [comprobar]);
+
+  async function salir() {
+    await fetch("/api/master/sesion", { method: "DELETE" });
+    setDatos(null);
+    setSesion((s) => (s ? { ...s, ok: false } : s));
+  }
+
+  const empresas = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    return (datos?.empresas ?? []).filter((e) => {
+      if (filtro === "prueba" && e.suscripcion !== "prueba") return false;
+      if (filtro === "suspendida" && e.estado !== "suspendida") return false;
+      if (filtro === "deuda" && e.pendiente <= 0) return false;
+      if (!q) return true;
+      return [e.nombre, e.propietario?.nombre, e.propietario?.usuario, e.propietario?.email, e.plan?.nombre]
+        .filter(Boolean)
+        .some((s) => String(s).toLowerCase().includes(q));
+    });
+  }, [datos, buscar, filtro]);
+
+  if (!sesion) return <div className="ms-cargando">Cargando…</div>;
+  if (!sesion.ok) return <Acceso configurado={sesion.configurado} onDentro={comprobar} />;
+
+  const r = datos?.resumen;
+  const topConsumo = [...(datos?.empresas ?? [])].sort((a, b) => b.mes.costo - a.mes.costo).slice(0, 5);
+
+  return (
+    <div className="ms">
+      <header className="ms-top">
+        <div className="ms-logo">
+          <AgentOrb size={24} accent="#8b5cf6" mood="idle" />
+          <span>
+            Bi-<strong>Agents</strong>
+          </span>
+          <em>Master</em>
+        </div>
+        <nav className="ms-tabs" aria-label="Secciones">
+          {(
+            [
+              ["resumen", "Resumen"],
+              ["empresas", "Empresas"],
+              ["facturacion", "Facturación"],
+              ["planes", "Planes"],
+            ] as [Pestana, string][]
+          ).map(([k, t]) => (
+            <button key={k} className={pestana === k ? "activa" : ""} onClick={() => setPestana(k)}>
+              {t}
+            </button>
+          ))}
+        </nav>
+        <div className="ms-fila">
+          <button className="ms-btn" onClick={cargar} title="Actualizar datos">
+            Actualizar
+          </button>
+          <button className="ms-btn" onClick={salir}>
+            Salir
+          </button>
+        </div>
+      </header>
+
+      <main className="ms-main">
+        {err && <p className="ms-err">{err}</p>}
+        {!r ? (
+          <p className="ms-vacio">Cargando datos…</p>
+        ) : (
+          <>
+            {pestana === "resumen" && (
+              <>
+                <div className="ms-tiles">
+                  <Tile t="Empresas clientes" v={num(r.empresas)} d={`${num(r.activas)} activas · ${num(r.suspendidas)} suspendidas`} />
+                  <Tile t="Nuevas (30 días)" v={num(r.nuevas30d)} d={`${num(r.enPrueba)} en prueba`} />
+                  <Tile t="Ingreso mensual (MRR)" v={dinero(r.mrr)} d="Planes de pago activos" />
+                  <Tile t="Pendiente de cobro" v={dinero(r.pendienteCobro)} d={`${num(r.facturasPendientes)} facturas`} />
+                  <Tile t="Agentes" v={num(r.agentes)} d={`${num(r.agentesActivos)} encendidos`} />
+                  <Tile t="Mensajes este mes" v={num(r.mensajesMes)} d={`${num(r.tokensMes)} tokens`} />
+                  <Tile t="Coste IA este mes" v={dinero(r.costoMes)} d="Estimado con el catálogo de precios" />
+                  <Tile t="Cobrado este año" v={dinero(r.cobradoAnio)} d="Facturas pagadas" />
+                </div>
+                <div className="ms-dos">
+                  <Altas datos={r.altas} />
+                  <div className="ms-card">
+                    <div className="ms-card-h">
+                      <h3>Mayor consumo este mes</h3>
+                    </div>
+                    {topConsumo.every((e) => e.mes.mensajes === 0) ? (
+                      <p className="ms-vacio">Sin consumo este mes todavía.</p>
+                    ) : (
+                      <table className="ms-tabla compacta">
+                        <tbody>
+                          {topConsumo.map((e) => (
+                            <tr key={e.id} className="clic" onClick={() => setAbierta(e.id)}>
+                              <td>{e.nombre}</td>
+                              <td className="num">{num(e.mes.mensajes)} msj</td>
+                              <td className="num">
+                                <b>{dinero(e.mes.costo)}</b>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {pestana === "empresas" && (
+              <div className="ms-card">
+                <div className="ms-card-h">
+                  <h3>Empresas registradas ({datos!.empresas.length})</h3>
+                  <div className="ms-fila">
+                    <input
+                      type="search"
+                      placeholder="Buscar empresa, propietario, plan…"
+                      value={buscar}
+                      onChange={(e) => setBuscar(e.target.value)}
+                      aria-label="Buscar"
+                    />
+                    <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar">
+                      <option value="">Todas</option>
+                      <option value="prueba">En prueba</option>
+                      <option value="suspendida">Suspendidas</option>
+                      <option value="deuda">Con facturas pendientes</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="ms-scroll">
+                  <table className="ms-tabla">
+                    <thead>
+                      <tr>
+                        <th>Empresa</th>
+                        <th>Plan</th>
+                        <th className="num">Agentes</th>
+                        <th className="num">Usuarios</th>
+                        <th className="num">Mensajes mes</th>
+                        <th className="num">Coste IA mes</th>
+                        <th className="num">Pendiente</th>
+                        <th>Último acceso</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {empresas.map((e) => (
+                        <tr key={e.id} className="clic" onClick={() => setAbierta(e.id)}>
+                          <td>
+                            <b>{e.nombre}</b>
+                            {e.principal && <span className="ms-estado neutro">tu empresa</span>}
+                            <small>
+                              {e.propietario ? `${e.propietario.nombre} · ${e.propietario.email ?? e.propietario.usuario}` : "Sin usuarios"}
+                              {" · "}alta {fecha(e.creada)}
+                            </small>
+                          </td>
+                          <td>
+                            {e.plan?.nombre ?? "—"} <Estado valor={e.suscripcion} />
+                            {e.estado !== "activa" && <Estado valor={e.estado} />}
+                          </td>
+                          <td className="num">
+                            {num(e.agentes.activos)}/{num(e.agentes.total)}
+                            {e.plan && e.plan.maxAgentes > 0 && <small>máx {e.plan.maxAgentes}</small>}
+                          </td>
+                          <td className="num">{num(e.usuarios)}</td>
+                          <td className="num">{num(e.mes.mensajes)}</td>
+                          <td className="num">{dinero(e.mes.costo)}</td>
+                          <td className="num">{e.pendiente > 0 ? <b className="ms-deuda">{dinero(e.pendiente, e.plan?.moneda)}</b> : "—"}</td>
+                          <td>{fecha(e.ultimoAcceso)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {empresas.length === 0 && <p className="ms-vacio">Ninguna empresa coincide.</p>}
+                </div>
+              </div>
+            )}
+
+            {pestana === "facturacion" && <Facturacion onCambio={cargar} />}
+            {pestana === "planes" && <Planes planes={planes} onCambio={cargar} />}
+          </>
+        )}
+      </main>
+
+      {abierta && <FichaEmpresa id={abierta} planes={planes} onCerrar={() => setAbierta(null)} onCambio={cargar} />}
+    </div>
+  );
+}

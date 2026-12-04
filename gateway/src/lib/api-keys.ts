@@ -50,12 +50,19 @@ export async function appPorClaveApi(
     where: { keyHash: hashDeClave(clave) },
     include: {
       app: {
-        include: { apiKeys: true, tools: true, mcpServers: true },
+        include: {
+          apiKeys: true,
+          tools: true,
+          mcpServers: true,
+          empresa: { select: { estado: true } },
+        },
       },
     },
   });
 
   if (!consumer || !consumer.enabled || !consumer.app.active) return null;
+  // Empresa suspendida desde /master: sus agentes no responden.
+  if (consumer.app.empresa && consumer.app.empresa.estado !== "activa") return null;
 
   // Sin await: registrar el uso no debe retrasar la respuesta.
   prisma.apiConsumer

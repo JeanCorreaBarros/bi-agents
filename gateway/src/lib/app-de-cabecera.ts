@@ -1,4 +1,5 @@
 import { prisma } from "./db";
+import { EMPRESA_PRINCIPAL } from "./empresas";
 import { urlPublica, type AppArchivos } from "./archivos";
 
 /**
@@ -24,7 +25,7 @@ export async function appDeCabecera(
       select: { slug: true, filesDir: true },
     }),
     prisma.adminSettings
-      .findUnique({ where: { id: "singleton" }, select: { publicUrl: true } })
+      .findUnique({ where: { id: EMPRESA_PRINCIPAL }, select: { publicUrl: true } })
       .catch(() => null),
   ]);
   if (!app) throw new Error("El agente indicado en x-app-id no existe.");

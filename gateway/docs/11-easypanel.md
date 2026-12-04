@@ -98,6 +98,8 @@ ENCRYPTION_KEY=tu-clave-maestra-en-base64
 ADMIN_PASSWORD=una-contraseña-larga-y-tuya
 ENABLE_DEV_PAGES=0
 NODE_ENV=production
+MASTER_USER=tu-usuario-de-plataforma
+MASTER_PASSWORD=una-contraseña-de-al-menos-12-caracteres
 ```
 
 Tres avisos que importan:
@@ -107,6 +109,18 @@ Tres avisos que importan:
   las claves de proveedor guardadas no se pueden descifrar.
 - **`ENABLE_DEV_PAGES=0`** — deja apagada la página `/demo`, que permite
   chatear con tus agentes sin `appToken`.
+- **`MASTER_USER` / `MASTER_PASSWORD`** — tu acceso a `/master`, el panel de
+  plataforma (empresas, planes, consumo y facturación). Va aparte de las
+  cuentas de empresa; sin estas variables `/master` queda cerrado.
+
+### Multiempresa
+
+Cada registro en "Crear cuenta" crea una **empresa nueva** con su propietario,
+en prueba gratis. Todas comparten la base de datos, pero cada usuario y cada
+agente llevan su empresa y el panel filtra SIEMPRE por ella: una empresa no ve
+ni toca nada de otra (`npm run test:multiempresa` lo comprueba). Lo que existía
+antes pasa a la empresa **principal** (la tuya), que entra con `ADMIN_PASSWORD`
+mientras no tenga usuarios.
 
 ---
 

@@ -108,16 +108,20 @@ export default function AdminPage() {
     load();
   }, [load]);
 
-  // La marca se pide aparte de `load`: la pantalla de acceso también la
-  // enseña, y ahí todavía no hay sesión con la que cargar nada más.
+  // Nombre de la empresa de la sesión. Se vuelve a pedir al entrar o salir:
+  // cada empresa ve el suyo.
   useEffect(() => {
+    if (!authed) {
+      setEmpresa("");
+      return;
+    }
     fetch("/api/marca")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setEmpresa(d.empresa ?? ""))
       .catch(() => {
         /* sin nombre de empresa el panel se ve igual, solo sin marca */
       });
-  }, []);
+  }, [authed]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -174,11 +178,10 @@ export default function AdminPage() {
               {modoAcceso === "registro" ? (
                 <Registro
                   onVolver={() => setModoAcceso("entrar")}
-                  onCreada={(nombreUsuario, aviso) => {
-                    setUsuario(nombreUsuario);
-                    setPassword("");
-                    setAvisoAcceso(aviso);
+                  onCreada={() => {
+                    // La empresa nace con la sesión ya iniciada: directo al panel.
                     setModoAcceso("entrar");
+                    load();
                   }}
                 />
               ) : (

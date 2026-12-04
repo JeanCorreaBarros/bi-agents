@@ -194,7 +194,7 @@ const sync = (specUrl: string, token: string, extra: Record<string, unknown> = {
         username: jefa.username,
         name: jefa.name,
         role: "owner",
-        legado: false,
+        legado: false, empresaId: "principal",
       };
       const cookie = await cookieDeSesion(sesion);
       return importarDesdePanel(

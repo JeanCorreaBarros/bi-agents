@@ -54,6 +54,7 @@ async function crearUsuario(sufijo: string, role: string) {
       name: `Test ${sufijo}`,
       passwordHash: hashPassword("no-se-usa-en-esta-prueba"),
       role,
+      empresaId: "principal",
     },
   });
 }
@@ -69,7 +70,7 @@ async function comoUsuario(
     username: u.username,
     name: u.name,
     role: u.role as SesionAdmin["role"],
-    legado: false,
+    legado: false, empresaId: "principal",
   };
   const cookie = await cookieDeSesion(sesion);
   return new NextRequest(`http://localhost:3000${url}`, {

@@ -8,6 +8,7 @@ import {
   ADMIN_COOKIE,
 } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
+import { EMPRESA_PRINCIPAL } from "@/lib/empresas";
 
 export const runtime = "nodejs";
 
@@ -48,7 +49,11 @@ export async function PATCH(req: NextRequest) {
       .join(",");
   }
   // Dirección pública del gateway (links de descarga). Vacío = se deduce sola.
+  // Es de toda la plataforma: solo el propietario de la empresa principal.
   if (typeof b.publicUrl === "string") {
+    if (sesion.empresaId !== EMPRESA_PRINCIPAL || sesion.role !== "owner") {
+      return new NextResponse("No puedes cambiar la dirección pública", { status: 403 });
+    }
     const url = b.publicUrl.trim();
     if (url && !/^https?:\/\//i.test(url)) {
       return new NextResponse(
@@ -92,9 +97,9 @@ export async function PATCH(req: NextRequest) {
 
   if (Object.keys(ajustes).length > 0) {
     await prisma.adminSettings.upsert({
-      where: { id: "singleton" },
+      where: { id: sesion.empresaId },
       update: ajustes,
-      create: { id: "singleton", ...ajustes },
+      create: { id: sesion.empresaId, ...ajustes },
     });
   }
 

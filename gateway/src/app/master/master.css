@@ -1,0 +1,739 @@
+/* /master — panel del dueño de la plataforma. Independiente del resto. */
+
+body:has(.ms),
+body:has(.ms-acceso),
+body:has(.ms-cargando) {
+  margin: 0;
+  background: #070b18;
+}
+
+.ms,
+.ms-acceso,
+.ms-cargando {
+  min-height: 100vh;
+  color: #e7ebfa;
+  background:
+    radial-gradient(900px 500px at 90% -10%, rgba(45, 53, 143, 0.25), transparent 60%),
+    #070b18;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ms-cargando {
+  display: grid;
+  place-items: center;
+  color: #8d97bb;
+}
+
+.ms *,
+.ms-acceso * {
+  box-sizing: border-box;
+}
+
+/* ---------- logo / barra ---------- */
+
+.ms-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.ms-logo strong {
+  font-weight: 800;
+  background: linear-gradient(90deg, #c4b5fd, #7dd3fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ms-logo em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.ms-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 28px;
+  border-bottom: 1px solid rgba(157, 174, 219, 0.1);
+  background: rgba(7, 11, 24, 0.85);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.ms-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(157, 174, 219, 0.1);
+}
+
+.ms-tabs button {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: #9aa4c7;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ms-tabs button:hover {
+  color: #f5f7ff;
+}
+
+.ms-tabs button.activa {
+  color: #fff;
+  background: rgba(139, 92, 246, 0.22);
+}
+
+.ms-main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px;
+  display: grid;
+  gap: 20px;
+}
+
+.ms-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- controles ---------- */
+
+.ms-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(157, 174, 219, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e7ebfa;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ms-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ms-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ms-btn.ms-pri {
+  border-color: transparent;
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5 55%, #0ea5e9);
+}
+
+.ms-btn.ms-peligro {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.ms-mini-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.ms input,
+.ms select,
+.ms-acceso input {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(157, 174, 219, 0.16);
+  background: rgba(5, 8, 20, 0.6);
+  color: #f5f7ff;
+  font: inherit;
+  outline: none;
+}
+
+.ms input:focus,
+.ms select:focus,
+.ms-acceso input:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+}
+
+.ms input[type="search"] {
+  width: 280px;
+}
+
+.ms input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #8b5cf6;
+}
+
+.ms button:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+/* ---------- tarjetas y KPI ---------- */
+
+.ms-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ms-tile,
+.ms-card {
+  border-radius: 16px;
+  border: 1px solid rgba(157, 174, 219, 0.1);
+  background: linear-gradient(180deg, rgba(17, 24, 50, 0.7), rgba(11, 16, 36, 0.5));
+}
+
+.ms-tile {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+}
+
+.ms-tile span {
+  font-size: 12.5px;
+  color: #8d97bb;
+}
+
+.ms-tile strong {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: #f5f7ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-tile small {
+  font-size: 12px;
+  color: #6f7aa0;
+}
+
+.ms-card {
+  padding: 20px;
+  min-width: 0;
+}
+
+.ms-card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.ms-card-h h3,
+.ms-sec h4,
+.ms-nuevo-plan h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f5f7ff;
+}
+
+.ms-card-h small {
+  color: #6f7aa0;
+  font-size: 12px;
+}
+
+.ms-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+/* ---------- barras (una serie) ---------- */
+
+.ms-barras {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  height: 180px;
+  align-items: end;
+  padding-top: 24px;
+  border-bottom: 1px solid rgba(157, 174, 219, 0.14);
+}
+
+.ms-barra-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+  cursor: default;
+}
+
+.ms-barra {
+  width: 28px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: #8b5cf6;
+  transition: height 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s;
+}
+
+.ms-barra-col:hover .ms-barra {
+  filter: brightness(1.2);
+}
+
+.ms-barra-col span {
+  position: absolute;
+  bottom: -22px;
+  font-size: 11.5px;
+  color: #8d97bb;
+}
+
+.ms-altas {
+  padding-bottom: 34px;
+}
+
+.ms-tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  z-index: 2;
+  display: grid;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1b2347;
+  border: 1px solid rgba(157, 174, 219, 0.2);
+  white-space: nowrap;
+  font-size: 12px;
+  color: #e7ebfa;
+  pointer-events: none;
+}
+
+.ms-tip small {
+  color: #8d97bb;
+}
+
+/* ---------- tablas ---------- */
+
+.ms-scroll {
+  overflow-x: auto;
+}
+
+.ms-tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ms-tabla th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6f7aa0;
+  border-bottom: 1px solid rgba(157, 174, 219, 0.12);
+  white-space: nowrap;
+}
+
+.ms-tabla td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(157, 174, 219, 0.06);
+  vertical-align: top;
+  color: #cfd5ee;
+}
+
+.ms-tabla.compacta td,
+.ms-tabla.compacta th {
+  padding: 8px 10px;
+}
+
+.ms-tabla td small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: #6f7aa0;
+}
+
+.ms-tabla td b {
+  color: #f5f7ff;
+}
+
+.ms-tabla .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ms-tabla tr.clic {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.ms-tabla tr.clic:hover td {
+  background: rgba(139, 92, 246, 0.06);
+}
+
+.ms-tabla code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  color: #c4b5fd;
+}
+
+.ms-celda-acc {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.ms-deuda {
+  color: #fcd34d !important;
+}
+
+.ms-mini {
+  display: inline-block;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: #8b5cf6;
+  vertical-align: middle;
+}
+
+.ms-planes input {
+  width: 100%;
+  min-width: 90px;
+}
+
+.ms-planes td.num input {
+  text-align: right;
+  max-width: 120px;
+}
+
+.ms input.ms-moneda {
+  width: 70px;
+  min-width: 0;
+  text-transform: uppercase;
+}
+
+.ms-nuevo-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(157, 174, 219, 0.1);
+}
+
+.ms-nuevo-plan h4 {
+  width: 100%;
+}
+
+.ms-nuevo-plan input[type="number"] {
+  width: 110px;
+}
+
+/* ---------- estados (siempre con texto, nunca solo color) ---------- */
+
+.ms-estado {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+  vertical-align: 1px;
+}
+
+.ms-estado.ok {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.ms-estado.aviso {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.ms-estado.mal {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.ms-estado.neutro {
+  color: #b7c0de;
+  background: rgba(157, 174, 219, 0.12);
+}
+
+/* ---------- mensajes ---------- */
+
+.ms-err,
+.ms-ok,
+.ms-nota,
+.ms-vacio {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ms-err {
+  color: #fca5a5;
+}
+
+.ms-ok {
+  color: #86efac;
+}
+
+.ms-nota {
+  color: #8d97bb;
+}
+
+.ms-vacio {
+  color: #6f7aa0;
+}
+
+/* ---------- ficha lateral ---------- */
+
+.ms-panel-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(4, 7, 16, 0.6);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: ms-fade 0.2s ease both;
+}
+
+@keyframes ms-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.ms-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(760px, 100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 28px;
+  background: #0b1024;
+  border-left: 1px solid rgba(157, 174, 219, 0.14);
+  box-shadow: -30px 0 80px -30px rgba(0, 0, 0, 0.8);
+  animation: ms-entra 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ms-entra {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+.ms-x {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(157, 174, 219, 0.16);
+  background: rgba(255, 255, 255, 0.03);
+  color: #9aa4c7;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ms-x:hover {
+  color: #fff;
+}
+
+.ms-panel-h h2 {
+  margin: 0 40px 8px 0;
+  font-size: 24px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  color: #f5f7ff;
+}
+
+.ms-panel-h .ms-estado {
+  margin-left: 0;
+}
+
+.ms-panel-h small {
+  color: #6f7aa0;
+}
+
+.ms-datos {
+  display: block;
+  margin-top: 8px;
+}
+
+.ms-sec {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(157, 174, 219, 0.08);
+}
+
+.ms-sec h4 {
+  margin-bottom: 12px;
+}
+
+.ms-controles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ms-controles label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: #8d97bb;
+}
+
+.ms-acciones {
+  margin-top: 12px;
+}
+
+/* ---------- acceso ---------- */
+
+.ms-acceso {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.ms-acceso-card {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 30px;
+  border-radius: 22px;
+  border: 1px solid rgba(157, 174, 219, 0.14);
+  background: linear-gradient(180deg, #111832, #0b1024);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8);
+}
+
+.ms-acceso-card h1 {
+  margin: 8px 0 0;
+  font-size: 24px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  color: #f5f7ff;
+}
+
+.ms-acceso-card p {
+  margin: 0;
+  color: #8d97bb;
+}
+
+.ms-acceso-card label {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #b7c0de;
+}
+
+.ms-acceso-card .ms-btn {
+  height: 42px;
+}
+
+.ms-aviso {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.08);
+  color: #fde68a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ms-aviso code {
+  color: #fcd34d;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1000px) {
+  .ms-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ms-dos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .ms-top {
+    padding: 10px 16px;
+  }
+
+  .ms-tabs {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .ms-main {
+    padding: 16px;
+  }
+
+  .ms input[type="search"] {
+    width: 100%;
+  }
+
+  .ms-controles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ms-panel {
+    padding: 22px 16px;
+  }
+
+  .ms-tile strong {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-panel,
+  .ms-panel-fondo,
+  .ms-barra {
+    animation: none;
+    transition: none;
+  }
+}

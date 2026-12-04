@@ -31,10 +31,10 @@ export type Aviso = {
 /** Cuánto se espera al webhook antes de rendirse. */
 const TIMEOUT_MS = 5000;
 
-async function urlDelWebhook(): Promise<string | null> {
+async function urlDelWebhook(empresaId: string): Promise<string | null> {
   const s = await prisma.adminSettings
     .findUnique({
-      where: { id: "singleton" },
+      where: { id: empresaId },
       select: { webhookUrl: true },
     })
     .catch(() => null);
@@ -49,9 +49,10 @@ async function urlDelWebhook(): Promise<string | null> {
  * no puede impedir que se cree un agente.
  */
 export async function enviarAlWebhook(
+  empresaId: string,
   aviso: Aviso,
 ): Promise<{ ok: boolean; detalle: string }> {
-  const url = await urlDelWebhook();
+  const url = await urlDelWebhook(empresaId);
   if (!url) return { ok: false, detalle: "No hay webhook configurado" };
 
   const cuerpo = JSON.stringify({
@@ -82,8 +83,8 @@ export async function enviarAlWebhook(
  * Avisa sin hacer esperar a nadie ni romper nada si el webhook falla.
  * Es la que se usa desde las rutas.
  */
-export function notificar(aviso: Aviso): void {
-  enviarAlWebhook(aviso).catch(() => {
+export function notificar(empresaId: string, aviso: Aviso): void {
+  enviarAlWebhook(empresaId, aviso).catch(() => {
     /* fuego y olvido: el aviso es un extra, no parte de la operación */
   });
 }

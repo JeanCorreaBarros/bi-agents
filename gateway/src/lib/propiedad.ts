@@ -5,10 +5,11 @@
  * hubiera sesión y ya. Eso hacía que cualquier usuario viera, editara y
  * borrara los agentes de todos los demás.
  *
- * La regla ahora es:
- *   - propietario (`owner`)  → todos los agentes del gateway
+ * La regla ahora es (SIEMPRE dentro de la empresa de la sesión):
+ *   - propietario (`owner`)  → todos los agentes de SU empresa
  *   - `admin` y `viewer`     → solo los que ellos crearon
  *   - agente sin dueño       → solo el propietario
+ *   - agente de otra empresa → no existe (404), sea cual sea el rol
  *
  * Un agente ajeno se responde con **404, no con 403**. Un 403 diría "existe,
  * pero no es tuyo", que ya es información: permitiría descubrir qué agentes
@@ -20,20 +21,23 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "./db";
 import { sesionActual, type SesionAdmin } from "./admin-auth";
 
-/** ¿Esta sesión manda sobre todo el gateway? */
+/** ¿Esta sesión ve todos los agentes de su empresa? */
 export function veTodosLosAgentes(sesion: SesionAdmin): boolean {
   return sesion.role === "owner";
 }
 
 /**
- * Filtro para listar agentes según quién mira.
+ * Filtro para listar agentes según quién mira. TODA consulta de agentes del
+ * panel debe pasar por aquí: es la frontera entre empresas.
  *
- * El propietario no lleva filtro. Los demás, solo lo suyo: `ownerId` con su
- * id nunca casa con `null`, así que los agentes sin dueño quedan fuera sin
- * tener que decirlo aparte.
+ * Siempre lleva la empresa. El propietario ve todos los de ella; los demás,
+ * solo lo suyo (`ownerId` con su id nunca casa con `null`, así que los
+ * agentes sin dueño quedan fuera sin tener que decirlo aparte).
  */
-export function filtroDeAgentes(sesion: SesionAdmin): { ownerId?: string } {
-  return veTodosLosAgentes(sesion) ? {} : { ownerId: sesion.id };
+export function filtroDeAgentes(sesion: SesionAdmin): { empresaId: string; ownerId?: string } {
+  return veTodosLosAgentes(sesion)
+    ? { empresaId: sesion.empresaId }
+    : { empresaId: sesion.empresaId, ownerId: sesion.id };
 }
 
 /**

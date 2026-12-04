@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const r = await enviarAlWebhook({
+  const r = await enviarAlWebhook(sesion.empresaId, {
     evento: "prueba",
     mensaje: `Prueba enviada desde el panel por ${sesion.name}.`,
   });

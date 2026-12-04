@@ -5,6 +5,7 @@ import { filtroDeAgentes } from "@/lib/propiedad";
 import { ajustesDelGateway } from "@/lib/ajustes";
 import { findModel } from "@/lib/models";
 import { prisma } from "@/lib/db";
+import { EMPRESA_PRINCIPAL } from "@/lib/empresas";
 
 /**
  * Avisos de configuración para mostrar en el panel.
@@ -30,7 +31,10 @@ export async function GET(req: NextRequest) {
   // Los avisos solo aplican mientras la contraseña siga viniendo del .env.
   // Si el admin ya la cambió desde su perfil, se guarda con hash y no se
   // puede (ni se debe) inspeccionar.
-  if (!passwordSet) {
+  // Avisos de la plataforma (contraseña heredada, páginas de prueba): solo le
+  // interesan al dueño de la plataforma, no a las empresas clientes.
+  const dePlataforma = sesion.empresaId === EMPRESA_PRINCIPAL;
+  if (dePlataforma && !passwordSet) {
     const pass = process.env.ADMIN_PASSWORD ?? "";
     if (!pass) {
       avisos.push({
@@ -52,7 +56,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  if (process.env.NODE_ENV === "production" && devPagesEnabled()) {
+  if (dePlataforma && process.env.NODE_ENV === "production" && devPagesEnabled()) {
     avisos.push({
       nivel: "alto",
       texto:
@@ -65,9 +69,9 @@ export async function GET(req: NextRequest) {
      el 90% de su cuota", pero no existía ninguna cuota. Ahora avisa cuando un
      agente pasa del gasto mensual que se haya fijado ahí mismo.
      Solo se miran los agentes que esta persona puede ver. */
-  const { avisoCostoMensual } = await ajustesDelGateway();
+  const { avisoCostoMensual } = await ajustesDelGateway(sesion.empresaId);
   const ajustesAviso = await prisma.adminSettings
-    .findUnique({ where: { id: "singleton" }, select: { avisarCuota: true } })
+    .findUnique({ where: { id: sesion.empresaId }, select: { avisarCuota: true } })
     .catch(() => null);
 
   if (ajustesAviso?.avisarCuota !== false && avisoCostoMensual > 0) {

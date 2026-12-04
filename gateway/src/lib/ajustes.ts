@@ -10,6 +10,7 @@
  */
 
 import { prisma } from "./db";
+import { EMPRESA_PRINCIPAL } from "./empresas";
 
 /** Con lo que trabaja el gateway si nunca se ha tocado nada. */
 export const AJUSTES_POR_DEFECTO = {
@@ -34,10 +35,12 @@ export type AjustesGateway = typeof AJUSTES_POR_DEFECTO;
  * error: esto se consulta al crear un agente, y no poder leer un parámetro
  * opcional no es motivo para no dejar crearlo.
  */
-export async function ajustesDelGateway(): Promise<AjustesGateway> {
+export async function ajustesDelGateway(
+  empresaId: string = EMPRESA_PRINCIPAL,
+): Promise<AjustesGateway> {
   const s = await prisma.adminSettings
     .findUnique({
-      where: { id: "singleton" },
+      where: { id: empresaId },
       select: {
         defaultProvider: true,
         defaultModel: true,

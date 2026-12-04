@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed, requiereOwner } from "@/lib/admin-auth";
+import { requiereOwner, sesionActual } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
 
-/** Datos de la empresa (Configuración → Empresa). */
+/** Datos de la empresa de la sesión (Configuración → Empresa). */
 export async function GET(req: NextRequest) {
-  if (!(await isAuthed(req))) {
-    return new NextResponse("No autorizado", { status: 401 });
-  }
+  const sesion = await sesionActual(req);
+  if (!sesion) return new NextResponse("No autorizado", { status: 401 });
+
   const s = await prisma.adminSettings.upsert({
-    where: { id: "singleton" },
+    where: { id: sesion.empresaId },
     update: {},
-    create: { id: "singleton" },
+    create: { id: sesion.empresaId },
     select: {
       empresaNombre: true,
       empresaNit: true,
@@ -22,8 +22,12 @@ export async function GET(req: NextRequest) {
       empresaWeb: true,
     },
   });
+  const empresa = await prisma.empresa.findUnique({
+    where: { id: sesion.empresaId },
+    select: { nombre: true },
+  });
   return NextResponse.json({
-    nombre: s.empresaNombre ?? "",
+    nombre: s.empresaNombre ?? empresa?.nombre ?? "",
     nit: s.empresaNit ?? "",
     email: s.empresaEmail ?? "",
     telefono: s.empresaTelefono ?? "",
@@ -33,7 +37,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await requiereOwner(req))) {
+  const sesion = await requiereOwner(req);
+  if (!sesion) {
     return new NextResponse(
       "Solo un propietario puede cambiar los datos de la empresa",
       { status: 403 },
@@ -47,8 +52,8 @@ export async function PATCH(req: NextRequest) {
     typeof v === "string" ? v.trim() || null : undefined;
 
   await prisma.adminSettings.upsert({
-    where: { id: "singleton" },
-    create: { id: "singleton" },
+    where: { id: sesion.empresaId },
+    create: { id: sesion.empresaId },
     update: {
       ...(texto(b.nombre) !== undefined && { empresaNombre: texto(b.nombre) }),
       ...(texto(b.nit) !== undefined && { empresaNit: texto(b.nit) }),
@@ -62,6 +67,12 @@ export async function PATCH(req: NextRequest) {
       ...(texto(b.web) !== undefined && { empresaWeb: texto(b.web) }),
     },
   });
+
+  // El nombre también vive en la empresa, que es lo que lista /master.
+  const nombre = texto(b.nombre);
+  if (nombre) {
+    await prisma.empresa.update({ where: { id: sesion.empresaId }, data: { nombre } });
+  }
 
   return NextResponse.json({ ok: true });
 }

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   hashPassword,
-  isAuthed,
   requiereOwner,
   sesionActual,
 } from "@/lib/admin-auth";
@@ -13,10 +12,11 @@ const ROLES = ["owner", "admin", "viewer"];
 
 /** Lista de usuarios. Nunca sale ningún hash. */
 export async function GET(req: NextRequest) {
-  if (!(await isAuthed(req))) {
-    return new NextResponse("No autorizado", { status: 401 });
-  }
+  const sesion = await sesionActual(req);
+  if (!sesion) return new NextResponse("No autorizado", { status: 401 });
+  // Solo los de SU empresa: nunca se listan personas de otras empresas.
   const usuarios = await prisma.adminUser.findMany({
+    where: { empresaId: sesion.empresaId },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -29,8 +29,7 @@ export async function GET(req: NextRequest) {
       createdAt: true,
     },
   });
-  const sesion = await sesionActual(req);
-  return NextResponse.json({ usuarios, yo: sesion?.id ?? null });
+  return NextResponse.json({ usuarios, yo: sesion.id });
 }
 
 /**
@@ -76,7 +75,8 @@ export async function POST(req: NextRequest) {
 
   const existe = await prisma.adminUser.findUnique({ where: { username } });
   if (existe) {
-    return new NextResponse("Ya hay un usuario con ese nombre", { status: 409 });
+    // El usuario es único en toda la plataforma (se entra solo con él).
+    return new NextResponse("Ese nombre de usuario ya está en uso", { status: 409 });
   }
 
   const creado = await prisma.adminUser.create({
@@ -86,6 +86,7 @@ export async function POST(req: NextRequest) {
       email: String(b.email ?? "").trim() || null,
       passwordHash: hashPassword(password),
       role,
+      empresaId: sesion.empresaId,
     },
     select: { id: true, username: true },
   });
@@ -145,7 +146,12 @@ export async function PATCH(req: NextRequest) {
     if (typeof b.active === "boolean") data.active = b.active;
   }
 
-  await prisma.adminUser.update({ where: { id: b.id }, data });
+  // Solo dentro de la empresa: un id de otra empresa se trata como inexistente.
+  const { count } = await prisma.adminUser.updateMany({
+    where: { id: b.id, empresaId: sesion.empresaId },
+    data,
+  });
+  if (count === 0) return new NextResponse("Usuario no encontrado", { status: 404 });
   return NextResponse.json({ ok: true });
 }
 
@@ -166,12 +172,14 @@ export async function DELETE(req: NextRequest) {
     });
   }
 
-  const objetivo = await prisma.adminUser.findUnique({ where: { id } });
+  const objetivo = await prisma.adminUser.findFirst({
+    where: { id, empresaId: sesion.empresaId },
+  });
   if (!objetivo) return NextResponse.json({ ok: true });
 
   if (objetivo.role === "owner") {
     const propietarios = await prisma.adminUser.count({
-      where: { role: "owner", active: true },
+      where: { role: "owner", active: true, empresaId: sesion.empresaId },
     });
     if (propietarios <= 1) {
       return new NextResponse(

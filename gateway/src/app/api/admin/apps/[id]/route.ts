@@ -82,8 +82,10 @@ export async function PATCH(
     if (!destino) {
       data.ownerId = null;
     } else {
-      const u = await prisma.adminUser.findUnique({
-        where: { id: destino },
+      // Solo usuarios de la MISMA empresa: un agente no puede regalarse a
+      // alguien de fuera (ni descubrir ids de otras empresas probando).
+      const u = await prisma.adminUser.findFirst({
+        where: { id: destino, empresaId: s.empresaId },
         select: { id: true, active: true },
       });
       if (!u) return new NextResponse("Ese usuario no existe", { status: 400 });
@@ -172,7 +174,7 @@ export async function DELETE(
 
   await prisma.app.delete({ where: { id } });
 
-  notificar({
+  notificar(s.empresaId, {
     evento: "agente_borrado",
     mensaje: `${s.name} borró el agente "${borrado?.name ?? id}".`,
     datos: { id, slug: borrado?.slug },

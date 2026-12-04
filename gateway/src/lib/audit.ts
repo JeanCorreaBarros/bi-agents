@@ -31,14 +31,22 @@ const UN_DIA = 24 * 60 * 60 * 1000;
  * para siempre. Devuelve cuántos borró.
  */
 export async function limpiarAuditoria(): Promise<number> {
-  const { auditRetentionDays } = await ajustesDelGateway();
-  if (!auditRetentionDays || auditRetentionDays <= 0) return 0;
-
-  const corte = new Date(Date.now() - auditRetentionDays * UN_DIA);
-  const { count } = await prisma.toolCallLog.deleteMany({
-    where: { createdAt: { lt: corte } },
-  });
-  return count;
+  // Cada empresa tiene su propia retención: se limpia empresa por empresa,
+  // solo sobre los registros de SUS agentes.
+  const empresas = await prisma.empresa.findMany({ select: { id: true } });
+  let total = 0;
+  for (const e of empresas) {
+    const { auditRetentionDays } = await ajustesDelGateway(e.id);
+    if (!auditRetentionDays || auditRetentionDays <= 0) continue;
+    const apps = await prisma.app.findMany({ where: { empresaId: e.id }, select: { id: true } });
+    if (apps.length === 0) continue;
+    const corte = new Date(Date.now() - auditRetentionDays * UN_DIA);
+    const { count } = await prisma.toolCallLog.deleteMany({
+      where: { appId: { in: apps.map((a) => a.id) }, createdAt: { lt: corte } },
+    });
+    total += count;
+  }
+  return total;
 }
 
 /**
@@ -77,11 +85,17 @@ export function registrarToolCall(entrada: {
   // Fuego y olvido: la auditoría nunca debe romper ni retrasar la respuesta.
   // El interruptor está en Configuración → Notificaciones; si está apagado no
   // se escribe nada.
-  prisma.adminSettings
-    .findUnique({
-      where: { id: "singleton" },
-      select: { guardarTrazaMcp: true },
-    })
+  // El interruptor es de la empresa dueña del agente.
+  prisma.app
+    .findUnique({ where: { id: entrada.appId }, select: { empresaId: true } })
+    .then((a) =>
+      a?.empresaId
+        ? prisma.adminSettings.findUnique({
+            where: { id: a.empresaId },
+            select: { guardarTrazaMcp: true },
+          })
+        : null,
+    )
     .then((s) => {
       if (s && s.guardarTrazaMcp === false) return;
       return prisma.toolCallLog.create({

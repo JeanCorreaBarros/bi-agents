@@ -58,7 +58,7 @@ async function peticion(
     username: u.username,
     name: u.name,
     role: u.role as SesionAdmin["role"],
-    legado: false,
+    legado: false, empresaId: "principal",
   };
   const cookie = await cookieDeSesion(sesion);
   return new NextRequest(`http://localhost:3000${url}`, {
@@ -118,7 +118,7 @@ async function esperarA(cond: () => boolean, ms = 3000): Promise<boolean> {
 (async () => {
   // Los ajustes actuales, para devolverlos como estaban.
   const original = await prisma.adminSettings.findUnique({
-    where: { id: "singleton" },
+    where: { id: "principal" },
   });
   let jefaId = "";
   const webhook = await servidorDePrueba();
@@ -128,6 +128,7 @@ async function esperarA(cond: () => boolean, ms = 3000): Promise<boolean> {
       data: {
         username: `${MARCA}-jefa`,
         name: "Jefa de prueba",
+        empresaId: "principal",
         passwordHash: hashPassword("no-se-usa"),
         role: "owner",
       },
@@ -281,7 +282,7 @@ async function esperarA(cond: () => boolean, ms = 3000): Promise<boolean> {
       }),
     );
 
-    const marca = await (await verMarca()).json();
+    const marca = await (await verMarca(await peticion(jefa, "/api/marca"))).json();
     ok(marca.empresa === "Mom Colombia SAS", "el nombre llega a la marca del panel");
     ok(
       !("empresaNit" in marca) && Object.keys(marca).length === 1,
@@ -302,9 +303,9 @@ async function esperarA(cond: () => boolean, ms = 3000): Promise<boolean> {
     // Los ajustes vuelven a ser los de antes de la prueba.
     if (original) {
       const { id: _id, updatedAt: _u, ...datos } = original;
-      await prisma.adminSettings.update({ where: { id: "singleton" }, data: datos });
+      await prisma.adminSettings.update({ where: { id: "principal" }, data: datos });
     } else {
-      await prisma.adminSettings.deleteMany({ where: { id: "singleton" } });
+      await prisma.adminSettings.deleteMany({ where: { id: "principal" } });
     }
 
     console.log(

@@ -9,6 +9,7 @@ import {
   puedeEditar,
 } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
+import { motivoSinCupoDeAgentes } from "@/lib/empresas";
 
 export const runtime = "nodejs";
 
@@ -131,7 +132,10 @@ export async function POST(req: NextRequest) {
   // gateway cuando el formulario no los manda. Antes esos ajustes se
   // guardaban y no los leía nadie: el agente nacía siempre con lo que
   // estuviera escrito a mano en el código.
-  const ajustes = await ajustesDelGateway();
+  const ajustes = await ajustesDelGateway(sesion.empresaId);
+
+  const sinCupo = await motivoSinCupoDeAgentes(sesion.empresaId);
+  if (sinCupo) return new NextResponse(sinCupo, { status: 402 });
 
   const slug = String(b.slug ?? "").trim();
   const name = String(b.name ?? "").trim();
@@ -147,7 +151,8 @@ export async function POST(req: NextRequest) {
 
   const exists = await prisma.app.findUnique({ where: { slug } });
   if (exists) {
-    return new NextResponse(`Ya existe una app con slug "${slug}"`, { status: 409 });
+    // El slug es único en toda la plataforma (va en las URLs del widget).
+    return new NextResponse(`El identificador "${slug}" ya está en uso. Prueba con otro.`, { status: 409 });
   }
 
   const app = await prisma.app.create({
@@ -160,11 +165,12 @@ export async function POST(req: NextRequest) {
       systemPrompt: String(b.systemPrompt ?? ""),
       appToken: newAppToken(),
       ownerId: propietarioDeNuevoAgente(sesion),
+      empresaId: sesion.empresaId,
       rateLimitPerMin: ajustes.defaultRateLimit,
     },
   });
 
-  notificar({
+  notificar(sesion.empresaId, {
     evento: "agente_creado",
     mensaje: `${sesion.name} creó el agente "${app.name}".`,
     datos: { id: app.id, slug: app.slug, provider, model },

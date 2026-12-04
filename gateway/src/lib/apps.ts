@@ -38,13 +38,22 @@ const INCLUDE_TOOLS = {
   },
 } as const;
 
+/**
+ * Solo responden los agentes de empresas activas. `empresaId: null` cubre los
+ * agentes de antes de la multiempresa hasta que `asegurarPlataforma()` los
+ * asigna, para que el chat no se corte justo después de desplegar.
+ */
+const EMPRESA_EN_SERVICIO = {
+  OR: [{ empresaId: null }, { empresa: { estado: "activa" } }],
+};
+
 /** Resuelve una app activa por su appToken. */
 export async function getAppByToken(
   token: string,
 ): Promise<AppWithKeys | null> {
   if (!token) return null;
   return prisma.app.findFirst({
-    where: { appToken: token, active: true },
+    where: { appToken: token, active: true, ...EMPRESA_EN_SERVICIO },
     include: { apiKeys: true, tools: INCLUDE_TOOLS, mcpServers: true },
   });
 }
@@ -59,7 +68,8 @@ export async function getAppByToken(
 export async function isAppDisabled(token: string): Promise<boolean> {
   if (!token) return false;
   const a = await prisma.app.findFirst({
-    where: { appToken: token, active: false },
+    // Apagado a mano o con la empresa suspendida: el mismo mensaje claro.
+    where: { appToken: token, OR: [{ active: false }, { empresa: { estado: { not: "activa" } } }] },
     select: { id: true },
   });
   return Boolean(a);
@@ -71,7 +81,7 @@ export async function getAppBySlug(
 ): Promise<AppWithKeys | null> {
   if (!slug) return null;
   return prisma.app.findFirst({
-    where: { slug, active: true },
+    where: { slug, active: true, ...EMPRESA_EN_SERVICIO },
     include: { apiKeys: true, tools: INCLUDE_TOOLS, mcpServers: true },
   });
 }

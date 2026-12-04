@@ -3,20 +3,20 @@
 /**
  * Formulario "Crear cuenta" del acceso público.
  *
- * La cuenta queda pendiente: un propietario la activa en
- * Configuración → Usuarios. Así nadie de fuera entra al panel solo por
- * registrarse (ver /api/admin/registro).
+ * Cada registro crea una EMPRESA nueva con su propietario (ver
+ * /api/admin/registro) y entra directo a su panel, vacío y aislado del resto.
  */
 
 import { useState, type FormEvent } from "react";
 
 type Props = {
   onVolver: () => void;
-  /** Cuenta creada: vuelve al acceso con el usuario escrito y un aviso. */
-  onCreada: (usuario: string, aviso: string) => void;
+  /** Empresa creada y sesión iniciada: entra al panel. */
+  onCreada: () => void;
 };
 
 export function Registro({ onVolver, onCreada }: Props) {
+  const [empresa, setEmpresa] = useState("");
   const [nombre, setNombre] = useState("");
   const [usuario, setUsuario] = useState("");
   const [email, setEmail] = useState("");
@@ -38,19 +38,13 @@ export function Registro({ onVolver, onCreada }: Props) {
       const r = await fetch("/api/admin/registro", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: nombre, username: usuario, email, password: clave }),
+        body: JSON.stringify({ empresa, name: nombre, username: usuario, email, password: clave }),
       });
       if (!r.ok) {
         setError((await r.text()) || "No se pudo crear la cuenta.");
         return;
       }
-      const d = (await r.json()) as { username: string; pendiente: boolean };
-      onCreada(
-        d.username,
-        d.pendiente
-          ? "Cuenta creada. Un administrador debe activarla antes de que puedas entrar."
-          : "Cuenta creada. Ya puedes iniciar sesión.",
-      );
+      onCreada();
     } catch {
       setError("No se pudo conectar con el servidor.");
     } finally {
@@ -60,12 +54,27 @@ export function Registro({ onVolver, onCreada }: Props) {
 
   return (
     <div className="login-caja">
-      <h1>Crear cuenta</h1>
-      <p className="login-sub">Regístrate para acceder al panel de tus agentes.</p>
+      <h1>Crea tu empresa</h1>
+      <p className="login-sub">Tu espacio privado de agentes. Empiezas con una prueba gratis.</p>
 
       <form onSubmit={crear}>
         <label className="login-campo">
-          <div className="login-campo-label">Nombre</div>
+          <div className="login-campo-label">Empresa</div>
+          <span className="login-input-wrap">
+            <input
+              type="text"
+              placeholder="Nombre de tu empresa"
+              value={empresa}
+              onChange={(e) => setEmpresa(e.target.value)}
+              autoComplete="organization"
+              required
+              autoFocus
+            />
+          </span>
+        </label>
+
+        <label className="login-campo">
+          <div className="login-campo-label">Tu nombre</div>
           <span className="login-input-wrap">
             <input
               type="text"
@@ -74,7 +83,6 @@ export function Registro({ onVolver, onCreada }: Props) {
               onChange={(e) => setNombre(e.target.value)}
               autoComplete="name"
               required
-              autoFocus
             />
           </span>
         </label>
@@ -156,7 +164,7 @@ export function Registro({ onVolver, onCreada }: Props) {
               Creando…
             </>
           ) : (
-            "Crear cuenta"
+            "Crear empresa"
           )}
         </button>
       </form>

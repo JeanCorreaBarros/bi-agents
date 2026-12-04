@@ -26,6 +26,7 @@
     "test:api": "tsx scripts/test-api.ts",
     "test:escritorio": "tsx scripts/test-escritorio.ts",
     "test:aislamiento": "tsx scripts/test-aislamiento.ts",
+    "test:multiempresa": "tsx scripts/test-multiempresa.ts",
     "test:configuracion": "tsx scripts/test-configuracion.ts",
     "test:api-import": "tsx scripts/test-api-import.ts",
     "test:sync-openapi": "tsx scripts/test-sync-openapi.ts",

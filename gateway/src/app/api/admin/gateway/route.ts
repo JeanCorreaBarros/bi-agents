@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthed, requiereOwner } from "@/lib/admin-auth";
+import { requiereOwner, sesionActual } from "@/lib/admin-auth";
 import { ajustesDelGateway } from "@/lib/ajustes";
 import { prisma } from "@/lib/db";
 
@@ -16,14 +16,14 @@ const PROVEEDORES = ["anthropic", "openai"];
  * naciera con otra.
  */
 export async function GET(req: NextRequest) {
-  if (!(await isAuthed(req))) {
-    return new NextResponse("No autorizado", { status: 401 });
-  }
-  return NextResponse.json(await ajustesDelGateway());
+  const sesion = await sesionActual(req);
+  if (!sesion) return new NextResponse("No autorizado", { status: 401 });
+  return NextResponse.json(await ajustesDelGateway(sesion.empresaId));
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await requiereOwner(req))) {
+  const sesion = await requiereOwner(req);
+  if (!sesion) {
     return new NextResponse(
       "Solo un propietario puede cambiar los parámetros del gateway",
       { status: 403 },
@@ -84,8 +84,8 @@ export async function PATCH(req: NextRequest) {
   }
 
   await prisma.adminSettings.upsert({
-    where: { id: "singleton" },
-    create: { id: "singleton", ...data },
+    where: { id: sesion.empresaId },
+    create: { id: sesion.empresaId, ...data },
     update: data,
   });
 
