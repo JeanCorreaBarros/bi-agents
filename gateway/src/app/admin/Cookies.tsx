@@ -114,7 +114,7 @@ export function AvisoCookies() {
             <strong>Usamos cookies, solo las justas</strong>
             <p>
               Las necesarias mantienen tu sesión. Las de preferencias son opcionales y no usamos publicidad.{" "}
-              <a href="/admin/legal/cookies">Política de cookies</a>
+              <a href="/legal/cookies">Política de cookies</a>
             </p>
           </div>
           <div className="ck-acciones">
@@ -174,7 +174,7 @@ export function AvisoCookies() {
             </ul>
 
             <div className="ck-pie">
-              <a href="/admin/legal/cookies">Ver la política completa</a>
+              <a href="/legal/cookies">Ver la política completa</a>
               <div className="ck-acciones">
                 <button type="button" className="ck-btn" onClick={() => guardar(false, false)}>
                   Solo necesarias

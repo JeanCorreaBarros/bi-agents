@@ -1,5 +1,5 @@
 /**
- * Textos legales de la web pública (/admin/legal/…).
+ * Textos legales de la web pública (/legal/…).
  *
  * IMPORTANTE: son una base de partida, no asesoría legal. Completa los datos
  * de EMPRESA (los que van entre corchetes) y haz que un abogado los revise

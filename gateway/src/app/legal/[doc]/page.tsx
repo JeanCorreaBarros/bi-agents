@@ -40,7 +40,7 @@ export default async function PaginaLegal({ params }: { params: Promise<{ doc: s
             <ul>
               {DOCS_LEGALES.map((x) => (
                 <li key={x.slug}>
-                  <a href={`/admin/legal/${x.slug}`} aria-current={x.slug === d.slug ? "page" : undefined}>
+                  <a href={`/legal/${x.slug}`} aria-current={x.slug === d.slug ? "page" : undefined}>
                     {x.titulo}
                   </a>
                 </li>

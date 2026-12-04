@@ -1,18 +1,7 @@
-import { redirect } from "next/navigation";
-
 /**
- * Página raíz.
+ * Página raíz: la web pública de Bi-Agents (y el panel, si hay sesión).
  *
- * El gateway es un servicio, no un sitio público: lo único que tiene sentido
- * enseñar en su dirección es la puerta del panel. Antes mostraba el chat de
- * prueba en desarrollo, y eso hacía que abrir la dirección del servicio
- * pareciera una web de chat abierta a cualquiera.
- *
- * El chat de prueba sigue en `/demo` mientras las páginas de desarrollo estén
- * activas (`ENABLE_DEV_PAGES`).
+ * Es la misma página que /admin, servida en la raíz para que la dirección
+ * que ve la gente sea solo el dominio. /admin sigue funcionando igual.
  */
-export const dynamic = "force-dynamic";
-
-export default function Home() {
-  redirect("/admin");
-}
+export { default } from "./admin/page";

@@ -2,12 +2,12 @@
 
 /**
  * Pie de página de la web pública (landing y páginas legales).
- * Los enlaces de producto apuntan a /admin#… para que funcionen desde cualquier página.
+ * Los enlaces de producto apuntan a /#… para que funcionen desde cualquier página.
  */
 
 import { AgentOrb } from "../../../widget/AgentChat";
 import { abrirPreferenciasCookies } from "./Cookies";
-import { DOCS_LEGALES, EMPRESA } from "./legal/contenido";
+import { DOCS_LEGALES, EMPRESA } from "../legal/contenido";
 import "./pie.css";
 
 type Props = {
@@ -17,17 +17,17 @@ type Props = {
 };
 
 const PRODUCTO = [
-  { href: "/admin#plataforma", t: "Plataforma" },
-  { href: "/admin#agentes", t: "Agentes" },
-  { href: "/admin#aprendizaje", t: "Aprendizaje" },
-  { href: "/admin#escritorio", t: "Escritorio" },
-  { href: "/admin#planes", t: "Planes" },
+  { href: "/#plataforma", t: "Plataforma" },
+  { href: "/#agentes", t: "Agentes" },
+  { href: "/#aprendizaje", t: "Aprendizaje" },
+  { href: "/#escritorio", t: "Escritorio" },
+  { href: "/#planes", t: "Planes" },
 ];
 
 const RECURSOS = [
   { href: "/admin/docs/README", t: "Documentación" },
-  { href: "/admin#como-funciona", t: "Cómo funciona" },
-  { href: "/admin#seguridad", t: "Seguridad" },
+  { href: "/#como-funciona", t: "Cómo funciona" },
+  { href: "/#seguridad", t: "Seguridad" },
 ];
 
 const SELLOS = [
@@ -53,7 +53,7 @@ export function PieDePagina({ onEntrar, inert }: Props) {
       <div className="pie-in">
         <div className="pie-grid">
           <div className="pie-marca">
-            <a href="/admin#inicio" className="pie-logo">
+            <a href="/#inicio" className="pie-logo">
               <AgentOrb size={28} accent="#8b5cf6" mood="idle" />
               <span>
                 Bi-<strong>Agents</strong>
@@ -75,7 +75,7 @@ export function PieDePagina({ onEntrar, inert }: Props) {
                 Entrar al panel <Flecha />
               </button>
             ) : (
-              <a href="/admin" className="pie-cta">
+              <a href="/" className="pie-cta">
                 Entrar al panel <Flecha />
               </a>
             )}
@@ -108,7 +108,7 @@ export function PieDePagina({ onEntrar, inert }: Props) {
             <ul>
               {DOCS_LEGALES.map((d) => (
                 <li key={d.slug}>
-                  <a href={`/admin/legal/${d.slug}`}>{d.titulo}</a>
+                  <a href={`/legal/${d.slug}`}>{d.titulo}</a>
                 </li>
               ))}
               <li>
@@ -125,9 +125,9 @@ export function PieDePagina({ onEntrar, inert }: Props) {
             © {anio} {EMPRESA.marca}. Todos los derechos reservados.
           </small>
           <div className="pie-abajo-links">
-            <a href="/admin/legal/privacidad">Privacidad</a>
-            <a href="/admin/legal/terminos">Términos</a>
-            <a href="/admin/legal/cookies">Cookies</a>
+            <a href="/legal/privacidad">Privacidad</a>
+            <a href="/legal/terminos">Términos</a>
+            <a href="/legal/cookies">Cookies</a>
             <a href="#inicio" className="pie-arriba" aria-label="Volver arriba" onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: "smooth" });

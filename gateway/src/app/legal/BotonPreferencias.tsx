@@ -1,6 +1,6 @@
 "use client";
 
-import { abrirPreferenciasCookies } from "../Cookies";
+import { abrirPreferenciasCookies } from "../admin/Cookies";
 
 export function BotonPreferencias() {
   return (

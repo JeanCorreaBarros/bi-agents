@@ -53,6 +53,14 @@ export default function AdminPage() {
    */
   const [menu, setMenu] = useState(false);
 
+  // La dirección que se ve es solo el dominio: /admin (enlaces viejos,
+  // marcadores) se muestra como la raíz sin recargar la página.
+  useEffect(() => {
+    if (window.location.pathname.replace(/\/$/, "") === "/admin") {
+      window.history.replaceState(null, "", "/" + window.location.search + window.location.hash);
+    }
+  }, []);
+
   useEffect(() => {
     try {
       setOcultos(JSON.parse(localStorage.getItem("avisosOcultos") ?? "[]"));
