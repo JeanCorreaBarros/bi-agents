@@ -763,6 +763,68 @@ function Planes({ planes, onCambio }: { planes: Plan[]; onCambio: () => void }) 
   );
 }
 
+/* ---------- empresa de demostración ---------- */
+
+/**
+ * Crea o restablece la empresa demo (para enseñar la plataforma a clientes).
+ * Es una empresa normal y aislada, sin poder sobre la plataforma. La
+ * contraseña nueva se muestra solo aquí, una vez.
+ */
+function EmpresaDemo({ onLista }: { onLista: () => void }) {
+  const [estado, setEstado] = useState<"" | "enviando">("");
+  const [err, setErr] = useState("");
+  const [r, setR] = useState<{ empresa: string; usuario: string; clave: string; creada: boolean } | null>(null);
+  const [copiado, setCopiado] = useState(false);
+
+  async function preparar() {
+    if (!confirm("¿Preparar la empresa demo? Si ya existe, se le pondrá una contraseña nueva.")) return;
+    setErr("");
+    setEstado("enviando");
+    try {
+      setR(await api<{ empresa: string; usuario: string; clave: string; creada: boolean }>("/api/master/empresas/demo", { method: "POST" }));
+      setCopiado(false);
+      onLista();
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setEstado("");
+    }
+  }
+
+  return (
+    <>
+      <button className="ms-btn" onClick={preparar} disabled={estado === "enviando"}>
+        {estado === "enviando" ? "Preparando…" : "Empresa demo"}
+      </button>
+      {err && <p className="ms-err">{err}</p>}
+      {r && (
+        <div className="ms-demo-cred" role="dialog" aria-label="Acceso a la empresa demo">
+          <strong>{r.creada ? "Empresa demo creada" : "Empresa demo restablecida"}: {r.empresa}</strong>
+          <span>
+            Usuario <code>{r.usuario}</code> · Contraseña <code>{r.clave}</code>
+          </span>
+          <small>Cópiala ahora: no se vuelve a mostrar. Si la pierdes, pulsa otra vez "Empresa demo".</small>
+          <div className="ms-fila">
+            <button
+              className="ms-btn ms-mini-btn"
+              onClick={() => {
+                navigator.clipboard?.writeText(`Usuario: ${r.usuario}
+Contraseña: ${r.clave}`);
+                setCopiado(true);
+              }}
+            >
+              {copiado ? "Copiado" : "Copiar"}
+            </button>
+            <button className="ms-btn ms-mini-btn" onClick={() => setR(null)}>
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 /* ---------- alta de empresa ---------- */
 
 /**
@@ -1013,6 +1075,7 @@ export default function MasterPage() {
                       <option value="suspendida">Suspendidas</option>
                       <option value="deuda">Con facturas pendientes</option>
                     </select>
+                    <EmpresaDemo onLista={() => cargar()} />
                     {!creando && (
                       <button className="ms-btn ms-pri" onClick={() => setCreando(true)}>
                         + Nueva empresa
