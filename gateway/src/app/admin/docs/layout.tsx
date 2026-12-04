@@ -3,9 +3,10 @@ import { DOC_PAGES } from "@/lib/docs";
 import { DocsNav } from "./DocsNav";
 import "../admin.css";
 import "./docs.css";
+import "../theme-bivoo.css";
 
 export const metadata = {
-  title: "Documentación — Bi-voo Agents",
+  title: "Documentación — Bi-Agents",
 };
 
 export default function DocsLayout({

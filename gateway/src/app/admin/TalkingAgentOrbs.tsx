@@ -200,7 +200,7 @@ const ISOMETRIC_AGENTS: IsometricAgent[] = [
     name: "Greeter AI",
     role: "Recepción",
     accent: "#6d5efc",
-    statusText: "👋 ¡Bienvenido a Bi-voo!",
+    statusText: "👋 ¡Bienvenido a Bi-Agents!",
     position: { top: "82%", left: "48%" },
     size: 54,
     mood: "talking",
@@ -259,7 +259,7 @@ export function TalkingAgentOrbs() {
       <div className="iso-floor-grid" />
 
       {/* --- Elementos de Cuadro/Posters en la Pared --- */}
-      <div className="iso-poster poster-bivoo">Bi-voo AI Room</div>
+      <div className="iso-poster poster-bivoo">Bi-Agents AI Room</div>
       <div className="iso-window">
         <div className="window-stars" />
       </div>

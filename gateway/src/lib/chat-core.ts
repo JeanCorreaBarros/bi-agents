@@ -90,7 +90,21 @@ export async function ejecutarChat(e: EntradaChat): Promise<SalidaChat> {
   const { app, messages, context, traza } = e;
   const medir = cronometro();
 
-  const apiKey = resolveApiKey(app);
+  let apiKey: string | null;
+  try {
+    apiKey = resolveApiKey(app);
+  } catch {
+    // La clave existe pero no se puede descifrar: ENCRYPTION_KEY cambió desde
+    // que se guardó. Sin esto el chat respondía un 500 vacío.
+    return {
+      ok: false,
+      status: 400,
+      motivo: "clave ilegible",
+      mensaje:
+        `La key de '${app.provider}' de la app '${app.slug}' no se puede descifrar ` +
+        `(cambió ENCRYPTION_KEY). Vuelve a pegarla en el panel.`,
+    };
+  }
   if (!apiKey) {
     return {
       ok: false,

@@ -1,0 +1,314 @@
+/* Pie de página público (landing y /admin/legal). No depende de .lp. */
+
+.pie {
+  position: relative;
+  margin-top: 120px;
+  overflow: hidden;
+  border-top: 1px solid rgba(157, 174, 219, 0.1);
+  background:
+    radial-gradient(700px 300px at 15% 0%, rgba(124, 58, 237, 0.1), transparent 70%),
+    radial-gradient(600px 300px at 90% 100%, rgba(14, 165, 233, 0.07), transparent 70%),
+    linear-gradient(180deg, rgba(10, 14, 30, 0) 0%, #060915 100%);
+  color: #9aa4c7;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Línea de luz que recorre el borde superior */
+.pie-luz {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #8b5cf6 30%, #38bdf8 50%, #8b5cf6 70%, transparent);
+  background-size: 200% 100%;
+  opacity: 0.7;
+  animation: pie-luz 8s linear infinite;
+}
+
+@keyframes pie-luz {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.pie-in {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 64px 24px 0;
+}
+
+.pie-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: 48px;
+}
+
+.pie-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #f5f7ff;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.pie-logo strong {
+  font-weight: 800;
+  background: linear-gradient(90deg, #c4b5fd, #7dd3fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.pie .pie-marca p {
+  max-width: 340px;
+  margin: 16px 0 20px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #8d97bb;
+}
+
+.pie-sellos {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pie-sellos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(157, 174, 219, 0.12);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12px;
+  color: #b7c0de;
+}
+
+.pie-sellos svg {
+  color: #a78bfa;
+}
+
+.pie-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 11px;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.12);
+  color: #e9e3ff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.pie-cta:hover {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(139, 92, 246, 0.6);
+}
+
+.pie-cta:hover svg {
+  transform: translate(2px, -2px);
+}
+
+.pie-cta svg {
+  transition: transform 0.2s;
+}
+
+.pie .pie-col h4 {
+  margin: 4px 0 18px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e7ebfa;
+}
+
+.pie-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.pie-col a,
+.pie-col button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: #8d97bb;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.pie-col a::after,
+.pie-col button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, #a78bfa, #38bdf8);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pie-col a:hover,
+.pie-col button:hover {
+  color: #f5f7ff;
+}
+
+.pie-col a:hover::after,
+.pie-col button:hover::after {
+  transform: scaleX(1);
+}
+
+.pie a:focus-visible,
+.pie button:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.pie-abajo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 56px;
+  padding: 22px 0 26px;
+  border-top: 1px solid rgba(157, 174, 219, 0.08);
+}
+
+.pie-abajo small {
+  font-size: 13px;
+  color: #6f7aa0;
+}
+
+.pie-abajo-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.pie-abajo-links a {
+  font-size: 13px;
+  color: #6f7aa0;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.pie-abajo-links a:hover {
+  color: #e7ebfa;
+}
+
+.pie-arriba {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(157, 174, 219, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.pie-arriba:hover {
+  transform: translateY(-2px);
+  background: rgba(139, 92, 246, 0.16);
+}
+
+/* Palabra gigante de fondo, cortada por abajo */
+.pie-marca-agua {
+  position: relative;
+  margin-top: -10px;
+  margin-bottom: -0.22em;
+  text-align: center;
+  font-size: clamp(72px, 17vw, 240px);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.16), rgba(56, 189, 248, 0.02) 75%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (max-width: 900px) {
+  .pie-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px 24px;
+  }
+
+  .pie-marca {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .pie {
+    margin-top: 80px;
+  }
+
+  .pie-in {
+    padding-top: 48px;
+  }
+
+  .pie-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pie-col:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .pie-abajo {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    margin-top: 40px;
+  }
+
+  .pie-abajo-links {
+    width: 100%;
+    gap: 16px;
+  }
+
+  .pie-arriba {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pie-luz {
+    animation: none;
+  }
+}

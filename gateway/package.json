@@ -29,7 +29,8 @@
     "test:configuracion": "tsx scripts/test-configuracion.ts",
     "test:api-import": "tsx scripts/test-api-import.ts",
     "test:sync-openapi": "tsx scripts/test-sync-openapi.ts",
-    "test:widget-markdown": "tsx scripts/test-widget-markdown.ts"
+    "test:widget-markdown": "tsx scripts/test-widget-markdown.ts",
+    "db:demo": "tsx scripts/crear-usuario-demo.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

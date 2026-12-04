@@ -615,7 +615,7 @@ export function ConfiguracionView() {
           <div className="card-header-actions">
             <div>
               <h3>Gestión de Usuarios y Roles de Acceso</h3>
-              <p>Controla quién puede acceder al panel administrativo de Bi-voo Agents.</p>
+              <p>Controla quién puede acceder al panel administrativo de Bi-Agents.</p>
             </div>
             <button
               className="btn-primary-sm"
@@ -849,7 +849,7 @@ export function ConfiguracionView() {
                 type="text"
                 value={empresa.nombre}
                 onChange={(e) => setEmpresa({ ...empresa, nombre: e.target.value })}
-                placeholder="Bi-voo Agents Enterprise"
+                placeholder="Bi-Agents Enterprise"
               />
             </label>
 

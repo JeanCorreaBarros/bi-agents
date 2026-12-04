@@ -1,0 +1,841 @@
+/* ==========================================================================
+   Bi-Agents — tema oscuro "noche"
+   --------------------------------------------------------------------------
+   Capa visual que se carga DESPUÉS de admin.css (y de docs.css). No cambia la
+   estructura: redefine los tokens y repinta los componentes que en admin.css
+   llevaban colores claros fijos.
+
+   Lenguaje visual:
+     · fondo azul noche con halos violeta/azul muy suaves
+     · tarjetas con degradado oscuro, borde fino translúcido y radio 17px
+     · acción principal con degradado violeta → azul → cian y sombra de brillo
+     · Inter con titulares pesados y tracking negativo
+     · etiquetas en mayúsculas con punto luminoso
+   Para volver al tema claro basta con quitar el import de este archivo.
+   ========================================================================== */
+
+:root {
+  --bg: #070b18;
+  --panel: #0c1224;
+  --panel-2: #10182c;
+  --panel-3: #141d35;
+  --border: rgba(157, 174, 219, 0.14);
+  --border-strong: rgba(157, 176, 235, 0.24);
+  --text: #f5f7ff;
+  --muted: #a6b1cc;
+  --muted-2: #7d88a6;
+  --accent: #7c3aed;
+  --accent-2: #326bff;
+  --accent-3: #06b6d4;
+  --accent-text: #c4b5fd;
+  --accent-soft: rgba(124, 58, 237, 0.14);
+  --user-text: #ffffff;
+  --assistant-bg: #10182c;
+  --ok: #2dd4a7;
+  --warn: #fbbf24;
+  --danger: #f87171;
+
+  --grad-cta: linear-gradient(110deg, #782dff, #326bff 70%, #078fdc);
+  --grad-card: linear-gradient(145deg, rgba(18, 27, 49, 0.92), rgba(9, 14, 28, 0.96));
+  --grad-glass: linear-gradient(140deg, rgba(20, 29, 52, 0.93), rgba(10, 15, 30, 0.85));
+  --grad-icon: linear-gradient(135deg, #853cff, #5824d9);
+  --grad-text: linear-gradient(100deg, #a78bfa, #60a5fa 55%, #22d3ee);
+  --glow-cta: 0 9px 28px rgba(70, 62, 255, 0.24);
+  --shadow-card: 0 18px 50px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  color-scheme: dark;
+}
+
+html,
+body {
+  background:
+    radial-gradient(900px 520px at 85% -8%, rgba(45, 53, 143, 0.22), transparent 60%),
+    radial-gradient(800px 480px at -5% 105%, rgba(124, 58, 237, 0.12), transparent 60%),
+    var(--bg) !important;
+  background-attachment: fixed !important;
+  color: var(--text);
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+::selection {
+  background: rgba(124, 58, 237, 0.45);
+  color: #fff;
+}
+
+* {
+  scrollbar-color: rgba(157, 174, 219, 0.22) transparent;
+}
+
+/* ---------- Estructura ---------- */
+
+.sidebar {
+  background: linear-gradient(180deg, rgba(12, 18, 36, 0.96), rgba(7, 11, 24, 0.98));
+  border-right: 1px solid var(--border);
+}
+
+.brand {
+  border-bottom-color: var(--border);
+}
+
+.brand-name {
+  font-weight: 790;
+  letter-spacing: -0.03em;
+  font-size: 16px;
+}
+
+.side-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  letter-spacing: 0.14em;
+}
+
+.side-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  flex: none;
+}
+
+.side-item:hover {
+  background: rgba(157, 174, 219, 0.06) !important;
+  border-color: var(--border);
+}
+
+.side-item.active {
+  background: linear-gradient(110deg, rgba(124, 58, 237, 0.22), rgba(50, 107, 255, 0.12)) !important;
+  border-color: rgba(124, 58, 237, 0.35);
+}
+
+.side-item.active .side-item-name {
+  color: #fff;
+}
+
+.sidebar .side-seccion:hover {
+  background: rgba(157, 174, 219, 0.06);
+}
+
+.sidebar .side-seccion.active {
+  background: linear-gradient(110deg, rgba(124, 58, 237, 0.28), rgba(50, 107, 255, 0.16));
+  box-shadow: inset 2px 0 0 #8b5cf6;
+}
+
+.sidebar .side-seccion.active .side-seccion-sub {
+  color: var(--muted);
+}
+
+.sidebar .side-footer-item:hover {
+  background: rgba(157, 174, 219, 0.07);
+}
+
+.sidebar .side-footer-item.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.topbar {
+  background: rgba(7, 11, 24, 0.84);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.topbar-title {
+  font-size: 22px;
+  font-weight: 790;
+  letter-spacing: -0.035em;
+}
+
+.topbar-sub {
+  color: var(--muted);
+}
+
+.menu-btn {
+  background: var(--panel-2) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+
+.seccion-head h2 {
+  font-size: 24px;
+  font-weight: 790;
+  letter-spacing: -0.035em;
+}
+
+/* ---------- Tarjetas ---------- */
+
+.panel,
+.stat,
+.ov-total,
+.ov-card,
+.ov .ov-card,
+.docs-nav,
+.docs-content {
+  background: var(--grad-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 17px;
+  box-shadow: none;
+}
+
+.panel:hover {
+  border-color: var(--border-strong) !important;
+}
+
+.panel-title,
+.panel-head {
+  border-bottom-color: var(--border) !important;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  letter-spacing: 0.14em;
+}
+
+.panel-title::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  flex: none;
+}
+
+.panel-empty {
+  border-color: var(--border);
+  background: rgba(157, 174, 219, 0.03);
+}
+
+.sub-title {
+  color: var(--muted);
+}
+
+/* ---------- Dashboard (resumen) ---------- */
+
+.ov-total-valor {
+  font-size: 28px;
+  font-weight: 790;
+  letter-spacing: -0.04em;
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ov-total.alerta {
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  background: linear-gradient(145deg, rgba(60, 42, 10, 0.55), rgba(9, 14, 28, 0.96)) !important;
+}
+
+.ov-cabecera h2 {
+  font-size: 20px;
+  font-weight: 790;
+  letter-spacing: -0.03em;
+}
+
+.ov-card {
+  border-top: 1px solid var(--border) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+/* La franja de color del agente pasa a ser un halo arriba. */
+.ov-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--grad-cta);
+  opacity: 0.9;
+}
+
+.ov-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(124, 58, 237, 0.4) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(124, 58, 237, 0.12);
+}
+
+.ov-card-nombre {
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.ov-cifra {
+  background: rgba(157, 174, 219, 0.05) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px;
+}
+
+.ov-card-pie {
+  border-top-color: var(--border) !important;
+}
+
+.ov-estado.bien {
+  background: rgba(45, 212, 167, 0.12);
+  color: #6ee7b7;
+}
+
+.ov-estado.mal {
+  background: rgba(251, 191, 36, 0.12);
+  color: #fcd34d;
+}
+
+.ov-vacio {
+  background: rgba(157, 174, 219, 0.03);
+  border-color: var(--border);
+}
+
+/* ---------- Botones ---------- */
+
+.shell button,
+.modal button,
+.admin-login-wrap button,
+.ov-crear,
+.ov .ov-crear,
+.shell .btn-primary-sm,
+.shell .boton-descarga {
+  background: var(--grad-cta);
+  color: #fff;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-weight: 650;
+  box-shadow: var(--glow-cta);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.shell button:hover:not(:disabled),
+.modal button:hover:not(:disabled),
+.ov-crear:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 12px 32px rgba(70, 62, 255, 0.34);
+}
+
+.shell button.ghost,
+.modal button.ghost,
+.wf-crear button.ghost {
+  background: rgba(12, 18, 36, 0.7);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+.shell button.ghost:hover,
+.modal button.ghost:hover {
+  border-color: rgba(124, 58, 237, 0.55);
+  color: #fff;
+  background: rgba(124, 58, 237, 0.12);
+}
+
+.shell button.danger,
+.wf-insp button.danger {
+  background: rgba(248, 113, 113, 0.06);
+  color: var(--danger);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  box-shadow: none;
+}
+
+.shell button.danger:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.14);
+  box-shadow: none;
+}
+
+.shell .conf-aceptar.peligro {
+  background: linear-gradient(110deg, #dc2626, #b91c1c);
+  box-shadow: 0 9px 28px rgba(220, 38, 38, 0.25);
+}
+
+.shell .btn-icon.danger:hover:not(:disabled) {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--danger);
+}
+
+/* ---------- Formularios ---------- */
+
+.shell input,
+.shell select,
+.shell textarea,
+.modal input,
+.modal select,
+.modal textarea,
+.admin-login-wrap input,
+select {
+  background: rgba(7, 11, 24, 0.7);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.shell input::placeholder,
+.shell textarea::placeholder,
+.modal input::placeholder,
+.modal textarea::placeholder {
+  color: var(--muted-2);
+}
+
+.shell input:focus,
+.shell select:focus,
+.shell textarea:focus,
+.modal input:focus,
+.modal select:focus,
+.modal textarea:focus {
+  outline: none;
+  border-color: rgba(124, 58, 237, 0.7);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+}
+
+.shell select option,
+.modal select option {
+  background: #0c1224;
+  color: var(--text);
+}
+
+.shell label.switch-card,
+.shell label.switch-card.stage-switch,
+.shell .estilo-op {
+  background: rgba(157, 174, 219, 0.04) !important;
+  border-color: var(--border) !important;
+}
+
+.switch-card:hover,
+.shell .estilo-op:hover {
+  border-color: rgba(124, 58, 237, 0.45) !important;
+}
+
+.switch,
+.switch-ui {
+  background: rgba(157, 174, 219, 0.22);
+}
+
+.model-radio {
+  border-color: rgba(157, 174, 219, 0.35);
+}
+
+.modal label.toggle-row {
+  border-bottom-color: var(--border);
+}
+
+/* ---------- Pills y estados ---------- */
+
+.pill,
+.badge {
+  background: rgba(157, 174, 219, 0.06);
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+.pill.ok {
+  color: #6ee7b7;
+  border-color: rgba(45, 212, 167, 0.3);
+  background: rgba(45, 212, 167, 0.1);
+}
+
+.pill.warn,
+.badge.warn {
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.3);
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.status-active {
+  background: rgba(45, 212, 167, 0.12);
+  color: #6ee7b7;
+}
+
+.metodo-get {
+  background: rgba(45, 212, 167, 0.12);
+  color: #6ee7b7;
+}
+
+.metodo-post {
+  background: rgba(50, 107, 255, 0.14);
+  color: #93c5fd;
+}
+
+.metodo-patch {
+  background: rgba(251, 191, 36, 0.12);
+  color: #fcd34d;
+}
+
+.metodo-delete {
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--danger);
+}
+
+.err {
+  color: var(--danger);
+}
+
+.msg {
+  color: var(--ok);
+}
+
+.hist-cifras span {
+  background: rgba(157, 174, 219, 0.05);
+}
+
+/* ---------- Avisos y notas ---------- */
+
+.aviso-alto {
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #fecaca;
+}
+
+.aviso-medio {
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  color: #fde68a;
+}
+
+.mcp-res,
+.clave-nueva,
+.config-toast-success {
+  background: rgba(45, 212, 167, 0.08);
+  border: 1px solid rgba(45, 212, 167, 0.28);
+  color: #a7f3d0;
+}
+
+.clave-nueva code {
+  background: rgba(7, 11, 24, 0.8);
+  border-color: rgba(45, 212, 167, 0.25);
+  color: var(--text);
+}
+
+.mcp-res-mal,
+.config-toast-error {
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #fecaca;
+}
+
+.config-nota {
+  background: rgba(251, 191, 36, 0.07);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  color: #fde68a;
+}
+
+/* ---------- Menú de perfil ---------- */
+
+.profile-btn {
+  background: rgba(12, 18, 36, 0.8) !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text) !important;
+}
+
+.profile-btn:hover {
+  border-color: rgba(124, 58, 237, 0.55) !important;
+}
+
+.profile-avatar,
+.user-avatar {
+  background: linear-gradient(135deg, #7c3aed, #06b6d4);
+}
+
+.profile-menu {
+  background: var(--grad-glass);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(20px);
+}
+
+.profile-menu-head {
+  border-bottom-color: var(--border);
+}
+
+.profile-item {
+  color: var(--text) !important;
+}
+
+.profile-item:hover {
+  background: rgba(124, 58, 237, 0.14) !important;
+}
+
+.profile-item.danger,
+.shell .profile-item.danger {
+  color: var(--danger) !important;
+}
+
+.profile-item.danger:hover,
+.shell .profile-item.danger:hover {
+  background: rgba(248, 113, 113, 0.1) !important;
+}
+
+/* ---------- Diálogos ---------- */
+
+.modal-backdrop,
+.conf-fondo,
+.wf-backdrop,
+.wf-crear-fondo {
+  background: rgba(3, 5, 12, 0.68);
+  backdrop-filter: blur(6px);
+}
+
+.modal,
+.wf-crear {
+  background: var(--grad-glass);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+}
+
+.modal .campo-pass-ojo:active {
+  background: rgba(157, 174, 219, 0.1);
+}
+
+.aviso-toast {
+  background: var(--grad-glass);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+
+/* ---------- Pequeños controles ---------- */
+
+.mood-btn,
+.stage-anim .mood-tester,
+.ver-flujo {
+  background: rgba(157, 174, 219, 0.05) !important;
+  border-color: var(--border) !important;
+  color: var(--text);
+}
+
+.mood-btn.active {
+  background: var(--grad-cta) !important;
+}
+
+.loader-chispa {
+  background: #8b5cf6;
+}
+
+/* ---------- Flujo (lienzo de nodos) ---------- */
+
+.flow,
+.wf {
+  background: #0a1020;
+  border-color: var(--border);
+}
+
+.wf-bar {
+  border-bottom-color: var(--border);
+  background: rgba(12, 18, 36, 0.9);
+}
+
+.wf-canvas::before {
+  background-image: radial-gradient(rgba(157, 174, 219, 0.16) 1px, transparent 1px);
+}
+
+.wf-nodo,
+.wf-cara,
+.wf-hub .wf-cara {
+  background: var(--grad-glass);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.wf-nodo:hover {
+  border-color: rgba(124, 58, 237, 0.5);
+}
+
+.wf-punto,
+.wf-puerto {
+  background: #0c1224;
+  border-color: rgba(157, 174, 219, 0.4);
+}
+
+.flow-dot {
+  background: rgba(157, 174, 219, 0.3);
+}
+
+/* ---------- Documentación ---------- */
+
+.docs-content a {
+  color: var(--accent-text);
+  border-bottom-color: rgba(196, 181, 253, 0.3);
+}
+
+.docs-content code {
+  background: rgba(157, 174, 219, 0.08);
+  border-color: var(--border);
+  color: #e2e8ff;
+}
+
+.docs-content pre {
+  background: #050812;
+  border: 1px solid var(--border);
+}
+
+.docs-content tr:nth-child(even) td {
+  background: rgba(157, 174, 219, 0.03);
+}
+
+.docs-content blockquote {
+  color: var(--muted);
+}
+
+/* ---------- Pantalla de acceso ---------- */
+
+.login-split {
+  background:
+    radial-gradient(900px 600px at 85% 8%, rgba(45, 53, 143, 0.28), transparent 60%),
+    radial-gradient(700px 520px at 8% 95%, rgba(124, 58, 237, 0.14), transparent 60%),
+    #070b18 !important;
+  color: var(--text);
+}
+
+/* La rejilla y las estrellas daban el aire "espacial" morado; aquí solo
+   queda una rejilla muy tenue que se desvanece hacia abajo. */
+.login-split .login-bg-stars {
+  display: none;
+}
+
+.login-split .login-bg-grid {
+  opacity: 0.35;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+}
+
+.login-split .login-arte-glow {
+  background: radial-gradient(circle, rgba(72, 67, 220, 0.28), transparent 65%);
+}
+
+.login-split .login-logo-text {
+  font-weight: 790;
+  letter-spacing: -0.035em;
+}
+
+.login-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #a7b4d7;
+}
+
+.login-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7c3aed;
+  box-shadow: 0 0 14px #7c3aed;
+}
+
+.login-split .login-arte-txt h2 {
+  font-size: clamp(32px, 3.4vw, 50px);
+  text-wrap: balance;
+  font-weight: 790;
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+  color: #f5f7ff;
+}
+
+.login-split .login-arte-txt h2 span {
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.login-split .login-arte-txt p {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.login-split .feature-badge {
+  background: var(--grad-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  backdrop-filter: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.login-split .feature-icon {
+  background: var(--grad-icon);
+  color: #fff !important;
+  border-radius: 10px;
+}
+
+.login-split .orb-graph-img {
+  filter: drop-shadow(0 0 70px rgba(72, 67, 220, 0.35));
+}
+
+.login-split .login-glass-panel {
+  background: var(--grad-glass);
+  border: 1px solid rgba(157, 176, 235, 0.22);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(20px);
+}
+
+.login-split .login-caja h1 {
+  font-size: 30px;
+  font-weight: 790;
+  letter-spacing: -0.04em;
+}
+
+.login-split .login-sub,
+.login-split .login-campo-label {
+  color: var(--muted);
+}
+
+.login-split .login-input-wrap input {
+  background: rgba(7, 11, 24, 0.75);
+  border: 1px solid rgba(157, 176, 235, 0.2);
+  border-radius: 12px;
+}
+
+.login-split .login-input-wrap input:focus {
+  outline: none;
+  border-color: rgba(124, 58, 237, 0.75);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+}
+
+.login-split .login-entrar {
+  background: var(--grad-cta);
+  box-shadow: var(--glow-cta);
+  font-weight: 650;
+}
+
+.login-split .login-entrar:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 12px 32px rgba(70, 62, 255, 0.36);
+}
+
+.login-split .login-theme-toggle {
+  background: rgba(157, 174, 219, 0.06);
+  border-color: var(--border);
+}
+
+.login-split .login-glass-footer,
+.login-split .login-arte-footer {
+  color: var(--muted-2);
+}
+
+/* ---------- Móvil ---------- */
+
+@media (max-width: 980px) {
+  .sidebar {
+    background: #0a1020 !important;
+  }
+
+  .shell .menu-btn {
+    background: var(--panel-2) !important;
+  }
+
+  .shell .menu-btn:hover {
+    color: var(--accent-text) !important;
+  }
+}

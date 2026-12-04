@@ -1,0 +1,173 @@
+/* ==========================================================================
+   Pantalla de carga (verificando sesión)
+
+   Mismo fondo que la web pública (.lp): al cargar no hay salto de color.
+   ========================================================================== */
+
+.ld {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #070b18;
+  color: #f5f7ff;
+  font-family: inherit;
+  animation: ld-aparece 0.4s ease both;
+}
+
+@keyframes ld-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Un resplandor muy suave detrás del contenido. */
+.ld-luz {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 620px;
+  height: 620px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.16), rgba(50, 107, 255, 0.06) 45%, transparent 70%);
+  animation: ld-respira 4s ease-in-out infinite;
+}
+
+@keyframes ld-respira {
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 0.75;
+  }
+}
+
+.ld-caja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.ld-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #f5f7ff;
+}
+
+.ld-marca strong {
+  background: linear-gradient(100deg, #a78bfa, #60a5fa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Los rostros del equipo; el aro de luz pasa de uno a otro. */
+.ld-equipo {
+  --paso: 0.9s;
+  display: flex;
+  align-items: center;
+}
+
+.ld-av {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  margin-left: -10px;
+  border-radius: 50%;
+  border: 3px solid #070b18;
+  background: var(--c);
+  animation: ld-turno calc(var(--paso) * var(--total)) ease-in-out infinite;
+  animation-delay: calc(var(--paso) * var(--n));
+}
+
+.ld-av:first-child {
+  margin-left: 0;
+}
+
+.ld-av img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 4%;
+  transform: scale(1.4);
+  transform-origin: 50% 0%;
+  clip-path: circle(50% at 50% 50%);
+}
+
+/* Cuando le toca, el agente sube un poco y se enciende su aro. */
+@keyframes ld-turno {
+  0%,
+  45%,
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 0 transparent;
+    z-index: 0;
+  }
+  15%,
+  30% {
+    transform: translateY(-5px);
+    box-shadow:
+      0 0 0 2px #a78bfa,
+      0 10px 26px rgba(124, 58, 237, 0.45);
+    z-index: 1;
+  }
+}
+
+.ld-texto {
+  margin: 0;
+  min-height: 20px;
+  font-size: 14px;
+  color: #a6b1cc;
+  animation: ld-texto 0.4s ease both;
+}
+
+@keyframes ld-texto {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.ld-barra {
+  position: relative;
+  width: 160px;
+  height: 2px;
+  margin-top: -10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(157, 174, 219, 0.14);
+}
+
+.ld-barra span {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #8b5cf6, #38bdf8, transparent);
+  animation: ld-barra 1.4s ease-in-out infinite;
+}
+
+@keyframes ld-barra {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-luz,
+  .ld-av,
+  .ld-barra span {
+    animation: none;
+  }
+}
