@@ -118,7 +118,7 @@ export function validarAltaEmpresa(b: unknown): { data: AltaEmpresa } | { error:
   if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
     return { error: "El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo" };
   }
-  if (email && !/^[^s@]+@[^s@]+.[^s@]+$/.test(email)) return { error: "El correo no es válido" };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "El correo no es válido" };
   if (password.length < 8 || password.length > 200) return { error: "La contraseña debe tener al menos 8 caracteres" };
   return { data: { empresa, nombre, username, email: email || null, password } };
 }

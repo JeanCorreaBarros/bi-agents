@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { esMaster } from "@/lib/master-auth";
 import { prisma } from "@/lib/db";
 import { consumoPorEmpresa } from "@/lib/empresas";
+import { EMAIL_RE } from "@/lib/master-usuarios";
 
 export const runtime = "nodejs";
 
@@ -58,6 +59,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
       email: ajustes?.empresaEmail ?? "",
       telefono: ajustes?.empresaTelefono ?? "",
       web: ajustes?.empresaWeb ?? "",
+      direccion: ajustes?.empresaDireccion ?? "",
     },
     suscripcion: e.suscripcion
       ? {
@@ -89,6 +91,26 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
   const e = await prisma.empresa.findUnique({ where: { id }, include: { suscripcion: true } });
   if (!e) return new NextResponse("Empresa no encontrada", { status: 404 });
+
+  // Datos de la empresa: nombre (el de la plataforma y el de sus ajustes) y contacto.
+  if (b.datos && typeof b.datos === "object") {
+    const d = b.datos as Record<string, unknown>;
+    const txt = (k: string, max: number) => (d[k] === undefined ? undefined : String(d[k] ?? "").trim().slice(0, max));
+    const nombre = txt("nombre", 120);
+    const email = txt("email", 160);
+    if (nombre !== undefined && !nombre) return new NextResponse("Escribe el nombre de la empresa", { status: 400 });
+    if (email && !EMAIL_RE.test(email)) return new NextResponse("El correo no es válido", { status: 400 });
+    const ajustes = {
+      ...(nombre !== undefined && { empresaNombre: nombre }),
+      ...(email !== undefined && { empresaEmail: email || null }),
+      ...(txt("nit", 40) !== undefined && { empresaNit: txt("nit", 40) || null }),
+      ...(txt("telefono", 40) !== undefined && { empresaTelefono: txt("telefono", 40) || null }),
+      ...(txt("direccion", 200) !== undefined && { empresaDireccion: txt("direccion", 200) || null }),
+      ...(txt("web", 200) !== undefined && { empresaWeb: txt("web", 200) || null }),
+    };
+    if (nombre !== undefined) await prisma.empresa.update({ where: { id }, data: { nombre } });
+    await prisma.adminSettings.upsert({ where: { id }, update: ajustes, create: { id, ...ajustes } });
+  }
 
   if (b.estado !== undefined) {
     if (!["activa", "suspendida"].includes(b.estado)) {

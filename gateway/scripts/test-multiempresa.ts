@@ -38,7 +38,9 @@ import { GET as verEmpresa, PATCH as guardarEmpresa } from "../src/app/api/admin
 import { GET as verMarca } from "../src/app/api/marca/route";
 import { POST as crearEmpresaMaster } from "../src/app/api/master/empresas/route";
 import { GET as resumenMaster } from "../src/app/api/master/resumen/route";
-import { PATCH as editarEmpresaMaster } from "../src/app/api/master/empresas/[id]/route";
+import { GET as fichaMaster, PATCH as editarEmpresaMaster } from "../src/app/api/master/empresas/[id]/route";
+import { POST as altaUsuarioMaster } from "../src/app/api/master/empresas/[id]/usuarios/route";
+import { PATCH as editarUsuarioMaster, DELETE as borrarUsuarioMaster } from "../src/app/api/master/empresas/[id]/usuarios/[uid]/route";
 
 let fallos = 0;
 const ok = (c: boolean, m: string) => {
@@ -250,6 +252,32 @@ async function alta(nombre: string) {
       ok(res.status === 200 && ids.includes(alfa.empresa.id) && ids.includes(beta.empresa.id), "master ve todas las empresas");
       const filaAlfa = (d.empresas as { id: string; agentes: { total: number } }[]).find((e) => e.id === alfa.empresa.id);
       ok(filaAlfa?.agentes.total === 2, "y cuántos agentes tiene cada una");
+
+      console.log("\n--- ficha de empresa en /master ---");
+      const gId = gamma!.empresaId!;
+      const pu = (uid: string) => ({ params: Promise.resolve({ id: gId, uid }) });
+      const datos = await editarEmpresaMaster(
+        masterReq(`/api/master/empresas/${gId}`, { method: "PATCH", body: { datos: { nombre: `${MARCA} Gamma SAS`, nit: "900123", email: "contacto@gamma.test", direccion: "Calle 1" } } }),
+        param(gId),
+      );
+      const ficha = await (await fichaMaster(masterReq(`/api/master/empresas/${gId}`), param(gId))).json();
+      ok(datos.status === 200 && ficha.empresa.nombre === `${MARCA} Gamma SAS` && ficha.empresa.nit === "900123" && ficha.empresa.direccion === "Calle 1", "master edita los datos de la empresa");
+      const malCorreo = await editarEmpresaMaster(masterReq(`/api/master/empresas/${gId}`, { method: "PATCH", body: { datos: { email: "no-es-correo" } } }), param(gId));
+      ok(malCorreo.status === 400, "rechaza un correo inválido");
+      const nuevoU = await altaUsuarioMaster(masterReq(`/api/master/empresas/${gId}/usuarios`, { method: "POST", body: { name: "Ana", username: `${MARCA}-ana`, role: "admin" } }), param(gId));
+      const nu = await nuevoU.json();
+      ok(nuevoU.status === 200 && typeof nu.clave === "string" && (await verificarAcceso(`${MARCA}-ana`, nu.clave)).ok, "master añade un usuario y su clave generada funciona");
+      const anaId = (await prisma.adminUser.findUnique({ where: { username: `${MARCA}-ana` } }))!.id;
+      const nuevaClave = await (await editarUsuarioMaster(masterReq("/x", { method: "PATCH", body: { clave: "generar" } }), pu(anaId))).json();
+      ok(!(await verificarAcceso(`${MARCA}-ana`, nu.clave)).ok && (await verificarAcceso(`${MARCA}-ana`, nuevaClave.clave)).ok, "nueva contraseña: la vieja deja de servir y la nueva entra");
+      const unico = await editarUsuarioMaster(masterReq("/x", { method: "PATCH", body: { role: "admin" } }), pu(gamma!.id));
+      ok(unico.status === 400, "no deja a la empresa sin propietario activo");
+      const ajeno = await editarUsuarioMaster(masterReq("/x", { method: "PATCH", body: { name: "X" } }), { params: Promise.resolve({ id: alfa.empresa.id, uid: anaId }) });
+      ok(ajeno.status === 404, "no toca usuarios a través de otra empresa");
+      const sinMaster = await editarUsuarioMaster(await peticion(alfa.sesion, "/x", { method: "PATCH", body: { clave: "generar" } }), pu(anaId));
+      ok(sinMaster.status === 401, "sin sesión de master no se cambian contraseñas");
+      const borra = await borrarUsuarioMaster(masterReq("/x", { method: "DELETE" }), pu(anaId));
+      ok(borra.status === 200 && !(await prisma.adminUser.findUnique({ where: { id: anaId } })), "master borra un usuario");
 
       console.log("\n--- suspensión ---");
       await editarEmpresaMaster(masterReq(`/api/master/empresas/${beta.empresa.id}`, { method: "PATCH", body: { estado: "suspendida" } }), param(beta.empresa.id));

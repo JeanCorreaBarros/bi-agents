@@ -833,3 +833,281 @@ body:has(.ms-cargando) {
 .ms-card-h .ms-fila {
   position: relative;
 }
+
+/* Contraseña con el ojo para verla. */
+.ms-clave {
+  position: relative;
+  display: block;
+}
+
+.ms-clave input {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.ms-acceso .ms-ojo {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #a7b4d7;
+  cursor: pointer;
+}
+
+.ms-acceso .ms-ojo:hover,
+.ms-acceso .ms-ojo[aria-pressed="true"] {
+  color: #f5f7ff;
+  background: rgba(157, 174, 219, 0.1);
+}
+
+/* ---------- Ficha: datos y usuarios de la empresa ---------- */
+
+.ms-campos .ms-campo-ancho {
+  grid-column: 1 / -1;
+}
+
+.ms-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ms-ok-inline {
+  color: #86efac;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ms-usuarios {
+  display: grid;
+  gap: 10px;
+}
+
+.ms-usuario {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(157, 174, 219, 0.14);
+  background: rgba(5, 8, 20, 0.4);
+}
+
+.ms-usuario.inactivo {
+  opacity: 0.7;
+}
+
+.ms-usuario-cab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ms-usuario-id {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.ms-usuario-id small,
+.ms-usuario-meta {
+  color: #8e9bc0;
+  font-size: 12px;
+}
+
+.ms-usuario-meta {
+  display: block;
+  margin-top: 6px;
+}
+
+.ms-usuario code,
+.ms-clave-nueva code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #e6ebff;
+  user-select: all;
+}
+
+.ms-usuario-form {
+  margin-top: 12px;
+}
+
+.ms-usuario .ms-acciones {
+  margin-top: 10px;
+}
+
+.ms-sec > .ms-usuario.ms-usuario-form {
+  margin-bottom: 12px;
+}
+
+.ms-clave-nueva {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(134, 239, 172, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+  font-size: 13px;
+}
+
+.ms-clave-nueva small {
+  color: #a7b4d7;
+}
+
+/* El ojo también dentro de la ficha (fuera del acceso). */
+.ms .ms-ojo,
+.ms-panel .ms-ojo {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #a7b4d7;
+  cursor: pointer;
+}
+
+/* =====================================================================
+   Ficha de empresa: modal grande que ocupa toda la vista y entra
+   deslizándose desde la derecha (y sale igual al cerrar).
+   ===================================================================== */
+
+.ms-panel-fondo {
+  background: rgba(3, 5, 14, 0.72);
+  animation: ms-fondo-entra 0.35s ease both;
+}
+
+.ms-panel {
+  top: 14px;
+  right: 14px;
+  bottom: 14px;
+  left: 14px;
+  width: auto;
+  padding: 34px clamp(20px, 3vw, 44px) 40px;
+  border: 1px solid rgba(157, 174, 219, 0.16);
+  border-radius: 22px;
+  background:
+    radial-gradient(80% 40% at 100% 0%, rgba(124, 58, 237, 0.12), transparent 70%),
+    #0b1024;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
+  animation: ms-panel-entra 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+
+  /* Contenido en dos columnas en pantallas anchas. */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(24px, 3vw, 48px);
+  align-content: start;
+  align-items: start;
+}
+
+.ms-panel > .ms-x,
+.ms-panel > .ms-panel-h,
+.ms-panel > .ms-err,
+.ms-panel > .ms-vacio {
+  grid-column: 1 / -1;
+}
+
+.ms-panel > .ms-x {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+}
+
+.ms-panel-h h2 {
+  font-size: 28px;
+}
+
+/* Las secciones aparecen escalonadas tras la entrada del panel. */
+.ms-panel > .ms-sec {
+  animation: ms-sec-entra 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ms-panel > .ms-sec:nth-of-type(1) { animation-delay: 0.12s; }
+.ms-panel > .ms-sec:nth-of-type(2) { animation-delay: 0.17s; }
+.ms-panel > .ms-sec:nth-of-type(3) { animation-delay: 0.22s; }
+.ms-panel > .ms-sec:nth-of-type(4) { animation-delay: 0.27s; }
+.ms-panel > .ms-sec:nth-of-type(5) { animation-delay: 0.32s; }
+.ms-panel > .ms-sec:nth-of-type(6) { animation-delay: 0.37s; }
+
+.ms-panel-fondo.saliendo {
+  animation: ms-fondo-sale 0.32s ease both;
+}
+
+.ms-panel-fondo.saliendo .ms-panel {
+  animation: ms-panel-sale 0.32s cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+
+@keyframes ms-fondo-entra {
+  from {
+    opacity: 0;
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
+}
+
+@keyframes ms-fondo-sale {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ms-panel-entra {
+  from {
+    transform: translateX(105%);
+    opacity: 0.4;
+  }
+}
+
+@keyframes ms-panel-sale {
+  to {
+    transform: translateX(105%);
+    opacity: 0.4;
+  }
+}
+
+@keyframes ms-sec-entra {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@media (max-width: 1000px) {
+  .ms-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .ms-panel {
+    inset: 0;
+    border-radius: 0;
+    border: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-panel-fondo,
+  .ms-panel,
+  .ms-panel > .ms-sec,
+  .ms-panel-fondo.saliendo,
+  .ms-panel-fondo.saliendo .ms-panel {
+    animation: none;
+  }
+}

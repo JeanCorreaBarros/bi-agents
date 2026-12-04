@@ -81,7 +81,7 @@ type Factura = {
   pagadaEn: string | null;
 };
 type Ficha = {
-  empresa: { id: string; nombre: string; estado: string; principal: boolean; creada: string; nit: string; email: string; telefono: string; web: string };
+  empresa: { id: string; nombre: string; estado: string; principal: boolean; creada: string; nit: string; email: string; telefono: string; web: string; direccion: string };
   suscripcion: { estado: string; inicio: string; pruebaHasta: string | null; plan: Plan } | null;
   usuarios: { id: string; name: string; username: string; email: string | null; role: string; active: boolean; lastLogin: string | null }[];
   agentes: { id: string; name: string; slug: string; provider: string; model: string; active: boolean; mensajesMes: number }[];
@@ -176,6 +176,7 @@ function Acceso({ configurado, onDentro }: { configurado: boolean; onDentro: () 
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [verClave, setVerClave] = useState(false);
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
@@ -216,13 +217,29 @@ function Acceso({ configurado, onDentro }: { configurado: boolean; onDentro: () 
             </label>
             <label>
               Contraseña
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-              />
+              <span className="ms-clave">
+                <input
+                  type={verClave ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="ms-ojo"
+                  onClick={() => setVerClave((v) => !v)}
+                  aria-label={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-pressed={verClave}
+                  title={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                    {verClave && <path d="M3 3l18 18" />}
+                  </svg>
+                </button>
+              </span>
             </label>
             {err && <p className="ms-err">{err}</p>}
             <button className="ms-btn ms-pri" disabled={enviando}>
@@ -232,6 +249,370 @@ function Acceso({ configurado, onDentro }: { configurado: boolean; onDentro: () 
         )}
       </form>
     </div>
+  );
+}
+
+/* ---------- ficha: datos de la empresa ---------- */
+
+type DatosFicha = Ficha["empresa"];
+const CAMPOS_EMPRESA: { k: keyof DatosFicha; t: string; tipo?: string; max: number }[] = [
+  { k: "nombre", t: "Nombre", max: 120 },
+  { k: "nit", t: "NIT / identificación", max: 40 },
+  { k: "email", t: "Correo", tipo: "email", max: 160 },
+  { k: "telefono", t: "Teléfono", max: 40 },
+  { k: "web", t: "Web", max: 200 },
+  { k: "direccion", t: "Dirección", max: 200 },
+];
+
+function DatosEmpresa({ empresa, onGuardar }: { empresa: DatosFicha; onGuardar: (d: Record<string, string>) => Promise<boolean> }) {
+  const inicial = () => Object.fromEntries(CAMPOS_EMPRESA.map((c) => [c.k, String(empresa[c.k] ?? "")]));
+  const [d, setD] = useState<Record<string, string>>(inicial);
+  const [ok, setOk] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => setD(inicial()), [empresa]);
+  const cambiado = CAMPOS_EMPRESA.some((c) => d[c.k] !== String(empresa[c.k] ?? ""));
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    setGuardando(true);
+    const bien = await onGuardar(d);
+    setGuardando(false);
+    if (bien) {
+      setOk(true);
+      setTimeout(() => setOk(false), 2500);
+    }
+  }
+
+  return (
+    <form className="ms-sec" onSubmit={guardar}>
+      <h4>Datos de la empresa</h4>
+      <div className="ms-campos">
+        {CAMPOS_EMPRESA.map((c) => (
+          <label key={c.k}>
+            {c.t}
+            <input
+              type={c.tipo ?? "text"}
+              value={d[c.k]}
+              maxLength={c.max}
+              required={c.k === "nombre"}
+              onChange={(e) => setD({ ...d, [c.k]: e.target.value })}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="ms-acciones">
+        <button className="ms-btn ms-pri" disabled={!cambiado || guardando}>
+          {guardando ? "Guardando…" : "Guardar datos"}
+        </button>
+        {cambiado && (
+          <button type="button" className="ms-btn" onClick={() => setD(inicial())}>
+            Descartar
+          </button>
+        )}
+        {ok && <span className="ms-ok-inline">Guardado</span>}
+      </div>
+    </form>
+  );
+}
+
+/* ---------- ficha: usuarios de la empresa ---------- */
+
+type UsuarioFicha = Ficha["usuarios"][number];
+
+/** Contraseña recién puesta: se enseña una vez, con botón para copiar. */
+function ClaveUnaVez({ usuario, clave, onCerrar }: { usuario: string; clave: string; onCerrar: () => void }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <div className="ms-clave-nueva" role="status">
+      <span>
+        Usuario <code>{usuario}</code> · Contraseña <code>{clave}</code>
+      </span>
+      <small>Cópiala ahora: no se vuelve a mostrar.</small>
+      <div className="ms-fila">
+        <button
+          type="button"
+          className="ms-btn ms-mini-btn"
+          onClick={() => {
+            navigator.clipboard?.writeText(`Usuario: ${usuario}\nContraseña: ${clave}`);
+            setCopiado(true);
+          }}
+        >
+          {copiado ? "Copiado" : "Copiar"}
+        </button>
+        <button type="button" className="ms-btn ms-mini-btn" onClick={onCerrar}>
+          Listo
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function FilaUsuario({ empresaId, u, onCambio }: { empresaId: string; u: UsuarioFicha; onCambio: () => void }) {
+  const [editando, setEditando] = useState(false);
+  const [d, setD] = useState({ name: u.name, username: u.username, email: u.email ?? "", role: u.role });
+  const [claveManual, setClaveManual] = useState("");
+  const [verManual, setVerManual] = useState(false);
+  const [nueva, setNueva] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  const url = `/api/master/empresas/${empresaId}/usuarios/${u.id}`;
+
+  async function enviar(body: Record<string, unknown>, confirmar?: string) {
+    if (confirmar && !window.confirm(confirmar)) return null;
+    setErr("");
+    try {
+      const r = await api<{ clave: string | null }>(url, { method: "PATCH", body: JSON.stringify(body) });
+      onCambio();
+      return r;
+    } catch (x) {
+      setErr((x as Error).message);
+      return null;
+    }
+  }
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    const body: Record<string, unknown> = { ...d };
+    if (claveManual) body.clave = claveManual;
+    const r = await enviar(body);
+    if (r) {
+      setEditando(false);
+      setClaveManual("");
+    }
+  }
+
+  async function generar() {
+    const r = await enviar(
+      { clave: "generar" },
+      `¿Poner una contraseña nueva a ${u.username}? La actual dejará de funcionar y se cerrarán sus sesiones.`,
+    );
+    if (r?.clave) setNueva(r.clave);
+  }
+
+  async function borrar() {
+    if (!window.confirm(`¿Borrar el usuario ${u.username}? No se puede deshacer; sus agentes quedan sin dueño, no se borran.`)) return;
+    setErr("");
+    try {
+      await api(url, { method: "DELETE" });
+      onCambio();
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  }
+
+  return (
+    <div className={`ms-usuario ${u.active ? "" : "inactivo"}`}>
+      <div className="ms-usuario-cab">
+        <div className="ms-usuario-id">
+          <strong>{u.name}</strong>
+          <small>
+            <code>{u.username}</code>
+            {u.email ? ` · ${u.email}` : ""}
+          </small>
+        </div>
+        <span className="ms-estado neutro">{ROLES[u.role] ?? u.role}</span>
+        {!u.active && <span className="ms-estado mal">desactivado</span>}
+      </div>
+      <small className="ms-usuario-meta">
+        Último acceso: {fecha(u.lastLogin)} · Contraseña: guardada cifrada (no se puede ver; puedes poner una nueva)
+      </small>
+      {err && <p className="ms-err">{err}</p>}
+      {nueva && <ClaveUnaVez usuario={u.username} clave={nueva} onCerrar={() => setNueva(null)} />}
+
+      {editando ? (
+        <form className="ms-usuario-form" onSubmit={guardar}>
+          <div className="ms-campos">
+            <label>
+              Nombre
+              <input value={d.name} maxLength={80} required onChange={(e) => setD({ ...d, name: e.target.value })} />
+            </label>
+            <label>
+              Usuario
+              <input
+                value={d.username}
+                required
+                pattern="[A-Za-z0-9._-]{3,32}"
+                autoComplete="off"
+                onChange={(e) => setD({ ...d, username: e.target.value })}
+              />
+            </label>
+            <label>
+              Correo
+              <input type="email" value={d.email} autoComplete="off" onChange={(e) => setD({ ...d, email: e.target.value })} />
+            </label>
+            <label>
+              Rol
+              <select value={d.role} onChange={(e) => setD({ ...d, role: e.target.value })}>
+                {Object.entries(ROLES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ms-campo-ancho">
+              Contraseña nueva (opcional)
+              <span className="ms-clave">
+                <input
+                  type={verManual ? "text" : "password"}
+                  value={claveManual}
+                  minLength={8}
+                  autoComplete="new-password"
+                  placeholder="Déjala vacía para no cambiarla"
+                  onChange={(e) => setClaveManual(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="ms-ojo"
+                  onClick={() => setVerManual((v) => !v)}
+                  aria-label={verManual ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-pressed={verManual}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                    {verManual && <path d="M3 3l18 18" />}
+                  </svg>
+                </button>
+              </span>
+            </label>
+          </div>
+          <div className="ms-acciones">
+            <button className="ms-btn ms-pri">Guardar</button>
+            <button
+              type="button"
+              className="ms-btn"
+              onClick={() => {
+                setEditando(false);
+                setClaveManual("");
+                setD({ name: u.name, username: u.username, email: u.email ?? "", role: u.role });
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="ms-acciones">
+          <button className="ms-btn ms-mini-btn" onClick={() => setEditando(true)}>
+            Editar
+          </button>
+          <button className="ms-btn ms-mini-btn" onClick={generar}>
+            Nueva contraseña
+          </button>
+          <button
+            className="ms-btn ms-mini-btn"
+            onClick={() =>
+              enviar(
+                { active: !u.active },
+                u.active ? `¿Desactivar a ${u.username}? No podrá entrar, pero se conserva todo.` : undefined,
+              )
+            }
+          >
+            {u.active ? "Desactivar" : "Activar"}
+          </button>
+          <button className="ms-btn ms-mini-btn ms-peligro" onClick={borrar}>
+            Borrar
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UsuariosEmpresa({ empresaId, usuarios, onCambio }: { empresaId: string; usuarios: UsuarioFicha[]; onCambio: () => void }) {
+  const vacio = { name: "", username: "", email: "", role: "admin", password: "" };
+  const [abierto, setAbierto] = useState(false);
+  const [d, setD] = useState(vacio);
+  const [err, setErr] = useState("");
+  const [nueva, setNueva] = useState<{ usuario: string; clave: string } | null>(null);
+
+  async function crear(e: FormEvent) {
+    e.preventDefault();
+    setErr("");
+    try {
+      const r = await api<{ usuario: string; clave: string | null }>(`/api/master/empresas/${empresaId}/usuarios`, {
+        method: "POST",
+        body: JSON.stringify(d),
+      });
+      if (r.clave) setNueva({ usuario: r.usuario, clave: r.clave });
+      setD(vacio);
+      setAbierto(false);
+      onCambio();
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  }
+
+  return (
+    <section className="ms-sec">
+      <div className="ms-card-h">
+        <h4>Usuarios ({usuarios.length})</h4>
+        {!abierto && (
+          <button className="ms-btn ms-mini-btn" onClick={() => setAbierto(true)}>
+            + Añadir usuario
+          </button>
+        )}
+      </div>
+      {nueva && <ClaveUnaVez usuario={nueva.usuario} clave={nueva.clave} onCerrar={() => setNueva(null)} />}
+      {abierto && (
+        <form className="ms-usuario ms-usuario-form" onSubmit={crear}>
+          {err && <p className="ms-err">{err}</p>}
+          <div className="ms-campos">
+            <label>
+              Nombre
+              <input value={d.name} maxLength={80} required onChange={(e) => setD({ ...d, name: e.target.value })} />
+            </label>
+            <label>
+              Usuario
+              <input
+                value={d.username}
+                required
+                pattern="[A-Za-z0-9._-]{3,32}"
+                placeholder="ej. ana.gomez"
+                autoComplete="off"
+                onChange={(e) => setD({ ...d, username: e.target.value })}
+              />
+            </label>
+            <label>
+              Correo (opcional)
+              <input type="email" value={d.email} autoComplete="off" onChange={(e) => setD({ ...d, email: e.target.value })} />
+            </label>
+            <label>
+              Rol
+              <select value={d.role} onChange={(e) => setD({ ...d, role: e.target.value })}>
+                {Object.entries(ROLES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ms-campo-ancho">
+              Contraseña (opcional)
+              <input
+                type="text"
+                value={d.password}
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="Vacía = se genera una y te la muestro una vez"
+                onChange={(e) => setD({ ...d, password: e.target.value })}
+              />
+            </label>
+          </div>
+          <div className="ms-acciones">
+            <button className="ms-btn ms-pri">Crear usuario</button>
+            <button type="button" className="ms-btn" onClick={() => { setAbierto(false); setErr(""); }}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+      <div className="ms-usuarios">
+        {usuarios.map((u) => (
+          <FilaUsuario key={u.id} empresaId={empresaId} u={u} onCambio={onCambio} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -256,30 +637,46 @@ function FichaEmpresa({
   }, [id]);
   useEffect(cargar, [cargar]);
 
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+  // Al cerrar, la ficha sale deslizándose a la derecha antes de desmontarse.
+  const [saliendo, setSaliendo] = useState(false);
+  const cerrar = useCallback(() => {
+    setSaliendo(true);
+    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(onCerrar, reducido ? 0 : 320);
   }, [onCerrar]);
 
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
+    window.addEventListener("keydown", esc);
+    // Mientras la ficha está abierta, la página de detrás no se desplaza.
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", esc);
+      document.body.style.overflow = antes;
+    };
+  }, [cerrar]);
+
   async function cambiar(body: Record<string, unknown>, confirmar?: string) {
-    if (confirmar && !window.confirm(confirmar)) return;
+    if (confirmar && !window.confirm(confirmar)) return false;
     setErr("");
     try {
       await api(`/api/master/empresas/${id}`, { method: "PATCH", body: JSON.stringify(body) });
       cargar();
       onCambio();
+      return true;
     } catch (e) {
       setErr((e as Error).message);
+      return false;
     }
   }
 
   const maxCosto = f ? Math.max(0.0001, ...f.meses.map((m) => m.costo)) : 1;
 
   return (
-    <div className="ms-panel-fondo" onClick={onCerrar}>
-      <aside className="ms-panel" onClick={(e) => e.stopPropagation()} aria-label="Ficha de empresa">
-        <button className="ms-x" onClick={onCerrar} aria-label="Cerrar">
+    <div className={`ms-panel-fondo ${saliendo ? "saliendo" : ""}`} onClick={cerrar}>
+      <aside className="ms-panel" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} aria-label="Ficha de empresa">
+        <button className="ms-x" onClick={cerrar} aria-label="Cerrar">
           ×
         </button>
         {!f ? (
@@ -293,13 +690,6 @@ function FichaEmpresa({
                 {f.empresa.principal && <span className="ms-estado neutro">tu empresa</span>}
                 <small>Alta: {fecha(f.empresa.creada)}</small>
               </div>
-              {(f.empresa.nit || f.empresa.email || f.empresa.telefono) && (
-                <small className="ms-datos">
-                  {[f.empresa.nit && `NIT ${f.empresa.nit}`, f.empresa.email, f.empresa.telefono, f.empresa.web]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
-              )}
             </div>
 
             {err && <p className="ms-err">{err}</p>}
@@ -360,6 +750,10 @@ function FichaEmpresa({
                 </div>
               )}
             </section>
+
+            <DatosEmpresa empresa={f.empresa} onGuardar={(datos) => cambiar({ datos })} />
+
+            <UsuariosEmpresa empresaId={f.empresa.id} usuarios={f.usuarios} onCambio={() => { cargar(); onCambio(); }} />
 
             <section className="ms-sec">
               <h4>Consumo de IA · últimos 6 meses</h4>
@@ -423,36 +817,6 @@ function FichaEmpresa({
               )}
             </section>
 
-            <section className="ms-sec">
-              <h4>Usuarios ({f.usuarios.length})</h4>
-              <table className="ms-tabla compacta">
-                <thead>
-                  <tr>
-                    <th>Nombre</th>
-                    <th>Rol</th>
-                    <th>Último acceso</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {f.usuarios.map((u) => (
-                    <tr key={u.id}>
-                      <td>
-                        {u.name}
-                        <small>
-                          {u.username}
-                          {u.email ? ` · ${u.email}` : ""}
-                        </small>
-                      </td>
-                      <td>
-                        {ROLES[u.role] ?? u.role}
-                        {!u.active && <small>desactivado</small>}
-                      </td>
-                      <td>{fecha(u.lastLogin)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
 
             <section className="ms-sec">
               <h4>Facturas</h4>
