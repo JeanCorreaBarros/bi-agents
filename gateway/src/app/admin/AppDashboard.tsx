@@ -15,6 +15,10 @@ import {
   COLOR_PRESETS,
 } from "./types";
 import { SECCIONES } from "./secciones";
+import { ROSTROS, rutaFoto } from "@/lib/rostros";
+import { CaraAgente } from "./CaraAgente";
+import { enlaceWhatsApp } from "./contacto";
+import { type Funcion, nombreFuncion } from "@/lib/funciones-catalogo";
 
 /**
  * Vista de una app: el orbe en el centro, sus indicadores alrededor y debajo
@@ -34,6 +38,7 @@ export function AppDashboard({
   rol: string;
 }) {
   const [liveUsage, setLiveUsage] = useState(app.usageTotal);
+  const plan = usePlan();
   const [demoMood, setDemoMood] = useState<OrbMood>("idle");
   const [verFlujo, setVerFlujo] = useState(false);
   /** Los botones de animación están ocultos hasta que se piden. */
@@ -159,7 +164,7 @@ export function AppDashboard({
               className="orb-aura"
               style={{ background: app.accentColor }}
             />
-            <AgentOrb size={168} accent={app.accentColor} mood={demoMood} />
+            <CaraAgente persona={app.persona} size={168} accent={app.accentColor} mood={demoMood} />
           </button>
           <div className="stage-name">{app.name}</div>
           <div className="stage-slug">/{app.slug}</div>
@@ -230,7 +235,7 @@ export function AppDashboard({
       {/* ---------- Ajustes, por secciones ---------- */}
       <PanelBoard
         seccion={seccion}
-        panels={[
+        panels={conPlan(plan, [
           {
             id: "identidad",
             title: "Identidad y comportamiento",
@@ -271,6 +276,11 @@ export function AppDashboard({
                 />
               </>
             ),
+          },
+          {
+            id: "equipo",
+            title: "Equipo: consultas entre agentes",
+            body: <ConsultasPanel app={app} />,
           },
           {
             id: "proactividad",
@@ -388,7 +398,7 @@ export function AppDashboard({
               </>
             ),
           },
-        ]}
+        ])}
       />
     </div>
   );
@@ -424,6 +434,73 @@ function Stat({
 }
 
 /* ---------- Tablero de tarjetas reordenables ---------- */
+
+/* ---------- lo que incluye el plan ---------- */
+
+type PlanVista = { nombre: string; maxAgentes: number; funciones: Funcion[]; agentes: number };
+
+/** Plan de la empresa de quien mira. null mientras carga (no se bloquea nada). */
+export function usePlan(): PlanVista | null {
+  const [plan, setPlan] = useState<PlanVista | null>(null);
+  useEffect(() => {
+    fetch("/api/admin/plan")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setPlan)
+      .catch(() => {});
+  }, []);
+  return plan;
+}
+
+/** Qué función del plan necesita cada tarjeta. Las demás van en todos. */
+const PANEL_FUNCION: Record<string, Funcion> = {
+  herramientas: "herramientas",
+  "api-importada": "herramientas",
+  mcp: "mcp",
+  proactividad: "proactividad",
+  equipo: "consultas",
+  escritorio: "escritorio",
+  api: "api",
+  auditoria: "auditoria",
+};
+
+/**
+ * Las tarjetas que el plan no incluye se ven, pero con candado: así la
+ * empresa sabe que existen y cómo conseguirlas. El servidor las rechaza igual
+ * (402); esto solo lo explica.
+ */
+function conPlan(plan: PlanVista | null, panels: PanelDef[]): PanelDef[] {
+  if (!plan) return panels;
+  return panels.map((p) => {
+    const f = PANEL_FUNCION[p.id];
+    if (!f || plan.funciones.includes(f)) return p;
+    return { ...p, body: <FueraDePlan funcion={f} plan={plan.nombre} /> };
+  });
+}
+
+export function FueraDePlan({ funcion, plan }: { funcion: Funcion; plan: string }) {
+  return (
+    <div className="fuera-plan">
+      <span className="fuera-plan-candado" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </span>
+      <div>
+        <strong>{nombreFuncion(funcion)} no está en tu plan {plan}</strong>
+        <p>Mejora tu plan para activarlo en tus agentes.</p>
+        <a
+          className="fuera-plan-btn"
+          href={enlaceWhatsApp(`Hola, quiero mejorar mi plan de Bi-Agents (hoy tengo el plan ${plan}) para activar: ${nombreFuncion(funcion)}.`)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Mejorar plan
+        </a>
+      </div>
+    </div>
+  );
+}
 
 type PanelDef = {
   id: string;
@@ -523,6 +600,9 @@ function GeneralPanel({
   onChange: () => void;
 }) {
   const [name, setName] = useState(app.name);
+  // El nombre también se cambia desde Apariencia: sin esto, Guardar aquí
+  // devolvería el nombre viejo.
+  useEffect(() => setName(app.name), [app.name]);
   const [provider, setProvider] = useState<Provider>(app.provider);
   const [model, setModel] = useState(app.model);
   const [temperature, setTemperature] = useState(app.temperature);
@@ -673,14 +753,105 @@ function AppearancePanel({
   patch: (d: Record<string, unknown>) => Promise<void>;
 }) {
   const [color, setColor] = useState(app.accentColor);
+  const [persona, setPersona] = useState(app.persona ?? "");
+  const [rol, setRol] = useState(app.rol ?? "");
+  const [nombre, setNombre] = useState(app.name);
+  useEffect(() => setNombre(app.name), [app.name]);
+  const rostro = ROSTROS.find((r) => r.id === persona);
+
+  function guardarNombre(n: string) {
+    const limpio = n.trim();
+    if (limpio && limpio !== app.name) patch({ name: limpio });
+    else setNombre(app.name);
+  }
 
   function elegirColor(hex: string) {
     setColor(hex);
     patch({ accentColor: hex });
   }
 
+  function elegirRostro(id: string) {
+    setPersona(id);
+    patch({ persona: id || null });
+  }
+
   return (
     <>
+      <div className="color-head">
+        <span className="toggle-label">Rostro del agente</span>
+      </div>
+      <div className="rostro-grid" role="radiogroup" aria-label="Rostro del agente">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={!persona}
+          className={`rostro-op ${!persona ? "active" : ""}`}
+          onClick={() => elegirRostro("")}
+          title="Sin rostro: se muestra el orbe"
+        >
+          <span className="rostro-foto rostro-orbe">
+            <AgentOrb size={40} accent={color} mood="idle" />
+          </span>
+          <em>Orbe</em>
+        </button>
+        {ROSTROS.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            role="radio"
+            aria-checked={persona === r.id}
+            className={`rostro-op ${persona === r.id ? "active" : ""}`}
+            onClick={() => elegirRostro(r.id)}
+            title={r.nombre}
+          >
+            <span className="rostro-foto">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={rutaFoto(r.id)} alt="" />
+            </span>
+            <em>{r.nombre}</em>
+          </button>
+        ))}
+      </div>
+
+      {rostro && rostro.nombre !== app.name && (
+        <button
+          type="button"
+          className="rostro-usar-nombre"
+          onClick={() => {
+            setNombre(rostro.nombre);
+            patch({ name: rostro.nombre });
+          }}
+        >
+          Llamarlo {rostro.nombre}
+        </button>
+      )}
+
+      <label>
+        Nombre
+        <input
+          value={nombre}
+          maxLength={60}
+          onChange={(e) => setNombre(e.target.value)}
+          onBlur={() => guardarNombre(nombre)}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        />
+      </label>
+
+      <label>
+        Cargo
+        <input
+          value={rol}
+          maxLength={60}
+          placeholder="Ej. Auxiliar contable"
+          onChange={(e) => setRol(e.target.value)}
+          onBlur={() => rol !== (app.rol ?? "") && patch({ rol })}
+        />
+      </label>
+      <p className="hint" style={{ marginTop: 4 }}>
+        El widget y la app de escritorio muestran al agente con este rostro, de
+        cuerpo entero, y el cargo bajo su nombre.
+      </p>
+
       <div className="color-head">
         <span className="toggle-label">Color del agente</span>
         <span className="color-current" style={{ background: color }} />
@@ -1633,24 +1804,32 @@ function EscritorioPanel({ app }: { app: AppRow }) {
   const [copiado, setCopiado] = useState(false);
   const [generando, setGenerando] = useState(false);
 
-  // Los instaladores se sirven desde el propio gateway (public/descargas).
-  // Se consulta cuáles hay de verdad, para no ofrecer una descarga rota.
+  // Los instaladores están en las Releases de GitHub del repo de la app de
+  // escritorio. Se consulta cuáles hay de verdad, para no ofrecer una
+  // descarga rota.
   const [instaladores, setInstaladores] = useState<
     { id: string; sistema: string; url: string; mb: number }[] | null
   >(null);
+  const [version, setVersion] = useState<string | null>(null);
+  const [releases, setReleases] = useState("https://github.com/JeanCorreaBarros/bi-agentsWidget/releases");
 
   useEffect(() => {
     fetch("/api/admin/descargas")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setInstaladores(d.instaladores))
+      .then((d) => {
+        setInstaladores(d?.instaladores ?? []);
+        setVersion(d?.version ?? null);
+        if (d?.releases) setReleases(d.releases);
+      })
       .catch(() => setInstaladores([]));
   }, []);
 
   return (
     <>
       <p className="hint" style={{ marginTop: 0 }}>
-        El agente vive en el escritorio: un orbe que flota sobre las ventanas y
-        se abre con un clic. No necesita navegador.
+        {app.name} vive en el escritorio: su rostro flota sobre las ventanas y
+        se abre con un clic. Cada instalación queda atada a este agente por su
+        ID; para usar otro agente en ese equipo, se desvincula primero.
       </p>
 
       <h4 className="sub-title">1 · Instalar</h4>
@@ -1658,8 +1837,11 @@ function EscritorioPanel({ app }: { app: AppRow }) {
 
       {instaladores?.length === 0 && (
         <p className="hint" style={{ marginTop: 0 }}>
-          No hay ningún instalador en <code>public/descargas</code>. Genéralo
-          con <code>npm run build:win</code> dentro de <code>desktop/</code>.
+          Todavía no hay una versión publicada. Se sube a las{" "}
+          <a href={releases} target="_blank" rel="noopener noreferrer">
+            Releases de GitHub
+          </a>{" "}
+          (archivo <code>BiAgents-Setup-win.exe</code>).
         </p>
       )}
 
@@ -1667,7 +1849,10 @@ function EscritorioPanel({ app }: { app: AppRow }) {
         {instaladores?.map((i) => (
           <a key={i.id} className="boton-descarga" href={i.url} download>
             ⬇ Descargar para {i.sistema}
-            <em>{i.mb} MB</em>
+            <em>
+              {version ? `${version} · ` : ""}
+              {i.mb} MB
+            </em>
           </a>
         ))}
       </div>
@@ -2738,6 +2923,95 @@ function SecurityPanel({
         herramientas.
       </p>
       {msg && <span className="msg">{msg}</span>}
+    </>
+  );
+}
+
+/* ---------- equipo: consultas entre agentes ---------- */
+
+type Companero = {
+  id: string;
+  name: string;
+  rol: string | null;
+  persona: string | null;
+  accentColor: string;
+  active: boolean;
+};
+
+/**
+ * A qué compañeros de la empresa puede preguntar este agente. Si marcas
+ * alguno, en el chat recibe la herramienta consultar_agente y decide él solo
+ * cuándo le hace falta.
+ */
+function ConsultasPanel({ app }: { app: AppRow }) {
+  const [datos, setDatos] = useState<{ candidatos: Companero[]; elegidos: string[] } | null>(null);
+  const [error, setError] = useState("");
+
+  const cargar = useCallback(async () => {
+    const r = await fetch(`/api/admin/apps/${app.id}/consultas`);
+    if (r.ok) setDatos(await r.json());
+  }, [app.id]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  async function alternar(id: string) {
+    if (!datos) return;
+    const elegidos = datos.elegidos.includes(id)
+      ? datos.elegidos.filter((x) => x !== id)
+      : [...datos.elegidos, id];
+    setDatos({ ...datos, elegidos });
+    setError("");
+    const r = await fetch(`/api/admin/apps/${app.id}/consultas`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: elegidos }),
+    });
+    if (!r.ok) {
+      setError(await r.text());
+      cargar();
+    }
+  }
+
+  if (!datos) return <p className="hint">Cargando…</p>;
+
+  return (
+    <>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Marca a qué agentes puede preguntarles <strong>{app.name}</strong> cuando
+        algo es de su área. Lo decide solo, durante la conversación, y cada
+        consulta queda en la auditoría.
+      </p>
+      {datos.candidatos.length === 0 ? (
+        <p className="hint">
+          Todavía no hay otros agentes en tu empresa. Crea otro y aparecerá aquí.
+        </p>
+      ) : (
+        <div className="equipo-lista">
+          {datos.candidatos.map((c) => {
+            const marcado = datos.elegidos.includes(c.id);
+            return (
+              <label key={c.id} className={`equipo-fila ${marcado ? "on" : ""} ${c.active ? "" : "apagado"}`}>
+                <input type="checkbox" checked={marcado} onChange={() => alternar(c.id)} />
+                <span className="equipo-cara" style={{ background: c.accentColor }}>
+                  {c.persona ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={rutaFoto(c.persona)} alt="" />
+                  ) : (
+                    <AgentOrb size={28} accent={c.accentColor} mood="idle" />
+                  )}
+                </span>
+                <span className="equipo-txt">
+                  <b>{c.name}</b>
+                  <small>{c.active ? c.rol || "Sin cargo" : "Desactivado: no responderá"}</small>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+      {error && <p className="hint" style={{ color: "var(--danger, #dc2626)" }}>{error}</p>}
     </>
   );
 }

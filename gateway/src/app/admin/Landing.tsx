@@ -12,6 +12,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Logo from "./Logo";
 import { ELENCO } from "./Personas";
+import { MENSAJE_ACCESO, enlaceWhatsApp } from "./contacto";
 import { AgentesCarrusel } from "./AgentesCarrusel";
 import { EscritorioLocal } from "./EscritorioLocal";
 import { AprendizajeVivo } from "./AprendizajeVivo";
@@ -22,6 +23,12 @@ import "./landing.css";
 const PROTA = ELENCO[0];
 const CON_FOTO = ELENCO.filter((p) => p.foto);
 const PROXIMOS = ELENCO.length - CON_FOTO.length;
+/**
+ * Equipo que acompaña la pantalla de inicio de sesión, de izquierda a derecha:
+ * la protagonista al centro y delante, el resto escalonado detrás.
+ */
+const POSICIONES_ACCESO: Record<string, string> = { sofia: "p1", gael: "p2", valeria: "p3", shawn: "p4", camila: "p5" };
+const EQUIPO_ACCESO = CON_FOTO.filter((p) => POSICIONES_ACCESO[p.id]);
 /** Los dos que asoman detrás de la protagonista en la portada (siempre Gael y Shawn). */
 const DETRAS = ["gael", "shawn"]
   .map((id) => CON_FOTO.find((p) => p.id === id))
@@ -34,12 +41,8 @@ type Props = {
 
 const NAV = [
   { href: "#plataforma", label: "Plataforma" },
-  { href: "#como-funciona", label: "Cómo funciona" },
   { href: "#agentes", label: "Agentes" },
-  { href: "#aprendizaje", label: "Aprendizaje" },
-  { href: "#escritorio", label: "Escritorio" },
   { href: "#planes", label: "Planes" },
-  { href: "#seguridad", label: "Seguridad" },
 ];
 
 const Icono = {
@@ -147,6 +150,14 @@ const PASOS = [
   { i: Icono.chat, t: "Ponlo a trabajar", d: "Instala el widget, usa la API o la app de escritorio. Listo para tu equipo y tus clientes." },
 ];
 
+function IconoWhatsApp() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z" />
+    </svg>
+  );
+}
+
 const PLANES = [
   {
     n: "Inicial",
@@ -238,7 +249,6 @@ export function Landing({ acceso }: Props) {
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState(false);
   const { fase, activo, ref: escenaWidget } = useConversacion();
-  const [anual, setAnual] = useState(false);
 
   // Con la ventana de acceso abierta, la página de detrás no se mueve:
   // se bloquea el scroll (sin que el contenido salte por la barra) y Escape cierra.
@@ -285,11 +295,18 @@ export function Landing({ acceso }: Props) {
             <a href="/admin/docs/README" onClick={() => setMenu(false)}>
               Documentación
             </a>
+            {/* En móvil el botón de la barra no cabe: va dentro del menú. */}
+            <a className="lp-links-solicitar" href={enlaceWhatsApp(MENSAJE_ACCESO)} target="_blank" rel="noopener noreferrer" onClick={() => setMenu(false)}>
+              Solicitar acceso
+            </a>
           </nav>
           <div className="lp-nav-acc">
-            <button type="button" className="lp-btn lp-btn-sm" onClick={abrirAcceso}>
-              Iniciar sesión <Ico d={Icono.arrow} size={15} />
+            <button type="button" className="lp-nav-entrar" onClick={abrirAcceso}>
+              Iniciar sesión
             </button>
+            <a className="lp-btn lp-btn-sm lp-nav-solicitar" href={enlaceWhatsApp(MENSAJE_ACCESO)} target="_blank" rel="noopener noreferrer">
+              Solicitar acceso <Ico d={Icono.arrow} size={15} />
+            </a>
             <button
               type="button"
               className="lp-burger"
@@ -341,7 +358,7 @@ export function Landing({ acceso }: Props) {
               </div>
               <div>
                 <strong>{new Intl.ListFormat("es").format(CON_FOTO.map((p) => p.nombre))}, ya disponibles</strong>
-                <small>{PROXIMOS} agentes más, próximamente</small>
+                <small>{PROXIMOS === 1 ? "1 agente más" : `${PROXIMOS} agentes más`}, próximamente</small>
               </div>
             </div>
           </div>
@@ -747,14 +764,6 @@ export function Landing({ acceso }: Props) {
             <h2>
               Elige cuántos agentes <span className="lp-grad">trabajan contigo.</span>
             </h2>
-            <div className="lp-switch" role="group" aria-label="Periodo de facturación">
-              <button type="button" className={!anual ? "on" : ""} onClick={() => setAnual(false)}>
-                Mensual
-              </button>
-              <button type="button" className={anual ? "on" : ""} onClick={() => setAnual(true)}>
-                Anual <em>ahorra</em>
-              </button>
-            </div>
           </div>
           <div className="lp-grid3">
             {PLANES.map((p) => (
@@ -765,7 +774,7 @@ export function Landing({ acceso }: Props) {
                 <p>{p.d}</p>
                 <div className="lp-plan-precio">
                   Precio a medida
-                  <small>{anual ? "facturación anual" : "facturación mensual"}</small>
+                  <small>facturación mensual</small>
                 </div>
                 <ul className="lp-checks">
                   {p.f.map((f) => (
@@ -774,13 +783,14 @@ export function Landing({ acceso }: Props) {
                     </li>
                   ))}
                 </ul>
-                <button
-                  type="button"
+                <a
                   className={`lp-btn ${p.destacado ? "" : "lp-btn-ghost"}`}
-                  onClick={abrirAcceso}
+                  href={enlaceWhatsApp(`Hola, me interesa el plan ${p.n} de Bi-Agents. ¿Me pueden dar más información?`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  Empezar con {p.n}
-                </button>
+                  <IconoWhatsApp /> Empezar con {p.n}
+                </a>
               </article>
             ))}
           </div>
@@ -838,16 +848,22 @@ export function Landing({ acceso }: Props) {
       <PieDePagina onEntrar={abrirAcceso} inert={modal} />
       <AvisoCookies />
 
-      {/* Acceso en ventana: móvil, tablet o al pulsar desde abajo. */}
+      {/* Acceso a pantalla completa: formulario a la izquierda y un agente a la derecha. */}
       {modal && (
-        <div className="lp-modal" role="dialog" aria-modal="true" aria-label="Iniciar sesión" onClick={() => setModal(false)}>
-          <div className="lp-modal-in" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="lp-modal-x" aria-label="Cerrar" title="Cerrar (Esc)" onClick={() => setModal(false)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
-            {acceso}
+        <div className="lp-acceso" role="dialog" aria-modal="true" aria-label="Iniciar sesión">
+          <div className="lp-acceso-luz" aria-hidden />
+          <button type="button" className="lp-acceso-volver" title="Volver (Esc)" onClick={() => setModal(false)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            Volver al inicio
+          </button>
+          <div className="lp-acceso-form">{acceso}</div>
+          <div className="lp-acceso-foto" aria-hidden>
+            <div className="lp-acceso-aro" />
+            {EQUIPO_ACCESO.map((p) => (
+              <img key={p.id} className={`lp-acceso-ag ${POSICIONES_ACCESO[p.id]}`} src={p.foto} alt="" />
+            ))}
           </div>
         </div>
       )}

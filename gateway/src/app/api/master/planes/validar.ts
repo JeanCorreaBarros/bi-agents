@@ -1,3 +1,5 @@
+import { guardarFunciones } from "@/lib/funciones-plan";
+
 /** Valida los campos editables de un plan. `nuevo` exige nombre. */
 export function datosDePlan(
   b: Record<string, unknown> | null,
@@ -31,5 +33,9 @@ export function datosDePlan(
     data.moneda = m;
   }
   if (typeof b.activo === "boolean") data.activo = b.activo;
+  if (b.funciones !== undefined) {
+    if (!Array.isArray(b.funciones)) return { error: "Las funciones deben ser una lista" };
+    data.funciones = guardarFunciones(b.funciones);
+  }
   return { data };
 }

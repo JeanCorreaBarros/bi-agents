@@ -20,11 +20,15 @@ export const EMPRESA_PRINCIPAL = "principal";
 export const DIAS_DE_PRUEBA = 14;
 
 /** Planes iniciales. Precios y límites se cambian desde /master. */
+// Los mismos que se ofrecen en la web (Inicial, Equipo, Empresa) más la
+// prueba gratis, que deja probarlo todo con pocos agentes. Solo se crean en
+// una base vacía; después se editan en /master → Planes.
+const EQUIPO = "herramientas,mcp,proactividad,consultas,usuarios,escritorio";
 const PLANES_INICIALES = [
-  { codigo: "prueba", nombre: "Prueba", precioMensual: 0, maxAgentes: 2, maxMensajesMes: 1000, orden: 0 },
-  { codigo: "basico", nombre: "Básico", precioMensual: 49, maxAgentes: 5, maxMensajesMes: 10000, orden: 1 },
-  { codigo: "pro", nombre: "Pro", precioMensual: 149, maxAgentes: 20, maxMensajesMes: 50000, orden: 2 },
-  { codigo: "empresa", nombre: "Empresa", precioMensual: 399, maxAgentes: 0, maxMensajesMes: 0, orden: 3 },
+  { codigo: "prueba", nombre: "Prueba", precioMensual: 0, maxAgentes: 2, maxMensajesMes: 1000, funciones: "*", orden: 0 },
+  { codigo: "inicial", nombre: "Inicial", precioMensual: 49, maxAgentes: 1, maxMensajesMes: 5000, funciones: "", orden: 1 },
+  { codigo: "equipo", nombre: "Equipo", precioMensual: 149, maxAgentes: 5, maxMensajesMes: 30000, funciones: EQUIPO, orden: 2 },
+  { codigo: "empresa", nombre: "Empresa", precioMensual: 399, maxAgentes: 0, maxMensajesMes: 0, funciones: "*", orden: 3 },
 ];
 
 let preparada: Promise<void> | null = null;
@@ -90,20 +94,52 @@ async function preparar() {
 }
 
 /** Crea una empresa nueva con su propietario, ajustes y prueba gratis. */
-export async function crearEmpresa(datos: {
+export type AltaEmpresa = {
   empresa: string;
   nombre: string;
   username: string;
   email?: string | null;
   password: string;
-}) {
+};
+
+/**
+ * Valida los datos para dar de alta una empresa con su propietario.
+ * El usuario se normaliza a minúsculas (es único en toda la plataforma).
+ */
+export function validarAltaEmpresa(b: unknown): { data: AltaEmpresa } | { error: string } {
+  const o = (b ?? {}) as Record<string, unknown>;
+  const empresa = String(o.empresa ?? "").trim();
+  const nombre = String(o.nombre ?? o.name ?? "").trim();
+  const username = String(o.username ?? "").trim().toLowerCase();
+  const email = String(o.email ?? "").trim();
+  const password = String(o.password ?? "");
+  if (!empresa || empresa.length > 120) return { error: "Escribe el nombre de la empresa" };
+  if (!nombre || nombre.length > 80) return { error: "Escribe el nombre del propietario" };
+  if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
+    return { error: "El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo" };
+  }
+  if (email && !/^[^s@]+@[^s@]+.[^s@]+$/.test(email)) return { error: "El correo no es válido" };
+  if (password.length < 8 || password.length > 200) return { error: "La contraseña debe tener al menos 8 caracteres" };
+  return { data: { empresa, nombre, username, email: email || null, password } };
+}
+
+/**
+ * Da de alta una empresa (tenant) con sus ajustes, su suscripción y su
+ * propietario. Sin plan, o con el plan "prueba", empieza en prueba gratis de
+ * DIAS_DE_PRUEBA días; con otro plan queda directamente activa.
+ */
+export async function crearEmpresa(datos: AltaEmpresa & { planId?: string | null }) {
   await asegurarPlataforma();
-  const prueba =
+  const elegido = datos.planId ? await prisma.plan.findUnique({ where: { id: datos.planId } }) : null;
+  if (datos.planId && !elegido) throw new Error("Ese plan no existe");
+  const plan =
+    elegido ??
     (await prisma.plan.findUnique({ where: { codigo: "prueba" } })) ??
     (await prisma.plan.findFirst({ where: { activo: true }, orderBy: { orden: "asc" } }));
-  if (!prueba) throw new Error("No hay ningún plan activo para dar de alta la empresa");
+  if (!plan) throw new Error("No hay ningún plan activo para dar de alta la empresa");
 
-  const hasta = new Date(Date.now() + DIAS_DE_PRUEBA * 24 * 60 * 60 * 1000);
+  const enPrueba = plan.codigo === "prueba";
+  const hasta = enPrueba ? new Date(Date.now() + DIAS_DE_PRUEBA * 24 * 60 * 60 * 1000) : null;
 
   return prisma.$transaction(async (tx) => {
     const empresa = await tx.empresa.create({ data: { nombre: datos.empresa } });
@@ -111,7 +147,7 @@ export async function crearEmpresa(datos: {
       data: { id: empresa.id, empresaNombre: datos.empresa, empresaEmail: datos.email || null },
     });
     await tx.suscripcion.create({
-      data: { empresaId: empresa.id, planId: prueba.id, estado: "prueba", pruebaHasta: hasta },
+      data: { empresaId: empresa.id, planId: plan.id, estado: enPrueba ? "prueba" : "activa", pruebaHasta: hasta },
     });
     const owner = await tx.adminUser.create({
       data: {

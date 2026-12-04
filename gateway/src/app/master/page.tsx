@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Logo from "../admin/Logo";
+import { FUNCIONES, guardarFunciones, leerFunciones, type Funcion } from "@/lib/funciones-catalogo";
 
 /* ---------- tipos ---------- */
 
@@ -59,6 +60,8 @@ type Plan = {
   maxMensajesMes: number;
   recargoConsumo: number;
   activo: boolean;
+  /** "*" = todas, o ids separados por coma (ver lib/funciones-catalogo). */
+  funciones: string;
   _count?: { suscripciones: number };
 };
 type Factura = {
@@ -633,7 +636,10 @@ function Planes({ planes, onCambio }: { planes: Plan[]; onCambio: () => void }) 
   async function guardar(p: Plan) {
     setErr("");
     try {
-      await api(`/api/master/planes/${p.id}`, { method: "PATCH", body: JSON.stringify(edit[p.id] ?? {}) });
+      const cambios: Record<string, unknown> = { ...(edit[p.id] ?? {}) };
+      // Las funciones viajan como lista; aquí se editan como el texto guardado.
+      if (typeof cambios.funciones === "string") cambios.funciones = leerFunciones(cambios.funciones);
+      await api(`/api/master/planes/${p.id}`, { method: "PATCH", body: JSON.stringify(cambios) });
       setEdit((e) => {
         const c = { ...e };
         delete c[p.id];
@@ -675,6 +681,7 @@ function Planes({ planes, onCambio }: { planes: Plan[]; onCambio: () => void }) 
               <th className="num">Mensajes/mes</th>
               <th className="num">Recargo IA</th>
               <th>Activo</th>
+              <th>Incluye</th>
               <th className="num">Empresas</th>
               <th />
             </tr>
@@ -704,6 +711,31 @@ function Planes({ planes, onCambio }: { planes: Plan[]; onCambio: () => void }) 
                 <td>
                   <input type="checkbox" checked={Boolean(val(p, "activo"))} onChange={(e) => poner(p, "activo", e.target.checked)} aria-label="Activo" />
                 </td>
+                <td>
+                  {/* Lo básico (chat, widget, historial, panel) va en todos. */}
+                  <div className="ms-funciones">
+                    {FUNCIONES.map((f) => {
+                      const actuales = leerFunciones(String(val(p, "funciones") ?? ""));
+                      const on = actuales.includes(f.id);
+                      return (
+                        <label key={f.id} className={on ? "on" : ""}>
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            onChange={() =>
+                              poner(
+                                p,
+                                "funciones",
+                                guardarFunciones(on ? actuales.filter((x: Funcion) => x !== f.id) : [...actuales, f.id]),
+                              )
+                            }
+                          />
+                          {f.nombre}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </td>
                 <td className="num">{p._count?.suscripciones ?? 0}</td>
                 <td>
                   {edit[p.id] && (
@@ -731,6 +763,94 @@ function Planes({ planes, onCambio }: { planes: Plan[]; onCambio: () => void }) 
   );
 }
 
+/* ---------- alta de empresa ---------- */
+
+/**
+ * Las empresas nuevas solo se crean aquí (no hay registro público). Se crea
+ * la empresa con su propietario; él entra con ese usuario y contraseña, y el
+ * usuario es único en toda la plataforma, así que con él se sabe su empresa.
+ */
+function NuevaEmpresa({ planes, onCreada, onCerrar }: { planes: Plan[]; onCreada: (id: string) => void; onCerrar: () => void }) {
+  const vacio = { empresa: "", nombre: "", username: "", email: "", password: "", planId: "" };
+  const [f, setF] = useState(vacio);
+  const [err, setErr] = useState("");
+  const [ok, setOk] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const poner = (k: keyof typeof vacio) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+
+  async function crear(e: FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setOk("");
+    setEnviando(true);
+    try {
+      const r = await api<{ id: string; nombre: string; usuario: string }>("/api/master/empresas", {
+        method: "POST",
+        body: JSON.stringify(f),
+      });
+      setOk(`Empresa "${r.nombre}" creada. Su propietario entra con el usuario "${r.usuario}" y la contraseña que escribiste.`);
+      setF(vacio);
+      onCreada(r.id);
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form className="ms-nueva-empresa" onSubmit={crear}>
+      <div className="ms-card-h">
+        <h3>Nueva empresa</h3>
+        <button type="button" className="ms-btn ms-mini-btn" onClick={onCerrar}>
+          Cerrar
+        </button>
+      </div>
+      {err && <p className="ms-err">{err}</p>}
+      {ok && <p className="ms-ok">{ok}</p>}
+      <div className="ms-campos">
+        <label>
+          Empresa
+          <input value={f.empresa} onChange={poner("empresa")} required maxLength={120} placeholder="Nombre de la empresa" />
+        </label>
+        <label>
+          Propietario
+          <input value={f.nombre} onChange={poner("nombre")} required maxLength={80} placeholder="Nombre y apellido" />
+        </label>
+        <label>
+          Usuario
+          <input value={f.username} onChange={poner("username")} required pattern="[A-Za-z0-9._-]{3,32}" placeholder="ej. ana.gomez" autoComplete="off" />
+        </label>
+        <label>
+          Correo (opcional)
+          <input type="email" value={f.email} onChange={poner("email")} placeholder="correo@empresa.com" autoComplete="off" />
+        </label>
+        <label>
+          Contraseña inicial
+          <input type="text" value={f.password} onChange={poner("password")} required minLength={8} placeholder="Mínimo 8 caracteres" autoComplete="new-password" />
+        </label>
+        <label>
+          Plan
+          <select value={f.planId} onChange={poner("planId")}>
+            <option value="">Prueba gratis (14 días)</option>
+            {planes
+              .filter((p) => p.activo && p.codigo !== "prueba")
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre} — {p.maxAgentes ? `${p.maxAgentes} agentes` : "agentes ilimitados"}
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
+      <p className="ms-nota">Pásale al propietario su usuario y contraseña; podrá cambiarla e invitar a su equipo desde Configuración → Usuarios.</p>
+      <button className="ms-btn ms-pri" disabled={enviando}>
+        {enviando ? "Creando…" : "Crear empresa"}
+      </button>
+    </form>
+  );
+}
+
 /* ---------- página ---------- */
 
 type Pestana = "resumen" | "empresas" | "facturacion" | "planes";
@@ -744,6 +864,7 @@ export default function MasterPage() {
   const [buscar, setBuscar] = useState("");
   const [filtro, setFiltro] = useState("");
   const [err, setErr] = useState("");
+  const [creando, setCreando] = useState(false);
 
   const cargar = useCallback(async () => {
     setErr("");
@@ -892,8 +1013,14 @@ export default function MasterPage() {
                       <option value="suspendida">Suspendidas</option>
                       <option value="deuda">Con facturas pendientes</option>
                     </select>
+                    {!creando && (
+                      <button className="ms-btn ms-pri" onClick={() => setCreando(true)}>
+                        + Nueva empresa
+                      </button>
+                    )}
                   </div>
                 </div>
+                {creando && <NuevaEmpresa planes={planes} onCreada={() => cargar()} onCerrar={() => setCreando(false)} />}
                 <div className="ms-scroll">
                   <table className="ms-tabla">
                     <thead>

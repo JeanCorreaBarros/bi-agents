@@ -60,6 +60,10 @@ export type AppRow = {
   usageTotal: number;
   avatarEmoji: string;
   accentColor: string;
+  /** Rostro del elenco ("" = orbe). */
+  persona: string;
+  /** Cargo bajo el nombre ("" = ninguno). */
+  rol: string;
   allowImages: boolean;
   allowVoice: boolean;
   idleAnimations: string;

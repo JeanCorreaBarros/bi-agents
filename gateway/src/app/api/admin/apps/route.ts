@@ -65,6 +65,8 @@ export async function GET(req: NextRequest) {
       ownerUsername: a.owner ? a.owner.username : null,
       avatarEmoji: a.avatarEmoji,
       accentColor: a.accentColor,
+      persona: a.persona ?? "",
+      rol: a.rol ?? "",
       allowImages: a.allowImages,
       allowVoice: a.allowVoice,
       idleAnimations: a.idleAnimations ?? "",

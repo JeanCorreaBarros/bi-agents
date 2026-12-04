@@ -1,3 +1,4 @@
+import { urlPublica } from "@/lib/rostros";
 import type { ModelMessage } from "ai";
 import { getAppByToken, isAppDisabled, buildMeta } from "@/lib/apps";
 import { ejecutarChat } from "@/lib/chat-core";
@@ -163,7 +164,7 @@ export async function GET(req: Request) {
     return Response.json({ mensajes }, { headers: cors });
   }
 
-  return Response.json(buildMeta(app), { headers: cors });
+  return Response.json(buildMeta(app, urlPublica(req)), { headers: cors });
 }
 
 /** DELETE `?conversation=<id>` — el usuario borra una conversación suya (F8). */

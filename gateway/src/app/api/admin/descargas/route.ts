@@ -1,43 +1,66 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
 import { isAuthed } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
 /**
- * Qué instaladores hay disponibles para descargar.
+ * Qué instaladores de la app de escritorio hay para descargar.
  *
- * Se mira la carpeta `public/descargas` en tiempo de ejecución en vez de
- * dar por hecho que están: si falta uno, el panel oculta ese botón en lugar
- * de ofrecer una descarga que daría 404.
+ * Viven en las Releases de GitHub del repo del widget y la app de escritorio,
+ * no dentro del gateway: así cada versión se publica sin redesplegar nada.
+ * Se pregunta a GitHub por la última Release y se ofrecen solo los archivos
+ * que de verdad están, para no dar un enlace que termine en 404.
  *
- * Los nombres son fijos a propósito. Si llevaran la versión, cada compilación
- * obligaría a tocar el código del panel.
+ * Los nombres son fijos a propósito (los pone electron-builder, ver
+ * desktop/package.json): con ellos también funciona el enlace directo
+ * /releases/latest/download/<archivo>, que siempre apunta a la última.
  */
-const CARPETA = path.join(process.cwd(), "public", "descargas");
+const REPO_ESCRITORIO = "JeanCorreaBarros/bi-agentsWidget";
 
 const ARCHIVOS = [
-  { id: "win", nombre: "AgenteOrbe-Setup-win.exe", sistema: "Windows" },
-  { id: "mac", nombre: "AgenteOrbe-Setup-mac.dmg", sistema: "macOS" },
+  { id: "win", nombre: "BiAgents-Setup-win.exe", sistema: "Windows" },
+  { id: "mac", nombre: "BiAgents-mac.dmg", sistema: "macOS" },
 ];
+
+type Asset = { name: string; size: number; updated_at: string; browser_download_url: string };
 
 export async function GET(req: NextRequest) {
   if (!(await isAuthed(req))) return new NextResponse("No autorizado", { status: 401 });
 
-  const disponibles = ARCHIVOS.map((a) => {
-    try {
-      const st = fs.statSync(path.join(CARPETA, a.nombre));
-      return {
-        ...a,
-        url: `/descargas/${a.nombre}`,
-        mb: Math.round(st.size / 1048576),
-        fecha: st.mtime.toISOString(),
-      };
-    } catch {
-      return null; // no está: no se ofrece
+  let assets: Asset[] = [];
+  let version: string | null = null;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO_ESCRITORIO}/releases/latest`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "bi-agents-gateway" },
+      // GitHub limita las consultas sin token: con esto se pregunta como
+      // mucho cada 10 minutos, no en cada visita al panel.
+      next: { revalidate: 600 },
+    });
+    if (r.ok) {
+      const d = await r.json();
+      assets = Array.isArray(d.assets) ? d.assets : [];
+      version = typeof d.tag_name === "string" ? d.tag_name : null;
     }
-  }).filter(Boolean);
+  } catch {
+    /* sin conexión con GitHub: el panel dice que no hay instalador */
+  }
 
-  return NextResponse.json({ instaladores: disponibles });
+  const instaladores = ARCHIVOS.flatMap((a) => {
+    const asset = assets.find((x) => x.name === a.nombre);
+    if (!asset) return [];
+    return [
+      {
+        ...a,
+        url: `https://github.com/${REPO_ESCRITORIO}/releases/latest/download/${a.nombre}`,
+        mb: Math.round(asset.size / 1048576),
+        fecha: asset.updated_at,
+      },
+    ];
+  });
+
+  return NextResponse.json({
+    instaladores,
+    version,
+    releases: `https://github.com/${REPO_ESCRITORIO}/releases`,
+  });
 }

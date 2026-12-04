@@ -115,8 +115,9 @@ Tres avisos que importan:
 
 ### Multiempresa
 
-Cada registro en "Crear cuenta" crea una **empresa nueva** con su propietario,
-en prueba gratis. Todas comparten la base de datos, pero cada usuario y cada
+No hay registro público: en la web se ofrece "Solicitar acceso" por WhatsApp y
+las empresas nuevas las da de alta el master en `/master` → **Empresas** →
+**+ Nueva empresa** (con su propietario y su plan, o prueba gratis). Todas comparten la base de datos, pero cada usuario y cada
 agente llevan su empresa y el panel filtra SIEMPRE por ella: una empresa no ve
 ni toca nada de otra (`npm run test:multiempresa` lo comprueba). Lo que existía
 antes pasa a la empresa **principal** (la tuya), que entra con `ADMIN_PASSWORD`

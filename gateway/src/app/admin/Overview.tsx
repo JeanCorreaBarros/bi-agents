@@ -13,13 +13,17 @@
  */
 
 import { useEffect, useState } from "react";
-import { AgentOrb, tiempoRelativo } from "../../../widget/AgentChat";
+import { tiempoRelativo } from "../../../widget/AgentChat";
+import { CaraAgente } from "./CaraAgente";
+import { usePlan } from "./AppDashboard";
+import { enlaceWhatsApp } from "./contacto";
 
 export type FilaAgente = {
   id: string;
   name: string;
   slug: string;
   accentColor: string;
+  persona?: string | null;
   provider: string;
   model: string;
   active: boolean;
@@ -50,6 +54,10 @@ export function Overview({
   onCrear: () => void;
 }) {
   const [filas, setFilas] = useState<FilaAgente[] | null>(null);
+  const plan = usePlan();
+  // Cupo del plan: con él lleno, el botón lleva a mejorar el plan en vez de
+  // dejar crear un agente que el servidor va a rechazar.
+  const lleno = Boolean(plan && plan.maxAgentes > 0 && plan.agentes >= plan.maxAgentes);
 
   useEffect(() => {
     fetch("/api/admin/overview")
@@ -102,10 +110,29 @@ export function Overview({
       ) : (
         <>
           <div className="ov-cabecera">
-            <h2>Tus agentes</h2>
-            <button className="ov-crear" onClick={onCrear}>
-              + Nuevo agente
-            </button>
+            <h2>
+              Tus agentes
+              {plan && plan.maxAgentes > 0 && (
+                <small className="ov-cupo">
+                  {plan.agentes} de {plan.maxAgentes} · plan {plan.nombre}
+                </small>
+              )}
+            </h2>
+            {lleno && plan ? (
+              <a
+                className="ov-crear"
+                href={enlaceWhatsApp(`Hola, quiero mejorar mi plan de Bi-Agents (hoy tengo el plan ${plan.nombre}) para crear más agentes.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Tu plan ${plan.nombre} permite ${plan.maxAgentes} agentes`}
+              >
+                Mejorar plan para más agentes
+              </a>
+            ) : (
+              <button className="ov-crear" onClick={onCrear}>
+                + Nuevo agente
+              </button>
+            )}
           </div>
 
           <div className="ov-grid">
@@ -123,7 +150,7 @@ export function Overview({
                   style={{ borderTopColor: f.accentColor }}
                 >
                   <div className="ov-card-top">
-                    <AgentOrb size={44} accent={f.accentColor} mood="idle" />
+                    <CaraAgente persona={f.persona} size={44} accent={f.accentColor} />
                     <div className="ov-card-id">
                       <span className="ov-card-nombre">{f.name}</span>
                       <span className="ov-card-modelo">

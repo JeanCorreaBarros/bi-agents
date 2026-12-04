@@ -1,3 +1,4 @@
+import { bloqueoDePlan } from "@/lib/funciones-plan";
 import { NextRequest, NextResponse } from "next/server";
 import {
   hashPassword,
@@ -48,6 +49,9 @@ export async function POST(req: NextRequest) {
       { status: 403 },
     );
   }
+
+  const sinPlan = await bloqueoDePlan(sesion.empresaId, "usuarios");
+  if (sinPlan) return new NextResponse(sinPlan, { status: 402 });
 
   const b = await req.json().catch(() => null);
   if (!b) return new NextResponse("Body inválido", { status: 400 });

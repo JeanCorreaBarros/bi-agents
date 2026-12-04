@@ -22,13 +22,21 @@ import { MASTER_COOKIE, cookieMaster } from "../src/lib/master-auth";
 
 import { GET as listarAgentes, POST as crearAgente } from "../src/app/api/admin/apps/route";
 import { PATCH as editarAgente, DELETE as borrarAgente } from "../src/app/api/admin/apps/[id]/route";
+import { GET as verConsultas, PUT as guardarConsultas } from "../src/app/api/admin/apps/[id]/consultas/route";
+import { herramientaDeConsulta } from "../src/lib/consultas";
+import { getAppBySlug } from "../src/lib/apps";
+import { planDeEmpresa } from "../src/lib/funciones-plan";
+import { POST as crearTool } from "../src/app/api/admin/apps/[id]/tools/route";
+import { POST as crearMcp } from "../src/app/api/admin/apps/[id]/mcp/route";
+import { POST as codigoEscritorio } from "../src/app/api/admin/apps/[id]/desktop/route";
+import { POST as crearUsuario } from "../src/app/api/admin/users/route";
 import { GET as verHistorial } from "../src/app/api/admin/apps/[id]/history/route";
 import { POST as guardarClave } from "../src/app/api/admin/apps/[id]/key/route";
 import { GET as verResumen } from "../src/app/api/admin/overview/route";
 import { GET as verUsuarios, PATCH as editarUsuario, DELETE as borrarUsuario } from "../src/app/api/admin/users/route";
 import { GET as verEmpresa, PATCH as guardarEmpresa } from "../src/app/api/admin/empresa/route";
 import { GET as verMarca } from "../src/app/api/marca/route";
-import { POST as registrar } from "../src/app/api/admin/registro/route";
+import { POST as crearEmpresaMaster } from "../src/app/api/master/empresas/route";
 import { GET as resumenMaster } from "../src/app/api/master/resumen/route";
 import { PATCH as editarEmpresaMaster } from "../src/app/api/master/empresas/[id]/route";
 
@@ -138,25 +146,70 @@ async function alta(nombre: string) {
     const tercero = await crearAgente(await peticion(alfa.sesion, "/api/admin/apps", { method: "POST", body: nuevo("alfa3") }));
     ok(tercero.status === 402, "el plan de prueba (2 agentes) no deja crear el tercero");
 
-    console.log("\n--- registro público ---");
-    const reg = await registrar(
-      new NextRequest("http://localhost:3000/api/admin/registro", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": "10.9.9.9" },
-        body: JSON.stringify({ empresa: `${MARCA} Gamma`, name: "Gamma", username: `${MARCA}-gamma`, password: CLAVE }),
-      }),
-    );
-    ok(reg.status === 200, "registrarse crea la empresa");
-    const gamma = await prisma.adminUser.findUnique({ where: { username: `${MARCA}-gamma` } });
-    if (gamma?.empresaId) empresas.push(gamma.empresaId);
-    ok(gamma?.role === "owner" && gamma.active && gamma.empresaId !== alfa.empresa.id && gamma.empresaId !== "principal", "con su propietario activo, en una empresa nueva");
-    ok((reg.headers.get("set-cookie") ?? "").includes(ADMIN_COOKIE), "y entra con la sesión ya iniciada");
+    console.log("\n--- consultas entre agentes ---");
+    const agA2 = (await prisma.app.findUnique({ where: { slug: `${MARCA}-alfa2` }, select: { id: true } }))!.id;
+    const cands = await (await verConsultas(await peticion(alfa.sesion, `/api/admin/apps/${agA}/consultas`), param(agA))).json();
+    const idsCand = (cands.candidatos as { id: string }[]).map((c) => c.id);
+    ok(idsCand.includes(agA2) && !idsCand.includes(agB) && !idsCand.includes(agA), "solo ofrece compañeros de la misma empresa, sin él mismo");
+    const cruzada = await guardarConsultas(await peticion(alfa.sesion, `/api/admin/apps/${agA}/consultas`, { method: "PUT", body: { ids: [agB] } }), param(agA));
+    ok(cruzada.status === 400, "no se puede conectar con un agente de otra empresa");
+    const deBeta = await guardarConsultas(await peticion(beta.sesion, `/api/admin/apps/${agA}/consultas`, { method: "PUT", body: { ids: [] } }), param(agA));
+    ok(deBeta.status === 404, "Beta no puede tocar las consultas de un agente de Alfa");
+    const buena = await guardarConsultas(await peticion(alfa.sesion, `/api/admin/apps/${agA}/consultas`, { method: "PUT", body: { ids: [agA2] } }), param(agA));
+    ok(buena.status === 200, "Alfa conecta sus dos agentes");
+    const appA = await getAppBySlug(`${MARCA}-alfa`);
+    ok("consultar_agente" in (await herramientaDeConsulta(appA!, { traza: "test" })), "el agente recibe la herramienta consultar_agente");
+    await prisma.app.update({ where: { id: agA2 }, data: { active: false } });
+    ok(!("consultar_agente" in (await herramientaDeConsulta(appA!, { traza: "test" }))), "si el compañero está desactivado, no se ofrece");
+    await prisma.app.update({ where: { id: agA }, data: { consultables: agB } });
+    const appA2 = await getAppBySlug(`${MARCA}-alfa`);
+    ok(!("consultar_agente" in (await herramientaDeConsulta(appA2!, { traza: "test" }))), "aunque se cuele el id de otra empresa en la base, no se ofrece");
+
+    console.log("\n--- funciones según el plan ---");
+    const susAntes = await prisma.suscripcion.findUnique({ where: { empresaId: alfa.empresa.id } });
+    const basico = await prisma.plan.create({
+      data: { codigo: `${MARCA}-basico`, nombre: "Básico de prueba", maxAgentes: 1, funciones: "" },
+    });
+    await prisma.suscripcion.update({ where: { empresaId: alfa.empresa.id }, data: { planId: basico.id } });
+    try {
+      const tool = await crearTool(await peticion(alfa.sesion, `/api/admin/apps/${agA}/tools`, { method: "POST", body: { name: "x", description: "x", endpoint: "https://example.com", schema: "{}" } }), param(agA));
+      ok(tool.status === 402, "sin «Herramientas» en el plan no se pueden crear herramientas (402)");
+      const mcpR = await crearMcp(await peticion(alfa.sesion, `/api/admin/apps/${agA}/mcp`, { method: "POST", body: { name: "x", url: "https://example.com" } }), param(agA));
+      ok(mcpR.status === 402, "ni servidores MCP");
+      const cons = await guardarConsultas(await peticion(alfa.sesion, `/api/admin/apps/${agA}/consultas`, { method: "PUT", body: { ids: [agA2] } }), param(agA));
+      ok(cons.status === 402, "ni consultas entre agentes");
+      const vaciar = await guardarConsultas(await peticion(alfa.sesion, `/api/admin/apps/${agA}/consultas`, { method: "PUT", body: { ids: [] } }), param(agA));
+      ok(vaciar.status === 200, "pero sí quitarlas (apagar siempre se puede)");
+      const pro = await editarAgente(await peticion(alfa.sesion, `/api/admin/apps/${agA}`, { method: "PATCH", body: { proactive: true } }), param(agA));
+      ok(pro.status === 402, "ni encender la proactividad");
+      const esc = await codigoEscritorio(await peticion(alfa.sesion, `/api/admin/apps/${agA}/desktop`, { method: "POST" }), param(agA));
+      ok(esc.status === 402, "ni vincular la app de escritorio");
+      const usr = await crearUsuario(await peticion(alfa.sesion, "/api/admin/users", { method: "POST", body: { username: `${MARCA}-otro`, name: "Otro", password: CLAVE, role: "admin" } }));
+      ok(usr.status === 402, "ni invitar usuarios");
+      const ag = await crearAgente(await peticion(alfa.sesion, "/api/admin/apps", { method: "POST", body: nuevo("alfa4") }));
+      ok(ag.status === 402, "y con 1 agente de cupo no deja crear más");
+      ok((await planDeEmpresa(alfa.empresa.id)).funciones.length === 0, "el plan de la empresa refleja lo que incluye");
+    } finally {
+      await prisma.suscripcion.update({ where: { empresaId: alfa.empresa.id }, data: { planId: susAntes!.planId } });
+      await prisma.plan.delete({ where: { id: basico.id } });
+    }
 
     console.log("\n--- /master ---");
     const sinSesion = await resumenMaster(new NextRequest("http://localhost:3000/api/master/resumen"));
     ok(sinSesion.status === 401, "sin sesión de master: 401");
     const comoDueña = await resumenMaster(await peticion(alfa.sesion, "/api/master/resumen"));
     ok(comoDueña.status === 401, "la propietaria de una empresa NO entra a /master");
+    const intrusa = { empresa: `${MARCA} Intrusa`, nombre: "X", username: `${MARCA}-intrusa`, password: CLAVE };
+    const altaAnonima = await crearEmpresaMaster(
+      new NextRequest("http://localhost:3000/api/master/empresas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(intrusa),
+      }),
+    );
+    ok(altaAnonima.status === 401, "sin sesión de master no se pueden crear empresas");
+    const altaDueña = await crearEmpresaMaster(await peticion(alfa.sesion, "/api/master/empresas", { method: "POST", body: intrusa }));
+    ok(altaDueña.status === 401, "la propietaria de una empresa tampoco puede crearlas");
 
     const conMaster = process.env.MASTER_USER && (process.env.MASTER_PASSWORD ?? "").length >= 12;
     const masterReq = (url: string, init: { method?: string; body?: unknown } = {}) =>
@@ -168,6 +221,29 @@ async function alta(nombre: string) {
     if (!conMaster) {
       console.log("(sin MASTER_USER/MASTER_PASSWORD en .env: se saltan las pruebas con sesión de master)");
     } else {
+      const alta = await crearEmpresaMaster(
+        masterReq("/api/master/empresas", {
+          method: "POST",
+          body: { empresa: `${MARCA} Gamma`, nombre: "Gamma", username: `${MARCA}-Gamma`, password: CLAVE },
+        }),
+      );
+      ok(alta.status === 200, "master crea una empresa nueva");
+      const gamma = await prisma.adminUser.findUnique({ where: { username: `${MARCA}-gamma` } });
+      if (gamma?.empresaId) empresas.push(gamma.empresaId);
+      ok(
+        gamma?.role === "owner" && gamma.active && gamma.empresaId !== alfa.empresa.id && gamma.empresaId !== "principal",
+        "con su propietario activo, en una empresa nueva",
+      );
+      const entra = await verificarAcceso(`${MARCA}-gamma`, CLAVE);
+      ok(entra.ok && entra.sesion.empresaId === gamma?.empresaId, "el propietario entra con su usuario y cae en SU empresa");
+      const repetida = await crearEmpresaMaster(
+        masterReq("/api/master/empresas", {
+          method: "POST",
+          body: { empresa: "Otra", nombre: "Otro", username: `${MARCA}-gamma`, password: CLAVE },
+        }),
+      );
+      ok(repetida.status === 409, "no deja repetir un usuario que ya usa otra empresa");
+
       const res = await resumenMaster(masterReq("/api/master/resumen"));
       const d = await res.json();
       const ids = (d.empresas as { id: string }[]).map((e) => e.id);

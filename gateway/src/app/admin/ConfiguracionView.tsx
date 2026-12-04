@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { FueraDePlan, usePlan } from "./AppDashboard";
 
 /** Fila tal y como la devuelve GET /api/admin/users. */
 type UsuarioRow = {
@@ -170,6 +171,7 @@ function ConsumoDato({
 
 export function ConfiguracionView() {
   const [activeTab, setActiveTab] = useState<TabType>("usuarios");
+  const plan = usePlan();
   const [savedMsg, setSavedMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
 
@@ -610,6 +612,12 @@ export function ConfiguracionView() {
       )}
 
       {/* Pestaña 1: Usuarios */}
+      {activeTab === "usuarios" && plan && !plan.funciones.includes("usuarios") && (
+        <div className="config-card">
+          <FueraDePlan funcion="usuarios" plan={plan.nombre} />
+        </div>
+      )}
+
       {activeTab === "usuarios" && (
         <div className="config-card">
           <div className="card-header-actions">

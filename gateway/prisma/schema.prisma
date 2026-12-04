@@ -33,6 +33,13 @@ model App {
   showUsage    Boolean     @default(false) // contador de tokens (solo dev)
   avatarEmoji  String      @default("💬") // ícono del asistente en el widget
   accentColor  String      @default("#363a52") // color de acento del widget
+  /// Rostro del elenco (valeria, gael, sofia, shawn, camila). Vacío = orbe.
+  persona      String?
+  /// Cargo que se muestra bajo el nombre, ej. "Auxiliar contable".
+  rol          String?
+  /// Compañeros de la MISMA empresa a los que este agente puede consultar
+  /// (ids separados por coma). Vacío = trabaja solo. Ver lib/consultas.ts.
+  consultables String      @default("")
   allowImages  Boolean     @default(false) // permite adjuntar imágenes (visión)
   allowVoice   Boolean     @default(false) // permite dictado por voz
   /// Animaciones de "vida" del orbe cuando nadie lo usa, separadas por coma.
@@ -250,6 +257,9 @@ model Plan {
   /// Se cobra el consumo de IA aparte, al coste estimado × este factor.
   /// 0 = el consumo va incluido en el precio.
   recargoConsumo Float   @default(0)
+  /// Funciones incluidas, separadas por coma (ver lib/funciones-plan.ts).
+  /// "*" = todas. Lo básico (chat, widget, historial, panel) va siempre.
+  funciones     String   @default("*")
   /// Los inactivos no se ofrecen a empresas nuevas.
   activo        Boolean  @default(true)
   orden         Int      @default(0)

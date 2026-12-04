@@ -1,3 +1,4 @@
+import { bloqueoDePlan } from "@/lib/funciones-plan";
 import { NextRequest, NextResponse } from "next/server";
 import { agenteDeLaSesion } from "@/lib/propiedad";
 import { encrypt } from "@/lib/crypto";
@@ -66,6 +67,9 @@ export async function POST(
   const { id } = await params;
   const s = await agenteDeLaSesion(req, id, { escritura: true });
   if (s instanceof NextResponse) return s;
+
+  const sinPlan = await bloqueoDePlan(s.empresaId, "herramientas");
+  if (sinPlan) return new NextResponse(sinPlan, { status: 402 });
 
   const b = await req.json().catch(() => null);
   if (!b) return new NextResponse("Body inválido", { status: 400 });

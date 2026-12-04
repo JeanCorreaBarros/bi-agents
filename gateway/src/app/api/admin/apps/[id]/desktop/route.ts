@@ -1,7 +1,9 @@
+import { bloqueoDePlan } from "@/lib/funciones-plan";
 import { NextRequest, NextResponse } from "next/server";
 import { agenteDeLaSesion } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
 import { generarClave, hashDeClave, prefijoVisible } from "@/lib/api-keys";
+import { esRostro, fotoDeAgente, urlPublica } from "@/lib/rostros";
 
 export const runtime = "nodejs";
 
@@ -29,6 +31,9 @@ export async function POST(
   const s = await agenteDeLaSesion(req, id, { escritura: true });
   if (s instanceof NextResponse) return s;
 
+  const sinPlan = await bloqueoDePlan(s.empresaId, "escritorio");
+  if (sinPlan) return new NextResponse(sinPlan, { status: 402 });
+
   const app = await prisma.app.findUnique({ where: { id } });
   if (!app) return new NextResponse("Agente no encontrado", { status: 404 });
 
@@ -47,14 +52,21 @@ export async function POST(
 
   // La dirección pública del gateway se deduce de la propia petición: así
   // funciona igual en local que desplegado, sin configurar nada.
-  const url = new URL(req.url);
-  const base =
-    req.headers.get("x-forwarded-host") && req.headers.get("x-forwarded-proto")
-      ? `${req.headers.get("x-forwarded-proto")}://${req.headers.get("x-forwarded-host")}`
-      : url.origin;
+  const base = urlPublica(req);
 
+  // u/k/c/n como siempre; p = rostro, r = cargo, f = foto (apps nuevas).
   const codigo = Buffer.from(
-    JSON.stringify({ u: base, k: clave, c: app.accentColor, n: app.name }),
+    JSON.stringify({
+      // ID del agente: cada instalación de escritorio queda atada a ESTE agente.
+      i: app.id,
+      u: base,
+      k: clave,
+      c: app.accentColor,
+      n: app.name,
+      p: esRostro(app.persona) ? app.persona : undefined,
+      r: app.rol?.trim() || undefined,
+      f: fotoDeAgente(app.persona, base) ?? undefined,
+    }),
   ).toString("base64url");
 
   return NextResponse.json({ codigo, url: base });

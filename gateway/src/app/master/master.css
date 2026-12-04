@@ -737,3 +737,60 @@ body:has(.ms-cargando) {
     transition: none;
   }
 }
+
+/* ---------- alta de empresa ---------- */
+
+.ms-nueva-empresa {
+  margin: 0 0 18px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  background: rgba(139, 92, 246, 0.06);
+}
+
+.ms-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ms-campos label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a6b1cc;
+}
+
+.ms-campos input,
+.ms-campos select {
+  width: 100%;
+}
+
+/* Funciones incluidas en cada plan. */
+.ms-funciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  gap: 4px 10px;
+  min-width: 330px;
+}
+
+.ms-funciones label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  opacity: 0.6;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ms-funciones label.on {
+  opacity: 1;
+}
+
+.ms-funciones input {
+  width: auto;
+  margin: 0;
+}

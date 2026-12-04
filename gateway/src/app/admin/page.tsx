@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AgentOrb } from "../../../widget/AgentChat";
 import Logo from "./Logo";
 import { AppDashboard } from "./AppDashboard";
+import { CaraAgente } from "./CaraAgente";
 import { ConfiguracionView } from "./ConfiguracionView";
 import { SECCIONES, SECCION_POR_DEFECTO } from "./secciones";
 import { Overview } from "./Overview";
@@ -14,7 +15,7 @@ import { type AppRow, type Provider, MODEL_HINTS } from "./types";
 import "./admin.css";
 import "./theme-bivoo.css";
 import { Landing } from "./Landing";
-import { Registro } from "./Registro";
+import { MENSAJE_ACCESO, enlaceWhatsApp } from "./contacto";
 import { permiteCookies } from "./Cookies";
 
 export default function AdminPage() {
@@ -25,8 +26,6 @@ export default function AdminPage() {
   const [loginErr, setLoginErr] = useState("");
   /** Mientras el servidor comprueba las credenciales. */
   const [entrando, setEntrando] = useState(false);
-  /** El panel de acceso muestra el formulario de entrar o el de crear cuenta. */
-  const [modoAcceso, setModoAcceso] = useState<"entrar" | "registro">("entrar");
   /** Aviso tras crear una cuenta (p. ej. pendiente de aprobación). */
   const [avisoAcceso, setAvisoAcceso] = useState("");
   /** Vista de configuración abierta desde el pie del menú. */
@@ -176,23 +175,11 @@ export default function AdminPage() {
                 </div>
               </div>
   
-              {modoAcceso === "registro" ? (
-                <Registro
-                  onVolver={() => setModoAcceso("entrar")}
-                  onCreada={() => {
-                    // La empresa nace con la sesión ya iniciada: directo al panel.
-                    setModoAcceso("entrar");
-                    load();
-                  }}
-                />
-              ) : (
               <div className="login-caja">
-                <h1>Bienvenido de nuevo</h1>
-                {/* El espacio antes del salto es necesario: en móvil el <br> se
-                    oculta y sin él quedaba "acceder alpanel". */}
-                <p className="login-sub">
-                  Ingresa tus credenciales para acceder al <br />panel de control.
-                </p>
+                <h1>
+                  Bienvenido a <span className="lp-grad">Bi-Agents</span>
+                </h1>
+                <p className="login-sub">Gestiona tu empresa, tus agentes y todo lo que ocurre en la plataforma.</p>
   
                 <form onSubmit={login}>
                   <label className="login-campo">
@@ -277,19 +264,15 @@ export default function AdminPage() {
                   </button>
                 </form>
 
-                <p className="login-alt">
-                  ¿No tienes cuenta?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLoginErr("");
-                      setAvisoAcceso("");
-                      setModoAcceso("registro");
-                    }}
-                  >
-                    Crear cuenta
-                  </button>
-                </p>
+                {/* No hay registro público: las empresas las da de alta el master
+                    (/master). Quien no tiene cuenta pide acceso o una demo por WhatsApp. */}
+                <div className="login-o">
+                  <span>¿Aún no tienes acceso?</span>
+                </div>
+                <a className="login-solicitar" href={enlaceWhatsApp(MENSAJE_ACCESO)} target="_blank" rel="noopener noreferrer">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z" /></svg>
+                  Solicitar acceso o una demostración
+                </a>
   
                 {/* 
                 <div className="login-divider">
@@ -312,7 +295,6 @@ export default function AdminPage() {
                 </div>
                 */ }
               </div>
-              )}
   
               <div className="login-glass-footer">
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="M9 12l2 2 4-4" /></svg>
@@ -413,7 +395,7 @@ export default function AdminPage() {
                     }}
                   >
                     <span className="side-orb">
-                      <AgentOrb size={30} accent={a.accentColor} mood="idle" />
+                      <CaraAgente persona={a.persona} size={30} accent={a.accentColor} />
                     </span>
                     <span className="side-item-text">
                       <span className="side-item-name">{a.name}</span>

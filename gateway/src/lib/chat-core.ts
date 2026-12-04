@@ -27,6 +27,8 @@ import {
 import { getModel } from "./providers";
 import { buildTools } from "./tools";
 import { loadMcpTools, cerrarClientes } from "./mcp";
+import { herramientaDeConsulta } from "./consultas";
+import { planDeEmpresa } from "./funciones-plan";
 import { streamConRespaldo, type Intento } from "./chat-stream";
 import { clasificarFallo } from "./provider-errors";
 import { revisarEntrada, revisarSalida, textoDelUltimoMensaje } from "./moderation";
@@ -168,9 +170,14 @@ export async function ejecutarChat(e: EntradaChat): Promise<SalidaChat> {
   const identidad = e.usuario
     ? { userKey: e.userKey ?? "", scopes: e.usuario.scopes }
     : undefined;
-  const restTools = buildTools(app.tools, app.toolSecret, identidad);
+  // Solo lo que incluye el plan de la empresa: si baja de plan, sus
+  // herramientas, MCP y consultas dejan de ofrecerse aunque sigan guardadas.
+  const incluye = (await planDeEmpresa(app.empresaId)).funciones;
+  const restTools = incluye.includes("herramientas")
+    ? buildTools(app.tools, app.toolSecret, identidad)
+    : {};
   const mcp = await loadMcpTools(
-    app.mcpServers,
+    incluye.includes("mcp") ? app.mcpServers : [],
     Object.keys(restTools),
     identidad,
   );
@@ -178,7 +185,11 @@ export async function ejecutarChat(e: EntradaChat): Promise<SalidaChat> {
     log.warn("mcp_sin_respuesta", { traza, app: app.slug, servidor: f.name });
   }
 
-  const tools = { ...restTools, ...mcp.tools };
+  // Consultas a otros agentes de la empresa, si el panel las permite.
+  const consulta = incluye.includes("consultas")
+    ? await herramientaDeConsulta(app, { userKey: e.userKey, traza })
+    : {};
+  const tools = { ...restTools, ...mcp.tools, ...consulta };
   const system = buildSystem(app, context, e.usuario, e.instruccionesApp);
 
   /** Un intento contra un proveedor concreto. */

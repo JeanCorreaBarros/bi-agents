@@ -172,7 +172,7 @@ html {
 .lp-nav-in {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 22px;
   height: 72px;
 }
 
@@ -194,8 +194,43 @@ html {
 
 .lp-links {
   display: flex;
-  gap: 26px;
+  gap: 22px;
   margin-left: auto;
+}
+
+.lp-links .lp-links-solicitar {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .lp-nav-solicitar {
+    display: none;
+  }
+
+  .lp-links.abierto .lp-links-solicitar {
+    display: block;
+    color: #c4b5fd;
+    font-weight: 650;
+  }
+}
+
+/* Nada de la barra se parte en dos líneas. */
+.lp-logo,
+.lp-links a,
+.lp-nav-entrar,
+.lp-nav-acc .lp-btn {
+  white-space: nowrap;
+  flex: none;
+}
+
+@media (max-width: 1280px) {
+  .lp-links {
+    gap: 16px;
+  }
+
+  .lp-links a {
+    font-size: 13.5px;
+  }
 }
 
 .lp-links a {
@@ -1736,21 +1771,22 @@ html {
 /* ---------- Pie ---------- */
 
 
-/* ---------- Ventana de acceso ---------- */
+/* ---------- Inicio de sesión a pantalla completa ---------- */
 
-.lp-modal {
+.lp-acceso {
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(3, 5, 12, 0.72);
-  backdrop-filter: blur(8px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
   overflow-y: auto;
-  /* El scroll dentro del modal no se pasa a la página de detrás. */
   overscroll-behavior: contain;
-  animation: lp-modal-fondo 0.25s ease both;
+  background:
+    radial-gradient(60% 70% at 80% 45%, rgba(91, 61, 214, 0.32), transparent 70%),
+    radial-gradient(45% 55% at 12% 10%, rgba(37, 99, 235, 0.14), transparent 70%),
+    linear-gradient(160deg, #0a0f24 0%, #070a17 55%, #090b1d 100%);
+  animation: lp-modal-fondo 0.3s ease both;
 }
 
 @keyframes lp-modal-fondo {
@@ -1759,58 +1795,251 @@ html {
   }
 }
 
-.lp-modal-in {
-  position: relative;
-  width: 100%;
-  max-width: 440px;
-  animation: lp-modal-entra 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
-}
-
-@keyframes lp-modal-entra {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.97);
-  }
-}
-
-/* Cerrar: dentro de la tarjeta, en la esquina, a la altura del logo. */
-.lp-modal-x {
+.lp-acceso-luz {
   position: absolute;
-  z-index: 2;
-  top: 22px;
-  right: 22px;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 10px;
-  border: 1px solid rgba(157, 174, 219, 0.18);
-  background: rgba(255, 255, 255, 0.04);
-  color: #a7b4d7;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(157, 174, 219, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(157, 174, 219, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 40%, #000, transparent);
+  mask-image: radial-gradient(70% 70% at 50% 40%, #000, transparent);
+}
+
+.lp-acceso-volver {
+  position: absolute;
+  z-index: 3;
+  top: 24px;
+  left: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #c9d2ec;
+  font: 600 13px/1 inherit;
+  font-family: inherit;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.lp-modal-x svg {
-  flex: none;
-  display: block;
-}
-
-.lp-modal-x:hover {
+.lp-acceso-volver:hover {
   color: #fff;
-  background: rgba(124, 58, 237, 0.18);
-  border-color: rgba(124, 58, 237, 0.45);
-  transform: rotate(90deg);
+  border-color: rgba(167, 139, 250, 0.45);
+  background: rgba(124, 58, 237, 0.16);
 }
 
-.lp-modal-x:focus-visible {
+.lp-acceso-volver:focus-visible {
   outline: 2px solid #8b5cf6;
   outline-offset: 2px;
 }
 
-.lp-modal .login-glass-panel {
+.lp-acceso-form {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 96px 32px 48px;
+  animation: lp-acceso-entra 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes lp-acceso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* El formulario va directo sobre el fondo, sin tarjeta. */
+.lp-acceso .login-glass-panel {
+  max-width: 450px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.lp-acceso .login-caja h1 {
+  font-size: clamp(28px, 3vw, 36px);
+  letter-spacing: -0.02em;
+}
+
+.lp-acceso-foto {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  height: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  animation: lp-acceso-foto 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.08s both;
+}
+
+@keyframes lp-acceso-foto {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+.lp-acceso-aro {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(70vh, 40vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -52%);
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.34), rgba(37, 99, 235, 0.1) 55%, transparent 70%);
+  filter: blur(10px);
+}
+
+/* Todo el equipo, escalonado como en la portada: el centro delante y grande. */
+.lp-acceso-ag {
+  position: absolute;
+  bottom: 0;
+  left: var(--x);
+  width: auto;
   max-width: none;
+  height: var(--h);
+  transform: translateX(-50%);
+  object-fit: contain;
+  object-position: bottom;
+  -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent);
+  mask-image: linear-gradient(180deg, #000 74%, transparent);
+  filter: brightness(var(--luz, 1)) saturate(var(--sat, 1)) drop-shadow(0 24px 50px rgba(0, 0, 0, 0.5));
+}
+
+.lp-acceso-ag.p1 {
+  --x: 16%;
+  --h: min(60vh, 34vw);
+  --luz: 0.6;
+  --sat: 0.85;
+  z-index: 1;
+}
+
+.lp-acceso-ag.p2 {
+  --x: 32%;
+  --h: min(70vh, 40vw);
+  --luz: 0.78;
+  --sat: 0.92;
+  z-index: 2;
+}
+
+.lp-acceso-ag.p3 {
+  --x: 50%;
+  --h: min(82vh, 47vw);
+  z-index: 4;
+}
+
+.lp-acceso-ag.p4 {
+  --x: 68%;
+  --h: min(70vh, 40vw);
+  --luz: 0.78;
+  --sat: 0.92;
+  z-index: 2;
+}
+
+.lp-acceso-ag.p5 {
+  --x: 84%;
+  --h: min(60vh, 34vw);
+  --luz: 0.6;
+  --sat: 0.85;
+  z-index: 1;
+}
+
+@media (max-width: 900px) {
+  .lp-acceso {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .lp-acceso-foto {
+    display: none;
+  }
+
+  .lp-acceso-form {
+    padding: 88px 20px 40px;
+  }
+
+  .lp-acceso-volver {
+    top: 18px;
+    left: 18px;
+  }
+}
+
+/* "¿Aún no tienes acceso?" + botón a WhatsApp. */
+.lp .login-o {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 14px;
+  color: #8792b4;
+  font-size: 13px;
+}
+
+.lp .login-o::before,
+.lp .login-o::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(157, 174, 219, 0.16);
+}
+
+.lp .login-solicitar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(157, 176, 235, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e6eaff;
+  font-weight: 650;
+  font-size: 14.5px;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.lp .login-solicitar svg {
+  color: #34d399;
+}
+
+.lp .login-solicitar:hover {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(52, 211, 153, 0.08);
+  color: #fff;
+}
+
+/* Barra superior: "Iniciar sesión" como texto junto al botón principal. */
+.lp-nav-entrar {
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  color: #c9d2ec;
+  font: 600 14px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.lp-nav-entrar:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.lp-nav-entrar:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
 }
 
 /* Enlaces "¿No tienes cuenta? / ¿Ya tienes cuenta?" y aviso tras registrarse. */
@@ -1821,7 +2050,8 @@ html {
   color: #a6b1cc;
 }
 
-.lp .login-alt button {
+.lp .login-alt button,
+.lp .login-alt a {
   padding: 0;
   border: none;
   background: none;
@@ -1831,7 +2061,8 @@ html {
   cursor: pointer;
 }
 
-.lp .login-alt button:hover {
+.lp .login-alt button:hover,
+.lp .login-alt a:hover {
   color: #c4b5fd;
   text-decoration: underline;
 }
@@ -2110,21 +2341,95 @@ html {
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
 
+/* Lo mueve AgentesCarrusel.tsx: avanza solo y se puede llevar hacia atrás o
+   adelante con las flechas o arrastrando (ratón o dedo). */
+.lp-car {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lp-car.arrastrando {
+  cursor: grabbing;
+}
+
+.lp-car img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
 .lp-car-pista {
   display: flex;
   width: max-content;
-  animation: lp-car-mover 60s linear infinite;
+  will-change: transform;
 }
 
-.lp-car:hover .lp-car-pista {
-  animation-play-state: paused;
+.lp-car-marco {
+  position: relative;
 }
 
-/* Dos copias idénticas: al llegar a -50% la segunda ocupa el lugar de la primera. */
-@keyframes lp-car-mover {
-  to {
-    transform: translateX(-50%);
-  }
+/* Flechas de vidrio esmerilado: discretas, se notan más al acercarse. */
+.lp-car-flecha {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  color: rgba(236, 240, 255, 0.78);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+  opacity: 0.7;
+  transform: translateY(-50%);
+  transition:
+    opacity 0.25s ease,
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.lp-car-marco:hover .lp-car-flecha {
+  opacity: 1;
+}
+
+.lp-car-flecha:hover {
+  color: #fff;
+  border-color: rgba(196, 181, 253, 0.45);
+  background: linear-gradient(145deg, rgba(167, 139, 250, 0.24), rgba(96, 165, 250, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 30px rgba(0, 0, 0, 0.3),
+    0 0 22px rgba(139, 92, 246, 0.28);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.lp-car-flecha:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.lp-car-flecha:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+}
+
+.lp-car-flecha.izq {
+  left: 18px;
+}
+
+.lp-car-flecha.der {
+  right: 18px;
 }
 
 .lp-car-grupo {
@@ -2409,17 +2714,22 @@ html {
     padding: 18px;
   }
 
-  .lp-car-pista {
-    animation-duration: 45s;
+  .lp-car-flecha {
+    width: 38px;
+    height: 38px;
+    opacity: 0.85;
+  }
+
+  .lp-car-flecha.izq {
+    left: 8px;
+  }
+
+  .lp-car-flecha.der {
+    right: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-car {
-    overflow-x: auto;
-  }
-
-  .lp-car-pista,
   .lp-car-rec,
   .lp-car-proc,
   .lp-car-barra i,
@@ -2432,10 +2742,6 @@ html {
   .lp-car-listo {
     animation-delay: 0s;
     animation-duration: 0s;
-  }
-
-  .lp-car-grupo[aria-hidden] {
-    display: none;
   }
 }
 

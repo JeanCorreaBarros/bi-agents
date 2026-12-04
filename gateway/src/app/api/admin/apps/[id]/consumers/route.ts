@@ -1,3 +1,4 @@
+import { bloqueoDePlan } from "@/lib/funciones-plan";
 import { NextRequest, NextResponse } from "next/server";
 import { agenteDeLaSesion } from "@/lib/propiedad";
 import { prisma } from "@/lib/db";
@@ -44,6 +45,9 @@ export async function POST(
   const { id } = await params;
   const s = await agenteDeLaSesion(req, id, { escritura: true });
   if (s instanceof NextResponse) return s;
+
+  const sinPlan = await bloqueoDePlan(s.empresaId, "api");
+  if (sinPlan) return new NextResponse(sinPlan, { status: 402 });
 
   const b = await req.json().catch(() => null);
   const name = String(b?.name ?? "").trim();

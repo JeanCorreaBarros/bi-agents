@@ -12,6 +12,7 @@
  */
 
 import { generateText } from "ai";
+import { planIncluye } from "./funciones-plan";
 import type { AppWithKeys } from "./apps";
 import { resolveApiKey } from "./apps";
 import { getModel } from "./providers";
@@ -58,7 +59,7 @@ export async function handleEvent(
 
   // --- Nivel 1: reglas (barato) ---
 
-  if (!app.proactive) {
+  if (!app.proactive || !(await planIncluye(app.empresaId, "proactividad"))) {
     await record("sin_regla");
     return { outcome: "sin_regla", detail: "La app tiene la proactividad desactivada." };
   }

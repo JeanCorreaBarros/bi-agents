@@ -6653,3 +6653,231 @@
 .sidebar .side-seccion.active .side-seccion-sub {
   color: rgba(255, 255, 255, 0.72);
 }
+
+/* --- Rostro del agente (Apariencia) --- */
+.rostro-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.shell .rostro-op {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 74px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.shell .rostro-op:hover {
+  transform: translateY(-2px);
+  background: rgba(124, 58, 237, 0.06);
+}
+
+.shell .rostro-op.active {
+  border-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.08);
+}
+
+.rostro-foto {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(160deg, #ede9fe, #c7d2fe);
+}
+
+.rostro-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 4%;
+  transform: scale(1.45);
+  transform-origin: 50% 0%;
+}
+
+.rostro-op em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Atajo para poner al agente el nombre de su rostro. */
+.shell .rostro-usar-nombre {
+  align-self: flex-start;
+  margin: 2px 0 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: rgba(124, 58, 237, 0.08);
+  box-shadow: none;
+  color: #6d28d9;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Equipo: consultas entre agentes ---------- */
+
+.equipo-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shell .equipo-fila {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.shell .equipo-fila:hover {
+  background: rgba(124, 58, 237, 0.04);
+}
+
+.shell .equipo-fila.on {
+  border-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.07);
+}
+
+.shell .equipo-fila.apagado {
+  opacity: 0.6;
+}
+
+.shell .equipo-fila input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #7c3aed;
+  flex: none;
+}
+
+.equipo-cara {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.equipo-cara img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 12%;
+}
+
+.equipo-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.equipo-txt b {
+  font-size: 14px;
+}
+
+.equipo-txt small {
+  font-size: 12px;
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Rostro del agente en el panel (en lugar del orbe). */
+.cara-agente {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  background-size: 230%;
+  background-position: center 14%;
+  background-repeat: no-repeat;
+}
+
+.cara-agente.activa {
+  animation: cara-latir 1.2s ease-in-out infinite;
+}
+
+@keyframes cara-latir {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+/* ---------- función fuera del plan ---------- */
+
+.fuera-plan {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed rgba(124, 58, 237, 0.45);
+  background: rgba(124, 58, 237, 0.06);
+}
+
+.fuera-plan-candado {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(124, 58, 237, 0.14);
+  color: #8b5cf6;
+}
+
+.fuera-plan strong {
+  display: block;
+  font-size: 14px;
+}
+
+.fuera-plan p {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.fuera-plan-btn {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ov-cupo {
+  margin-left: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0.65;
+}
+
+a.ov-crear {
+  text-decoration: none;
+}

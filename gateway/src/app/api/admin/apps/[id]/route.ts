@@ -1,6 +1,8 @@
+import { esRostro } from "@/lib/rostros";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { agenteDeLaSesion } from "@/lib/propiedad";
+import { bloqueoDePlan } from "@/lib/funciones-plan";
 import { notificar } from "@/lib/notificaciones";
 import { prisma } from "@/lib/db";
 
@@ -33,6 +35,9 @@ export async function PATCH(
   if (typeof b.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(b.accentColor)) {
     data.accentColor = b.accentColor;
   }
+  if (b.persona === null || b.persona === "") data.persona = null;
+  else if (esRostro(b.persona)) data.persona = b.persona;
+  if (typeof b.rol === "string") data.rol = b.rol.trim().slice(0, 60) || null;
   if (typeof b.allowImages === "boolean") data.allowImages = b.allowImages;
   if (typeof b.allowVoice === "boolean") data.allowVoice = b.allowVoice;
   if (typeof b.idleAnimations === "string") data.idleAnimations = b.idleAnimations;
@@ -147,6 +152,14 @@ export async function PATCH(
   }
   if (typeof b.fallbackModel === "string") {
     data.fallbackModel = b.fallbackModel.trim() || null;
+  }
+
+  // Lo que se ENCIENDE tiene que entrar en el plan; apagar siempre se puede.
+  for (const [campo, funcion] of [["proactive", "proactividad"], ["moderation", "auditoria"]] as const) {
+    if (data[campo] === true) {
+      const sinPlan = await bloqueoDePlan(s.empresaId, funcion);
+      if (sinPlan) return new NextResponse(sinPlan, { status: 402 });
+    }
   }
 
   if (Object.keys(data).length === 0) {

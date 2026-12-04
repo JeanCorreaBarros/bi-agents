@@ -8,11 +8,12 @@
 
 export const EMPRESA = {
   marca: "Bi-Agents",
-  razonSocial: "[Razón social de tu empresa]",
-  identificacion: "[NIT / CIF / RUT]",
-  domicilio: "[Dirección y ciudad]",
-  correo: "[correo de contacto, ej. legal@tudominio.com]",
-  correoPrivacidad: "[correo de privacidad, ej. privacidad@tudominio.com]",
+  razonSocial: "Bi-voo Technologies",
+  /** NIT. Vacío mientras no lo haya: los textos lo omiten. */
+  identificacion: "",
+  domicilio: "Barranquilla, Colombia",
+  correo: "legal@bi-voo.com",
+  correoPrivacidad: "privacidad@bi-voo.com",
   actualizado: "3 de diciembre de 2026",
 };
 
@@ -27,6 +28,8 @@ export type DocLegal = {
 };
 
 const E = EMPRESA;
+/** " (NIT …)" solo si hay identificación fiscal. */
+const conId = E.identificacion ? ` (${E.identificacion})` : "";
 
 export const DOCS_LEGALES: DocLegal[] = [
   {
@@ -38,7 +41,7 @@ export const DOCS_LEGALES: DocLegal[] = [
       {
         h: "Responsable del tratamiento",
         p: [
-          `${E.razonSocial} (${E.identificacion}), con domicilio en ${E.domicilio}, es responsable de los datos personales que se tratan a través de ${E.marca}. Puedes escribirnos a ${E.correoPrivacidad}.`,
+          `${E.razonSocial}${conId}, con domicilio en ${E.domicilio}, es responsable de los datos personales que se tratan a través de ${E.marca}. Puedes escribirnos a ${E.correoPrivacidad}.`,
         ],
       },
       {
@@ -204,7 +207,7 @@ export const DOCS_LEGALES: DocLegal[] = [
         h: "Titular",
         lista: [
           `Razón social: ${E.razonSocial}`,
-          `Identificación fiscal: ${E.identificacion}`,
+          ...(E.identificacion ? [`Identificación fiscal: ${E.identificacion}`] : []),
           `Domicilio: ${E.domicilio}`,
           `Contacto: ${E.correo}`,
         ],

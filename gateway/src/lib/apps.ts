@@ -5,6 +5,7 @@
  * proveedor se guarda cifrada y se descifra solo aquí, en el servidor.
  */
 
+import { esRostro, fotoDeAgente } from "./rostros";
 import type { App, AppApiKey, AppTool, AppMcpServer, ApiImportada } from "@prisma/client";
 import { prisma } from "./db";
 import { decrypt } from "./crypto";
@@ -188,13 +189,23 @@ export type AppMeta = {
   allowVoice: boolean;
   /** Animaciones de "vida" activadas para el orbe. */
   idleAnimations: string[];
+  /** Rostro del elenco, o null si el agente usa el orbe. */
+  persona: string | null;
+  /** Cargo bajo el nombre ("Auxiliar contable"), o null. */
+  rol: string | null;
+  /** URL absoluta de la foto de cuerpo del agente, o null. */
+  photoUrl: string | null;
 };
 
-export function buildMeta(app: AppWithKeys): AppMeta {
+/** `base` = dirección pública del gateway, para dar la foto con URL absoluta. */
+export function buildMeta(app: AppWithKeys, base = ""): AppMeta {
   return {
     name: app.name,
     avatarEmoji: app.avatarEmoji,
     accentColor: app.accentColor,
+    persona: esRostro(app.persona) ? app.persona : null,
+    rol: app.rol?.trim() || null,
+    photoUrl: fotoDeAgente(app.persona, base),
     allowImages: app.allowImages,
     allowVoice: app.allowVoice,
     idleAnimations: (app.idleAnimations ?? "")
