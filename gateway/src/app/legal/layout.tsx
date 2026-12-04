@@ -1,4 +1,4 @@
-import { AgentOrb } from "../../../widget/AgentChat";
+import Logo from "../admin/Logo";
 import { PieDePagina } from "../admin/PieDePagina";
 import { AvisoCookies } from "../admin/Cookies";
 import "./legal.css";
@@ -13,7 +13,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
       <header className="lg-top">
         <div className="lg-top-in">
           <a href="/" className="lg-logo">
-            <AgentOrb size={24} accent="#8b5cf6" mood="idle" />
+            <Logo size={24} />
             <span>
               Bi-<strong>Agents</strong>
             </span>

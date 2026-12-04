@@ -5,7 +5,7 @@
  * Los enlaces de producto apuntan a /#… para que funcionen desde cualquier página.
  */
 
-import { AgentOrb } from "../../../widget/AgentChat";
+import Logo from "./Logo";
 import { abrirPreferenciasCookies } from "./Cookies";
 import { DOCS_LEGALES, EMPRESA } from "../legal/contenido";
 import "./pie.css";
@@ -54,7 +54,7 @@ export function PieDePagina({ onEntrar, inert }: Props) {
         <div className="pie-grid">
           <div className="pie-marca">
             <a href="/#inicio" className="pie-logo">
-              <AgentOrb size={28} accent="#8b5cf6" mood="idle" />
+              <Logo size={28} />
               <span>
                 Bi-<strong>Agents</strong>
               </span>

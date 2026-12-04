@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { AgentOrb } from "../../../widget/AgentChat";
+import Logo from "../admin/Logo";
 
 /* ---------- tipos ---------- */
 
@@ -192,7 +192,7 @@ function Acceso({ configurado, onDentro }: { configurado: boolean; onDentro: () 
     <div className="ms-acceso">
       <form className="ms-acceso-card" onSubmit={entrar}>
         <div className="ms-logo">
-          <AgentOrb size={26} accent="#8b5cf6" mood="idle" />
+          <Logo size={26} />
           <span>
             Bi-<strong>Agents</strong>
           </span>
@@ -798,7 +798,7 @@ export default function MasterPage() {
     <div className="ms">
       <header className="ms-top">
         <div className="ms-logo">
-          <AgentOrb size={24} accent="#8b5cf6" mood="idle" />
+          <Logo size={24} />
           <span>
             Bi-<strong>Agents</strong>
           </span>

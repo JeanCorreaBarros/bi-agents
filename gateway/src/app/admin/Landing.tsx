@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
-import { AgentOrb } from "../../../widget/AgentChat";
+import Logo from "./Logo";
 import { ELENCO } from "./Personas";
 import { AgentesCarrusel } from "./AgentesCarrusel";
 import { EscritorioLocal } from "./EscritorioLocal";
@@ -271,7 +271,7 @@ export function Landing({ acceso }: Props) {
       <header className="lp-nav" inert={modal || undefined}>
         <div className="lp-wrap lp-nav-in">
           <a href="#inicio" className="lp-logo">
-            <AgentOrb size={30} accent="#8b5cf6" mood="idle" />
+            <Logo size={30} />
             <span>
               Bi-<strong>Agents</strong>
             </span>

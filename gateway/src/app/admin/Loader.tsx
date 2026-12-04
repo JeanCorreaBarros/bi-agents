@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { AgentOrb } from "../../../widget/AgentChat";
+import Logo from "./Logo";
 import { ELENCO } from "./Personas";
 import "./loader.css";
 
@@ -32,7 +32,7 @@ export function AdminLoader() {
 
       <div className="ld-caja">
         <div className="ld-marca">
-          <AgentOrb size={26} accent="#8b5cf6" mood="thinking" />
+          <Logo size={26} />
           <span>
             Bi-<strong>Agents</strong>
           </span>

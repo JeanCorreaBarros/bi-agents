@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AgentOrb } from "../../../widget/AgentChat";
+import Logo from "./Logo";
 import { AppDashboard } from "./AppDashboard";
 import { ConfiguracionView } from "./ConfiguracionView";
 import { SECCIONES, SECCION_POR_DEFECTO } from "./secciones";
@@ -168,7 +169,7 @@ export default function AdminPage() {
           <div className="login-glass-panel">
               <div className="login-glass-header">
                 <div className="login-glass-logo">
-                  <AgentOrb size={35} accent="#8b5cf6" mood="idle" />
+                  <Logo size={35} />
                   <span>
                     Bi-<strong>Agents</strong>
                   </span>
@@ -341,7 +342,7 @@ export default function AdminPage() {
       {/* ---------- Sidebar ---------- */}
       <aside className={`sidebar ${menu ? "abierto" : ""}`}>
         <div className="brand">
-          <AgentOrb size={34} accent="#a855f7" mood="idle" />
+          <Logo size={34} />
           <div>
             <div className="brand-name">Bi-Agents</div>
             {/* Nombre de la empresa de Configuración → Empresa. Hasta ahora
