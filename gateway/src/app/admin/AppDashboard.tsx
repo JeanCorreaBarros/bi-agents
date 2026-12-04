@@ -1746,7 +1746,7 @@ function EscritorioPanel({ app }: { app: AppRow }) {
   // escritorio. Se consulta cuáles hay de verdad, para no ofrecer una
   // descarga rota.
   const [instaladores, setInstaladores] = useState<
-    { id: string; sistema: string; url: string; mb: number }[] | null
+    { id: string; sistema: string; url: string; mb: number | null }[] | null
   >(null);
   const [version, setVersion] = useState<string | null>(null);
   const [releases, setReleases] = useState("https://github.com/JeanCorreaBarros/bi-agentsWidget/releases");
@@ -1788,12 +1788,26 @@ function EscritorioPanel({ app }: { app: AppRow }) {
           <a key={i.id} className="boton-descarga" href={i.url} download>
             ⬇ Descargar para {i.sistema}
             <em>
-              {version ? `${version} · ` : ""}
-              {i.mb} MB
+              {[version, i.mb ? `${i.mb} MB` : null].filter(Boolean).join(" · ") || "última versión"}
             </em>
           </a>
         ))}
       </div>
+
+      {/* El instalador aún no va firmado: Windows SmartScreen lo frena la
+          primera vez. Se avisa para que nadie piense que es un virus. */}
+      {instaladores?.some((i) => i.id === "win") && (
+        <p className="aviso-smartscreen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
+          <span>
+            Si Windows dice <b>«Windows protegió su PC»</b>, pulsa <b>Más información</b> y luego{" "}
+            <b>Ejecutar de todas formas</b>. Sale porque el instalador aún no lleva firma digital; es seguro.
+          </span>
+        </p>
+      )}
 
       <h4 className="sub-title">2 · Vincular con este agente</h4>
       <p className="hint" style={{ marginTop: 0 }}>

@@ -29,6 +29,8 @@ export async function GET(req: NextRequest) {
 
   let assets: Asset[] = [];
   let version: string | null = null;
+  /** true = GitHub contestó de verdad (con la release o con "no hay ninguna"). */
+  let respondio = false;
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO_ESCRITORIO}/releases/latest`, {
       headers: { Accept: "application/vnd.github+json", "User-Agent": "bi-agents-gateway" },
@@ -36,6 +38,7 @@ export async function GET(req: NextRequest) {
       // mucho cada 10 minutos, no en cada visita al panel.
       next: { revalidate: 600 },
     });
+    respondio = r.ok || r.status === 404;
     if (r.ok) {
       const d = await r.json();
       assets = Array.isArray(d.assets) ? d.assets : [];
@@ -45,6 +48,29 @@ export async function GET(req: NextRequest) {
     /* sin conexión con GitHub: el panel dice que no hay instalador */
   }
 
+  // Plan B: si la API no contestó (límite de consultas sin token, sin red…),
+  // se mira directamente el enlace de descarga, que no tiene ese límite.
+  // Existe si, siguiendo las redirecciones, el archivo responde (si no, 404);
+  // así no se dice "no hay versión"
+  // cuando sí la hay.
+  if (!respondio) {
+    const hay = await Promise.all(
+      ARCHIVOS.map(async (a) => {
+        try {
+          const r = await fetch(`https://github.com/${REPO_ESCRITORIO}/releases/latest/download/${a.nombre}`, {
+            method: "HEAD",
+            redirect: "follow",
+            next: { revalidate: 600 },
+          });
+          return r.ok;
+        } catch {
+          return false;
+        }
+      }),
+    );
+    assets = ARCHIVOS.filter((_, i) => hay[i]).map((a) => ({ name: a.nombre, size: 0, updated_at: "", browser_download_url: "" }));
+  }
+
   const instaladores = ARCHIVOS.flatMap((a) => {
     const asset = assets.find((x) => x.name === a.nombre);
     if (!asset) return [];
@@ -52,8 +78,8 @@ export async function GET(req: NextRequest) {
       {
         ...a,
         url: `https://github.com/${REPO_ESCRITORIO}/releases/latest/download/${a.nombre}`,
-        mb: Math.round(asset.size / 1048576),
-        fecha: asset.updated_at,
+        mb: asset.size ? Math.round(asset.size / 1048576) : null,
+        fecha: asset.updated_at || null,
       },
     ];
   });
