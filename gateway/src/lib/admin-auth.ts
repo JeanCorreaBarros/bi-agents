@@ -93,9 +93,13 @@ export async function horasDeSesion(): Promise<number> {
   return s?.sessionHours ?? 8;
 }
 
-/** ¿Hay usuarios creados? Si no, manda la contraseña de antes. */
+/**
+ * ¿Hay usuarios activos? Si no, manda la contraseña de antes.
+ * Solo cuentan los activos: una cuenta pendiente del registro público no debe
+ * cerrarle la puerta al dueño en una instalación recién montada.
+ */
 export async function hayUsuarios(): Promise<boolean> {
-  const n = await prisma.adminUser.count().catch(() => 0);
+  const n = await prisma.adminUser.count({ where: { active: true } }).catch(() => 0);
   return n > 0;
 }
 

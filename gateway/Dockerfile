@@ -68,8 +68,13 @@ COPY --from=builder /app/docs ./docs
 COPY --from=builder /app/docker-entrypoint.sh ./docker-entrypoint.sh
 RUN chmod +x ./docker-entrypoint.sh
 
+# Carpeta para el volumen persistente (AGENT_FILES_DIR=/data/archivos-agente).
+# Se crea aquí con dueño `node`: si no, Docker monta el volumen como root y el
+# agente no podría escribir en él.
+RUN mkdir -p /data/archivos-agente
+
 # Usuario sin privilegios: si algo se cuela, no lo hace como root.
-RUN chown -R node:node /app
+RUN chown -R node:node /app /data
 USER node
 
 EXPOSE 3000
